@@ -222,6 +222,7 @@ const respostasHomologacao = z.record(z.string().min(1).max(200), z.object({
 export const homologacaoTokenSchema = z.object({ token: tokenHomologacao }).strict();
 export const homologacaoRespostasSchema = z.object({ token: tokenHomologacao, respostas: respostasHomologacao }).strict();
 export const homologacaoEnviarSchema = z.object({ token: tokenHomologacao, respostas: respostasHomologacao.optional() }).strict();
+export const homologacaoAnexoRemoverSchema = z.object({ token: tokenHomologacao, anexo_id: z.string().min(1).max(100) }).strict();
 
 /** Liga um documento ao terceiro: `documento_id` (versionado) OU `arquivo_id` (documento em arquivo, 0086), nunca os dois. */
 export const terceiroDocumentoSchema = z.object({
