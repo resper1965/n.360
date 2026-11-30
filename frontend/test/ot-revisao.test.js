@@ -125,6 +125,16 @@ describe('montarRevisao', () => {
         expect(JSON.parse(put.opts.body)).toMatchObject({ dados: { nome: 'Ativo a3 corrigido', ip: '10.0.0.9' }, evidencia: 'ev-a3' });
         expect(chamadas.some((x) => x.k.startsWith('POST'))).toBe(false);
     });
+    it('corrigir uma alteração recusada: o PUT não leva no_arciber nem firmware_nao_aplicavel que a pessoa não mexeu', async () => {
+        rotas[`GET ${B}/achados`] = { achados: [ach('a3', { desfecho: 'recusado', motivo: 'x', dados: { alvo_id: 'at1', fabricante: 'ACME' }, evidencia: 'trocado' })] };
+        rotas[`PUT ${B}/levantamentos/v2/achados/a3`] = { ok: true };
+        await montar();
+        await window.otRevCorrigir('v2', 'a3');
+        el('ot-f-fabricante').value = 'ACME 2';
+        await window.otSalvarAchado();
+        const body = JSON.parse(chamadas.find((x) => x.k === `PUT ${B}/levantamentos/v2/achados/a3`).opts.body);
+        expect(body.dados).toEqual({ fabricante: 'ACME 2', alvo_id: 'at1' });
+    });
     it('fila vazia: texto e botão Novo levantamento, sem primário', async () => {
         rotas[`GET ${B}/achados`] = { achados: [] };
         await montar();

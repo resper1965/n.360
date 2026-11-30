@@ -590,6 +590,10 @@ test('375px: o menu lateral nasce recolhido e abre como gaveta sobre o conteúdo
   await page.locator('#toggle-sidebar').click();
   expect(await larg('#sidebar')).toBeGreaterThan(200);
   expect(await larg('#content')).toBe(conteudo); // a gaveta cobre, não empurra
+  await page.keyboard.press('Escape');
+  expect(await larg('#sidebar')).toBeLessThanOrEqual(80); // Esc fecha
+  await expect(page.locator('#toggle-sidebar')).toBeFocused();
+  await page.locator('#toggle-sidebar').click();
   await page.locator('#nav-ot-sites').click();
   expect(await larg('#sidebar')).toBeLessThanOrEqual(80); // escolher um item fecha a gaveta
 });

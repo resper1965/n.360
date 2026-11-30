@@ -285,7 +285,10 @@ describe('Registrar fluxo e mudança', () => {
         await window.otRegistrarMudanca('s1');
         expect(corpoDe(`POST ${B}/levantamentos`)).toMatchObject({ site_id: 's1', tipo: 'visita' });
         expect(tela).toHaveBeenCalledWith('site', 's1', 'levantar', { otLevantamento: 'lv-novo' });
-        ROTAS[`GET ${B}/levantamentos`] = { levantamentos: [{ id: 'lv-vazio', site_id: 's1', tipo: 'visita', situacao: 'aberto', achados: 0 }] };
+        ROTAS[`GET ${B}/levantamentos`] = { levantamentos: [{ id: 'lv-outro', site_id: 's1', tipo: 'visita', situacao: 'aberto', achados: 0, criado_por: 'u-outra' }] };
+        await window.otRegistrarMudanca('s1'); // a visita vazia de outra pessoa não é reaproveitada
+        expect(chamadas.some((x) => x.k === `POST ${B}/levantamentos`)).toBe(true);
+        ROTAS[`GET ${B}/levantamentos`] = { levantamentos: [{ id: 'lv-vazio', site_id: 's1', tipo: 'visita', situacao: 'aberto', achados: 0, criado_por: 'u-consultor' }] };
         chamadas.length = 0;
         await window.otRegistrarMudanca('s1');
         expect(chamadas.some((x) => x.k === `POST ${B}/levantamentos`)).toBe(false);

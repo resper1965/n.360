@@ -68,6 +68,13 @@ describe('rotas da base do site', () => {
     expect(await sit()).toMatchObject({ fase: 'base_em_aprovacao', base_devolvida_em: null, base_devolvida_motivo: null });
   });
 
+  it('devolvida em fase fora de em_levantamento/em_obra: base_devolvida_* nulos', async () => {
+    await prepararBase(); await chamar(cons, 'POST', `${P}/sites/s1/base/pedir`);
+    await chamar(gestor, 'POST', `${P}/sites/s1/base/devolver`, { motivo: 'Falta o ativo' });
+    await run(`UPDATE ot_sites SET fase = 'em_operacao' WHERE id = 's1'`);
+    expect(await (await chamar(gestor, 'GET', `${P}/sites/s1/situacao`)).json()).toMatchObject({ base_devolvida_em: null, base_devolvida_motivo: null });
+  });
+
   it('pedir sem as zonas: 409', async () => {
     expect((await chamar(cons, 'POST', `${P}/sites/s1/base/pedir`)).status).toBe(409);
   });

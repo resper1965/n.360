@@ -272,7 +272,10 @@ window.otRegistrarAtivo = () => registrar(siteAtual(), { entidade: 'ativo' });
 window.otProporAlteracao = (id) => { const x = D.ativos.find((a) => a.id === id); if (x) return registrar(x.site_id, { entidade: 'ativo', dados: x, alvo_id: id, original: x }); };
 window.otProporRemocao = (rota, id) => {
     const x = (rota === 'fluxos' ? D.fluxos : D.ativos).find((a) => a.id === id);
-    if (x) return registrar(x.site_id, { entidade: rota === 'fluxos' ? 'fluxo' : 'ativo', alvo_id: id, remover: true });
+    if (!x) return;
+    const n = rota === 'fluxos' ? 0 : D.fluxos.filter((f) => f.origem_ativo_id === id || f.destino_ativo_id === id).length;
+    const avisoRemocao = n ? `Este ativo tem ${n} ${n === 1 ? 'fluxo ativo' : 'fluxos ativos'}: o lote o recusa até ${n === 1 ? 'ele ser removido' : 'eles serem removidos'}.` : '';
+    return registrar(x.site_id, { entidade: rota === 'fluxos' ? 'fluxo' : 'ativo', alvo_id: id, remover: true, avisoRemocao });
 };
 window.otProporAlteracaoFluxo = (id) => {
     const f = D.fluxos.find((x) => x.id === id);

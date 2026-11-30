@@ -28,7 +28,7 @@ import { semearPerguntasOt } from '../services/fornecedor-modelos';
 import { appUrl } from '../config/url';
 import { avisarGestorArciber, semStepUp, tetoEstourado } from '../services/ot-stepup';
 import { confrontarFluxo, fluxosDoSite, indiceFluxos, nomesDasPontas, pontasDoSite } from '../services/ot-fluxo-achado';
-import { confrontar, enviarAoLote, indiceDoSite, prepararAchado, serializarAchado, zonasDoSite, DESFECHO_SQL, type LinhaAchado } from '../services/ot-levantamento';
+import { impedeAprovar, confrontar, enviarAoLote, indiceDoSite, prepararAchado, serializarAchado, zonasDoSite, DESFECHO_SQL, type LinhaAchado } from '../services/ot-levantamento';
 
 /** n.ot (spec 2026-10-30-n-ot-modulo-n360-design). Faixa `ot` pelo segmento (`FAIXA_DO_SEGMENTO`): projeto E pessoa com o módulo. */
 export const otApp = new Hono<{ Bindings: Bindings; Variables: Variables }>();
@@ -658,8 +658,9 @@ otApp.post('/levantamentos/:id/achados', async (c) => {
     await db.prepare(`INSERT INTO ot_achados (id, project_id, levantamento_id, entidade, pergunta_id, dados, erros, evidencia, criado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(id, projectId, lev.id, entidade, v.data.pergunta_id ?? null, JSON.stringify(p.dados), JSON.stringify(p.erros), v.data.evidencia, user.id).run();
     await trilha(c, 'ot.achado.criado', projectId, `Achado ${id} no levantamento ${lev.id}`, { tipo: 'ot_achado', id });
-    // todo erro do achado é recusa certa na aprovação do lote (mesma validação, `prepararItem`): a tela o mostra como erro, não como aviso
-    return c.json({ id, erros: p.erros, impede_aprovar: p.erros.length > 0 }, 201);
+    // `impede_aprovar`: o erro é do tipo que recusa o item na aprovação do lote (mesma validação, `prepararItem`). O envio aceita o achado com erro;
+    // o item é que será recusado na aprovação se não for corrigido. Erro só de PII em campo que não é o nome apaga o campo e não conta.
+    return c.json({ id, erros: p.erros, impede_aprovar: impedeAprovar(p.erros) }, 201);
   } catch (e) { return erro500(c, 'Falha ao registrar o achado', e); }
 });
 
@@ -668,8 +669,8 @@ otApp.put('/levantamentos/:id/achados/:aid', async (c) => {
     const { db, projectId, sites } = await contexto(c);
     const lev = await lerLevantamento(db, projectId, sites, c.req.param('id'));
     if (!lev) return NAO_ENCONTRADO(c, 'Levantamento');
-    const a = await db.prepare(`SELECT id, situacao, entidade FROM ot_achados WHERE id = ? AND levantamento_id = ? AND project_id = ?`)
-      .bind(c.req.param('aid'), lev.id, projectId).first<{ id: string; situacao: string; entidade: string }>();
+    const a = await db.prepare(`SELECT id, situacao, entidade, dados FROM ot_achados WHERE id = ? AND levantamento_id = ? AND project_id = ?`)
+      .bind(c.req.param('aid'), lev.id, projectId).first<{ id: string; situacao: string; entidade: string; dados: string }>();
     if (!a) return NAO_ENCONTRADO(c, 'Achado');
     if (a.situacao === 'enviado') return c.json({ error: 'Achado já enviado para aprovação' }, 409);
     const v = await validateBody(c, otAchadoAtualizarSchema);
@@ -679,6 +680,11 @@ otApp.put('/levantamentos/:id/achados/:aid', async (c) => {
     if (v.data.dados) {
       const p = await prepararAchado(chavesOt(c.env)!, projectId, lev.site_id, a.id, v.data.dados, await zonasDoSite(db, projectId, lev.site_id), a.entidade,
         a.entidade === 'fluxo' ? await pontasDoSite(db, projectId, lev.site_id) : undefined);
+      // IP e MAC não vêm no corpo (quem vê mascarado não os redigita): o PUT troca `dados`, mas mantém o que já estava cifrado (mesmo id na AAD)
+      if (a.entidade !== 'fluxo' && !('ip' in v.data.dados) && !('mac' in v.data.dados)) {
+        const antes = JSON.parse(a.dados) as Record<string, unknown>;
+        for (const k of ['ip_cifrado', 'ip_hash', 'mac_cifrado', 'mac_hash']) if (antes[k] !== undefined && p.dados[k] === undefined) p.dados[k] = antes[k];
+      }
       sets.push('dados = ?', 'erros = ?'); vals.push(JSON.stringify(p.dados), JSON.stringify(p.erros)); erros = p.erros;
     }
     if (v.data.evidencia !== undefined) { sets.push('evidencia = ?'); vals.push(v.data.evidencia); }
@@ -689,7 +695,7 @@ otApp.put('/levantamentos/:id/achados/:aid', async (c) => {
     const r = await db.prepare(`UPDATE ot_achados SET ${sets.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND situacao <> 'enviado'`).bind(...vals, a.id).run();
     if (!r.meta.changes) return c.json({ error: 'Achado já enviado para aprovação' }, 409);
     await trilha(c, 'ot.achado.editado', projectId, `Achado ${a.id} editado`, { tipo: 'ot_achado', id: a.id });
-    return c.json(erros ? { ok: true, erros, impede_aprovar: erros.length > 0 } : { ok: true });
+    return c.json(erros ? { ok: true, erros, impede_aprovar: impedeAprovar(erros as { campo: string; motivo: string }[]) } : { ok: true });
   } catch (e) { return erro500(c, 'Falha ao editar o achado', e); }
 });
 

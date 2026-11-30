@@ -358,11 +358,11 @@ window.otNovoAchado = async (evidencia = '', perguntaId = null, entidade = 'ativ
  * Achado fora da sessão (inventário, IA): vai ao levantamento indicado (o aberto na tela) ou a um de visita novo, nunca a outra sessão do site.
  * `alvo_id` + `original`: alteração (só os campos mudados); `remover`: pede a evidência e grava { alvo_id, remover: true }.
  */
-window.otRegistrarAchado = async (siteId, { entidade = 'ativo', dados = {}, alvo_id = null, remover = false, original = null, evidencia = '', ativos } = {}, { levantamento = null, viaMudancas = false } = {}) => {
+window.otRegistrarAchado = async (siteId, { entidade = 'ativo', dados = {}, alvo_id = null, remover = false, original = null, evidencia = '', ativos, avisoRemocao = '' } = {}, { levantamento = null, viaMudancas = false } = {}) => {
     perguntaDoAchado = null;
     destino = { site: siteId, levantamento, alvo_id, original, daTela: true, viaMudancas };
     if (!remover) return formAchado({ evidencia, entidade, dados, ativos });
-    const motivo = await pedirTexto(`O que mostra que ${entidade === 'fluxo' ? 'este fluxo' : 'este ativo'} saiu do site? Isso vira a evidência do achado; a remoção só acontece quando outra pessoa aprovar o lote.`,
+    const motivo = await pedirTexto(`O que mostra que ${entidade === 'fluxo' ? 'este fluxo' : 'este ativo'} saiu do site? Isso vira a evidência do achado; a remoção só acontece quando outra pessoa aprovar o lote.${avisoRemocao ? ` ${avisoRemocao}` : entidade === 'fluxo' ? '' : ' Ativo que ainda tem fluxo ativo é recusado no lote até o fluxo ser removido.'}`,
         { titulo: 'Propor remoção', rotulo: 'Propor remoção' });
     if (motivo === null) return;
     if (!motivo.trim()) return showToast('Descreva a evidência da remoção.', 'error');
@@ -373,7 +373,7 @@ window.otRegistrarMudanca = async (siteId) => {
     try {
         // reaproveita a visita aberta e ainda vazia do site: clicar de novo não empilha levantamentos
         const todos = lista(await api('GET', `/api/v1/projects/${S.activeProject.id}/ot/levantamentos`).catch(() => null), 'levantamentos');
-        const vazia = todos.find((l) => l.site_id === siteId && l.tipo === 'visita' && l.situacao !== 'encerrado' && !l.achados);
+        const vazia = todos.find((l) => l.site_id === siteId && l.tipo === 'visita' && l.situacao !== 'encerrado' && !l.achados && l.criado_por === S.user?.id); // só a minha: a de outra pessoa não
         const id = vazia ? vazia.id : (await api('POST', `/api/v1/projects/${S.activeProject.id}/ot/levantamentos`, { site_id: siteId, tipo: 'visita', realizado_em: hojeSP() })).id;
         await window.otTela('site', siteId, 'levantar', { otLevantamento: id });
     } catch (e) { falhou(e, 'Não foi possível abrir o levantamento da mudança.'); }
@@ -386,7 +386,7 @@ const visitaDoInventario = (site) => {
 };
 /** O servidor diz `impede_aprovar`: o achado ficou como rascunho com erro e precisa de correção para entrar no lote. Sem o campo, vale o aviso de antes. */
 const textoComErro = (r) => (r?.impede_aprovar === true
-    ? `Achado registrado como RASCUNHO COM ERRO: corrija para ele entrar no lote. ${(r.erros || []).map((x) => `${ROTULO_CAMPO[x.campo] || 'Campo'}: ${x.motivo}`).join('; ')}`.trim() : '');
+    ? `Achado registrado como RASCUNHO COM ERRO: o item será recusado na aprovação se isto não for corrigido. ${(r.erros || []).map((x) => `${ROTULO_CAMPO[x.campo] || 'Campo'}: ${x.motivo}`).join('; ')}`.trim() : '');
 async function gravarAchado(entidade, dados, evidencia) {
     const d = destino;
     let reusada = false;
@@ -467,7 +467,10 @@ window.otSalvarAchado = async () => {
         if (erro) return showToast(erro, 'error');
         const evidencia = el('lev-evidencia').value.trim();
         if (!evidencia) return showToast('Descreva a evidência do achado.', 'error');
-        if (destino.original.alvo_id) dados.alvo_id = destino.original.alvo_id; // continua sendo alteração do mesmo registro
+        if (destino.original.alvo_id) { // continua sendo alteração do mesmo registro: só o que já estava no achado ou o que a pessoa preencheu (o formulário devolve false e vazio para o resto, e o lote os aplicaria)
+            for (const [k, v] of Object.entries(dados)) if (!(k in destino.original) && (v === false || v === '' || v === null)) delete dados[k];
+            dados.alvo_id = destino.original.alvo_id;
+        }
         return gravarCorrecao({ dados, evidencia });
     }
     const entidade = destino.alvo_id ? destino.entidade : document.querySelector('input[name="ach-entidade"]:checked')?.value === 'fluxo' ? 'fluxo' : 'ativo';
