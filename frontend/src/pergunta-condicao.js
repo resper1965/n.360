@@ -7,8 +7,11 @@ const curto = (t) => (t.length > 60 ? `${t.slice(0, 60)}…` : t);
 /** Seletores "Depende de" e "Abre com" de uma pergunta. Só pergunta de escolha pode ser mãe, e nunca a própria. */
 export function camposDaCondicao(prefixo, p, todas) {
     const maes = todas.filter((x) => x.id !== p.id && x.forma === 'escolha');
+    // mãe gravada que esta lista não oferece (vale para outro tipo): fica escolhida, senão salvar apagaria a condição
+    const fora = p.depende_de && !maes.some((x) => x.id === p.depende_de)
+        ? `<option value="${escapeHTML(p.depende_de)}" selected>Outra pergunta (não listada aqui)</option>` : '';
     return `<td><select class="form-input" id="${prefixo}-mae-${escapeHTML(p.id)}" aria-label="${escapeHTML(`Depende de: ${p.texto}`)}">
-            <option value="">Nenhuma</option>${maes.map((x) => `<option value="${escapeHTML(x.id)}"${x.id === p.depende_de ? ' selected' : ''}>${escapeHTML(curto(x.texto))}</option>`).join('')}</select></td>
+            <option value="">Nenhuma</option>${fora}${maes.map((x) => `<option value="${escapeHTML(x.id)}"${x.id === p.depende_de ? ' selected' : ''}>${escapeHTML(curto(x.texto))}</option>`).join('')}</select></td>
         <td><select class="form-input" id="${prefixo}-abre-${escapeHTML(p.id)}" aria-label="${escapeHTML(`Abre com: ${p.texto}`)}">
             ${ABRE_COM.map(([v, r]) => `<option value="${v}"${v === (p.abre_com || 'positiva') ? ' selected' : ''}>${r}</option>`).join('')}</select></td>`;
 }

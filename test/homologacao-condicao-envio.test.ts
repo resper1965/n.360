@@ -58,6 +58,9 @@ describe('envio com condição', () => {
   it('ao enviar, a resposta de pergunta escondida é descartada; a ficha mostra exibida: false', async () => {
     const { id, token } = await novoEnvio();
     await publico('salvar', { token, respostas: { 'ce-mae': { resposta: 'sim' }, 'ce-filha': { resposta: 'sim' }, 'ce-neta': { resposta: 'nao' } } });
+    // o rascunho guarda tudo, até a resposta de pergunta que a mãe esconde; só o envio descarta
+    const rascunho = JSON.parse((await env.DB.prepare('SELECT respostas_json FROM homologacoes WHERE id = ?').bind(id).first<string>('respostas_json'))!);
+    expect(Object.keys(rascunho).sort()).toEqual(['ce-filha', 'ce-mae', 'ce-neta']);
     const r = await publico('enviar', { token, respostas: { 'ce-mae': { resposta: 'nao' }, 'ce-neg': { resposta: 'sim' } } });
     expect(r.status).toBe(200);
     const gravado = JSON.parse((await env.DB.prepare('SELECT respostas_json FROM homologacoes WHERE id = ?').bind(id).first<string>('respostas_json'))!);
@@ -69,11 +72,14 @@ describe('envio com condição', () => {
 
   it('filha cuja mãe está inativa não vai no envio, nem a neta', async () => {
     await env.DB.prepare(`UPDATE homologacao_perguntas SET ativa = 0 WHERE id = 'ce-mae'`).run();
-    const { token } = await novoEnvio();
-    const ids = (await json<Ver>(await publico('ver', { token }))).perguntas.map((p) => p.id);
-    expect(ids).not.toEqual(expect.arrayContaining(['ce-mae']));
-    expect(ids.filter((i) => i.startsWith('ce-'))).toEqual([]);
-    await env.DB.prepare(`UPDATE homologacao_perguntas SET ativa = 1 WHERE id = 'ce-mae'`).run();
+    try {
+      const { token } = await novoEnvio();
+      const ids = (await json<Ver>(await publico('ver', { token }))).perguntas.map((p) => p.id);
+      expect(ids).not.toContain('ce-mae');
+      expect(ids.filter((i) => i.startsWith('ce-'))).toEqual([]);
+    } finally {
+      await env.DB.prepare(`UPDATE homologacao_perguntas SET ativa = 1 WHERE id = 'ce-mae'`).run();
+    }
   });
 
   it('envio antigo (array, sem forma nem condição) segue lido como antes', async () => {

@@ -106,21 +106,30 @@ window.questionariosTecla = function (e, atual) {
     return irParaAba(TIPOS[proxima][0]);
 };
 
-window.usarPerguntaModelo = async function (id, filhas) {
+// Quantas perguntas saem junto: contadas na hora do clique, sobre o que a tela mostra agora (o número do HTML envelhece).
+const filhasAgora = (id, fonte, filtro) => ((estado.dados && estado.dados.perguntas) || []).filter((x) => x.fonte === fonte && x.depende_de === id && filtro(x)).length;
+const avisoDeFilhas = (n) => `${n === 1 ? 'Uma pergunta depende' : `${n} perguntas dependem`} desta e ${n === 1 ? 'sai' : 'saem'} do questionário junto.`;
+
+window.usarPerguntaModelo = async function (id, filhasDoHtml) {
     const caixa = el(`qf-usar-${id}`);
     if (!caixa) return;
+    const filhas = estado.dados ? filhasAgora(id, 'modelo', (x) => x.usada) : filhasDoHtml;
     if (!caixa.checked && filhas) {
-        const texto = `${filhas === 1 ? 'Uma pergunta depende' : `${filhas} perguntas dependem`} desta e ${filhas === 1 ? 'sai' : 'saem'} do questionário junto.`;
-        if (!(await window.confirmar(texto, { titulo: 'Tirar a pergunta deste projeto', rotulo: 'Tirar' }))) { caixa.checked = true; return; }
+        if (!(await window.confirmar(avisoDeFilhas(filhas), { titulo: 'Tirar a pergunta deste projeto', rotulo: 'Tirar' }))) { caixa.checked = true; return; }
     }
     try { await api('PUT', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/modelo/${id}`, { ativa: caixa.checked }); }
     catch (e) { caixa.checked = !caixa.checked; falha(e, 'Não foi possível ajustar a pergunta'); return; }
+    const linha = estado.dados && estado.dados.perguntas.find((x) => x.id === id);
+    if (linha) linha.usada = caixa.checked;
     showToast(caixa.checked ? 'Pergunta usada neste projeto.' : 'Pergunta fora deste projeto.', 'success');
 };
 
 window.salvarPerguntaProjeto = async function (id) {
     const corpo = { tema: el(`qf-tema-${id}`).value.trim(), texto: el(`qf-texto-${id}`).value.trim(), ativa: el(`qf-ativa-${id}`).checked, ...condicaoLida('qf', id) };
     if (!corpo.tema || !corpo.texto) { showToast('Informe o tema e a pergunta.', 'error'); return; }
+    const eraAtiva = estado.dados.perguntas.some((x) => x.id === id && x.ativa);
+    const filhas = eraAtiva ? filhasAgora(id, 'projeto', (x) => x.ativa) : 0; // já desativada: as filhas já saíram
+    if (!corpo.ativa && filhas && !(await window.confirmar(avisoDeFilhas(filhas), { titulo: 'Desativar a pergunta', rotulo: 'Desativar' }))) { el(`qf-ativa-${id}`).checked = true; return; }
     try { await api('PUT', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/${id}`, corpo); } catch (e) { falha(e, 'Não foi possível salvar a pergunta'); return; }
     showToast('Pergunta salva.', 'success');
     await redesenhar();

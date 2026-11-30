@@ -220,4 +220,49 @@ describe('pergunta condicionada no editor (migration 0123)', () => {
         expect(caixa.checked).toBe(true);
         expect(apiMock).not.toHaveBeenCalled();
     });
+
+    it('projeto: a mãe fora da lista desta aba continua escolhida e o salvar a mantém', async () => {
+        const lista = { ...DO_PROJETO, perguntas: [
+            { ...p('q2', 'Qual provedor?', { depende_de: 'so-do-outro-tipo', abre_com: 'negativa' }), fonte: 'projeto', usada: true, tipo: null, origem: 'projeto' },
+        ] };
+        apiMock.mockImplementation(async (metodo, caminho) => {
+            if (metodo === 'GET' && caminho === '/api/v1/fornecedor-modelos') return COM_CONDICAO;
+            if (metodo === 'GET' && caminho.startsWith('/api/v1/projects/p1/homologacoes/perguntas?tipo=')) return lista;
+            return { ok: true };
+        });
+        await window.renderQuestionariosFornecedor(...tela());
+        expect(el('qf-mae-q2').value).toBe('so-do-outro-tipo');
+        expect(el('qf-mae-q2').selectedOptions[0].textContent).toBe('Outra pergunta (não listada aqui)');
+        await window.salvarPerguntaProjeto('q2');
+        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/projects/p1/homologacoes/perguntas/q2', expect.objectContaining({ depende_de: 'so-do-outro-tipo', abre_com: 'negativa' }));
+    });
+
+    it('projeto: desativar uma pergunta própria que é mãe pede confirmação; recusar mantém a caixa marcada e não chama a API', async () => {
+        await window.renderQuestionariosFornecedor(...tela());
+        window.confirmar = vi.fn(async () => false);
+        el('qf-ativa-q1').checked = false;
+        apiMock.mockClear();
+        await window.salvarPerguntaProjeto('q1');
+        expect(window.confirmar).toHaveBeenCalledWith(expect.stringContaining('Uma pergunta depende'), expect.objectContaining({ titulo: 'Desativar a pergunta', rotulo: 'Desativar' }));
+        expect(el('qf-ativa-q1').checked).toBe(true);
+        expect(apiMock).not.toHaveBeenCalled();
+    });
+
+    it('projeto: desativar pergunta sem filhas não pergunta; a contagem vem da tela, não do que estava no HTML', async () => {
+        await window.renderQuestionariosFornecedor(...tela());
+        window.confirmar = vi.fn(async () => true);
+        el('qf-ativa-q2').checked = false;
+        await window.salvarPerguntaProjeto('q2');
+        expect(window.confirmar).not.toHaveBeenCalled();
+        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/projects/p1/homologacoes/perguntas/q2', expect.objectContaining({ ativa: false }));
+        // modelo: depois de desligar a filha, a mãe não tem mais quem a acompanhe, mesmo com o "1" velho no clique
+        window.confirmar.mockClear();
+        await window.renderQuestionariosFornecedor(...tela());
+        apiMock.mockClear();
+        el('qf-usar-f').checked = false;
+        await window.usarPerguntaModelo('f', 0);
+        el('qf-usar-m').checked = false;
+        await window.usarPerguntaModelo('m', 1);
+        expect(window.confirmar).not.toHaveBeenCalled();
+    });
 });

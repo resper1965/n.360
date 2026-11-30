@@ -33,13 +33,23 @@ export type Pergunta = PerguntaCongelada & { ordem: number; ativa: number; orige
 /** O questionário do projeto para um tipo: o modelo vivo da consultoria, com os ajustes e as perguntas próprias (`perguntasDoProjeto`). */
 export const listarPerguntas = (db: D1Database, projectId: string, tipo: TipoModelo) => perguntasDoProjeto(db, projectId, tipo);
 
+type IrmaDoProjeto = LinhaCondicao & { tipo: string | null };
 const irmasDoProjeto = async (db: D1Database, projectId: string) =>
-  (await db.prepare(`SELECT id, forma, depende_de, abre_com FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto'`).bind(projectId).all<LinhaCondicao>()).results;
+  (await db.prepare(`SELECT id, forma, depende_de, abre_com, tipo FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto'`).bind(projectId).all<IrmaDoProjeto>()).results;
+
+/** Filha e mãe próprias do projeto valem para os mesmos tipos: a mãe de um tipo só não abre filha de todos (a tela do outro tipo não a ofereceria). */
+function recusaDeTipos(irmas: IrmaDoProjeto[], tipoFilha: string | null, mae: string | null | undefined): Recusa | null {
+  if (!mae) return null;
+  const linha = irmas.find((p) => p.id === mae);
+  if (!linha || linha.tipo === null || linha.tipo === tipoFilha) return null;
+  return { ok: false, status: 400, error: 'A pergunta-mãe precisa valer para os mesmos tipos de fornecedor desta pergunta' };
+}
 
 /** Pergunta PRÓPRIA do projeto: `tipo` nulo vale para todos os tipos que recebem questionário. A mãe, se houver, é outra pergunta própria do projeto. */
 export async function criarPergunta(db: D1Database, projectId: string, ator: string,
   d: { tema: string; texto: string; ordem?: number; tipo?: TipoQuestionario | null } & MudancaCondicao): Promise<Recusa | { ok: true; id: string }> {
-  const recusa = recusaDaCondicao(await irmasDoProjeto(db, projectId), null, d);
+  const irmas = await irmasDoProjeto(db, projectId);
+  const recusa = recusaDaCondicao(irmas, null, d) ?? recusaDeTipos(irmas, d.tipo ?? null, d.depende_de);
   if (recusa) return recusa;
   const id = genId();
   const ordem = d.ordem ?? ((await db.prepare(`SELECT COALESCE(MAX(ordem), 0) + 10 AS o FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto'`).bind(projectId).first<number>('o')) ?? 10);
@@ -53,9 +63,10 @@ export async function criarPergunta(db: D1Database, projectId: string, ator: str
 export async function atualizarPergunta(db: D1Database, projectId: string, perguntaId: string, ator: string,
   d: { tema?: string; texto?: string; ordem?: number; ativa?: boolean } & MudancaCondicao): Promise<Recusa | { ok: true } | null> {
   const irmas = await irmasDoProjeto(db, projectId);
-  if (!irmas.some((p) => p.id === perguntaId)) return null;
+  const atual = irmas.find((p) => p.id === perguntaId);
+  if (!atual) return null;
   if (d.forma !== undefined || d.depende_de !== undefined || d.abre_com !== undefined) {
-    const recusa = recusaDaCondicao(irmas, perguntaId, d);
+    const recusa = recusaDaCondicao(irmas, perguntaId, d) ?? recusaDeTipos(irmas, atual.tipo, d.depende_de !== undefined ? d.depende_de : atual.depende_de);
     if (recusa) return recusa;
   }
   const sets: string[] = [];
@@ -67,8 +78,9 @@ export async function atualizarPergunta(db: D1Database, projectId: string, pergu
   if (d.forma !== undefined) { sets.push('forma = ?'); vals.push(d.forma); }
   if (d.depende_de !== undefined) { sets.push('depende_de = ?'); vals.push(d.depende_de); }
   if (d.abre_com !== undefined) { sets.push('abre_com = ?'); vals.push(d.abre_com); }
-  await db.prepare(`UPDATE homologacao_perguntas SET ${[...sets, 'updated_at = CURRENT_TIMESTAMP'].join(', ')} WHERE id = ? AND project_id = ? AND origem = 'projeto'`)
+  const r = await db.prepare(`UPDATE homologacao_perguntas SET ${[...sets, 'updated_at = CURRENT_TIMESTAMP'].join(', ')} WHERE id = ? AND project_id = ? AND origem = 'projeto'`)
     .bind(...vals, perguntaId, projectId).run();
+  if (!r.meta.changes) return null;
   await logAudit(db, 'homologacao.perguntas', ator, `Pergunta ${perguntaId} alterada (${Object.keys(d).join(', ')})`, '', '', projectId);
   return { ok: true };
 }

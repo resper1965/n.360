@@ -139,7 +139,8 @@ export async function atualizarPerguntaModelo(db: D1Database, orgId: string, id:
   if (d.depende_de !== undefined) { sets.push('depende_de = ?'); vals.push(d.depende_de); }
   if (d.abre_com !== undefined) { sets.push('abre_com = ?'); vals.push(d.abre_com); }
   if (d.tema !== undefined || d.texto !== undefined || mexeNaCondicao) sets.push(`origem = 'consultoria'`);
-  await db.prepare(`UPDATE fornecedor_modelo_perguntas SET ${[...sets, 'updated_at = CURRENT_TIMESTAMP'].join(', ')} WHERE id = ? AND modelo_id IN (SELECT id FROM fornecedor_modelos WHERE org_id = ?)`).bind(...vals, id, orgId).run();
+  const r = await db.prepare(`UPDATE fornecedor_modelo_perguntas SET ${[...sets, 'updated_at = CURRENT_TIMESTAMP'].join(', ')} WHERE id = ? AND modelo_id IN (SELECT id FROM fornecedor_modelos WHERE org_id = ?)`).bind(...vals, id, orgId).run();
+  if (!r.meta.changes) return null;
   await logAudit(db, 'fornecedor_modelo.pergunta', ator, `Pergunta ${id} alterada no modelo da organização ${orgId} (${Object.keys(d).join(', ')})`, '', '');
   return { ok: true };
 }
