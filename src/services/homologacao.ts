@@ -373,6 +373,9 @@ export async function gravarRespostas(db: D1Database, h: Aberta, novas: Resposta
   const perguntas = lerCongelado(h.perguntas_json).perguntas;
   const validas = new Set(perguntas.map((p) => p.id));
   if (Object.keys(novas).some((k) => !validas.has(k))) return falha(400, 'Resposta para pergunta que não está neste questionário');
+  const formaDe = new Map(perguntas.map((p) => [p.id, p.forma ?? 'escolha']));
+  // escolha exige uma das quatro respostas; texto e documento não têm escolha (a de documento se responde com o anexo)
+  if (Object.entries(novas).some(([id, r]) => (formaDe.get(id) === 'escolha') !== !!r.resposta)) return falha(400, 'Resposta fora da forma da pergunta');
   // ponytail: ler-mesclar-gravar sem trava; um fornecedor responde de cada vez. Se houver edição simultânea, guardar versão.
   let respostas: Respostas = { ...lerJson<Respostas>(h.respostas_json, {}), ...novas };
   if (enviar) {

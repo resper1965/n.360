@@ -187,7 +187,7 @@ describe('fluxo da homologação', () => {
     expect((await publico('salvar', { token, respostas: { 'outra-pergunta': { resposta: 'sim' } } })).status).toBe(400);
     expect((await publico('salvar', { token, respostas: { [ids[0]]: { resposta: 'talvez' } } })).status).toBe(400);
     expect((await publico('salvar', { token, respostas: {}, extra: 1 })).status).toBe(400);
-    expect((await publico('salvar', { token, respostas: { [ids[0]]: { resposta: 'sim', justificativa: 'x'.repeat(1001) } } })).status).toBe(400);
+    expect((await publico('salvar', { token, respostas: { [ids[0]]: { resposta: 'sim', justificativa: 'x'.repeat(2001) } } })).status).toBe(400);
     const d = await json<{ respostas: Record<string, { resposta: string }> }>(await publico('ver', { token }));
     expect(d.respostas[ids[0]].resposta).toBe('sim');
     expect(d.respostas[ids[1]].resposta).toBe('parcial');

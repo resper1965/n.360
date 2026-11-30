@@ -5294,6 +5294,14 @@
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
                 "properties": {
+                  "forma": {
+                    "type": "string",
+                    "enum": [
+                      "escolha",
+                      "texto",
+                      "documento"
+                    ]
+                  },
                   "depende_de": {
                     "anyOf": [
                       {
@@ -5451,6 +5459,14 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 500
+                  },
+                  "forma": {
+                    "type": "string",
+                    "enum": [
+                      "escolha",
+                      "texto",
+                      "documento"
+                    ]
                   },
                   "depende_de": {
                     "anyOf": [
@@ -16018,6 +16034,14 @@
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
                 "properties": {
+                  "forma": {
+                    "type": "string",
+                    "enum": [
+                      "escolha",
+                      "texto",
+                      "documento"
+                    ]
+                  },
                   "depende_de": {
                     "anyOf": [
                       {
@@ -16284,6 +16308,14 @@
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
                 "properties": {
+                  "forma": {
+                    "type": "string",
+                    "enum": [
+                      "escolha",
+                      "texto",
+                      "documento"
+                    ]
+                  },
                   "depende_de": {
                     "anyOf": [
                       {
@@ -37718,7 +37750,7 @@
                           "anyOf": [
                             {
                               "type": "string",
-                              "maxLength": 1000
+                              "maxLength": 2000
                             },
                             {
                               "type": "null"
@@ -37726,9 +37758,6 @@
                           ]
                         }
                       },
-                      "required": [
-                        "resposta"
-                      ],
                       "additionalProperties": false
                     }
                   }
@@ -37858,7 +37887,7 @@
                           "anyOf": [
                             {
                               "type": "string",
-                              "maxLength": 1000
+                              "maxLength": 2000
                             },
                             {
                               "type": "null"
@@ -37866,9 +37895,6 @@
                           ]
                         }
                       },
-                      "required": [
-                        "resposta"
-                      ],
                       "additionalProperties": false
                     }
                   }

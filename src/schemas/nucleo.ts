@@ -174,6 +174,7 @@ const temaPergunta = z.string().trim().min(1).max(80);
 const textoPergunta = z.string().trim().min(1).max(500);
 /** Condição da pergunta (0123): a mãe e a resposta que abre andam juntas (a regra completa é `recusaDaCondicao`). */
 const condicaoPergunta = {
+  forma: z.enum(['escolha', 'texto', 'documento']).optional(),
   depende_de: z.string().trim().min(1).max(100).nullable().optional(),
   abre_com: z.enum(['positiva', 'negativa']).nullable().optional(),
 };
@@ -215,9 +216,9 @@ export const homologacaoConcluirSchema = z.object({
 }).strict();
 const tokenHomologacao = z.string().min(1).max(200);
 const respostasHomologacao = z.record(z.string().min(1).max(200), z.object({
-  resposta: z.enum(['sim', 'nao', 'parcial', 'na']),
-  justificativa: z.string().trim().max(1000).nullish(),
-}).strict()).refine((r) => Object.keys(r).length <= 100, 'No máximo 100 respostas');
+  resposta: z.enum(['sim', 'nao', 'parcial', 'na']).optional(),
+  justificativa: z.string().trim().max(2000).nullish(),
+}).strict()).refine((r) => Object.keys(r).length <= 300, 'No máximo 300 respostas');
 export const homologacaoTokenSchema = z.object({ token: tokenHomologacao }).strict();
 export const homologacaoRespostasSchema = z.object({ token: tokenHomologacao, respostas: respostasHomologacao }).strict();
 export const homologacaoEnviarSchema = z.object({ token: tokenHomologacao, respostas: respostasHomologacao.optional() }).strict();
