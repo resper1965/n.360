@@ -154,7 +154,7 @@ describe('fluxo da homologação', () => {
     expect(r.status).toBe(200);
     const d = await json<{ cliente: string; fornecedor: string; perguntas: { id: string; tema: string; texto: string }[]; respostas: object; percentual: number }>(r);
     expect(d).toMatchObject({ cliente: 'Cliente Ficticio', fornecedor: 'Fornecedor Medio', respostas: {}, percentual: 0 });
-    expect(Object.keys(d.perguntas[0]).sort()).toEqual(['id', 'tema', 'texto']);
+    expect(Object.keys(d.perguntas[0]).sort()).toEqual(['abre_com', 'depende_de', 'forma', 'id', 'tema', 'texto']);
     expect(JSON.stringify(d)).not.toMatch(/token_hash|project_id|hm-proj|cons@hm/);
   });
 

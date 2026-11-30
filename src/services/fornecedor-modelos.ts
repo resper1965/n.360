@@ -171,8 +171,10 @@ export async function perguntasDoProjeto(db: D1Database, projectId: string, tipo
 }
 
 /** O que o envio congela: só as perguntas usadas, na ordem do modelo e depois as do projeto. */
-export async function perguntasDoEnvio(db: D1Database, projectId: string, tipo: TipoQuestionario): Promise<{ id: string; tema: string; texto: string }[]> {
-  return (await perguntasDoProjeto(db, projectId, tipo)).perguntas.filter((p) => p.usada).map(({ id, tema, texto }) => ({ id, tema, texto }));
+export async function perguntasDoEnvio(db: D1Database, projectId: string, tipo: TipoQuestionario):
+  Promise<{ id: string; tema: string; texto: string; forma: Forma; depende_de: string | null; abre_com: AbreCom | null }[]> {
+  return (await perguntasDoProjeto(db, projectId, tipo)).perguntas.filter((p) => p.usada)
+    .map(({ id, tema, texto, forma, depende_de, abre_com }) => ({ id, tema, texto, forma, depende_de, abre_com }));
 }
 
 /** O projeto liga ou desliga uma pergunta do modelo da sua organização. false = não é pergunta de modelo dessa organização. */

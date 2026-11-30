@@ -8,7 +8,7 @@ import { PODE_QUESTIONARIO, registrarAvaliacao, type Avaliacao, type TipoTerceir
 import { escolherDestinatarios, pessoasDoProjeto } from './avisos-prazo';
 import { modulosDaPessoa, recusaDaPessoa } from '../modulos';
 import { emailLembreteHomologacao } from './emails';
-import { recusaDaCondicao, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
+import { recusaDaCondicao, visiveis, respondida, semOrfas, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
 import { perguntasDoEnvio, idsDasPerguntasOt, perguntasDoProjeto, type TipoModelo, type TipoQuestionario } from './fornecedor-modelos';
 
 /**
@@ -18,9 +18,9 @@ import { perguntasDoEnvio, idsDasPerguntasOt, perguntasDoProjeto, type TipoModel
  */
 
 export const RESPOSTAS = ['sim', 'nao', 'parcial', 'na'] as const;
-export type Resposta = { resposta: (typeof RESPOSTAS)[number]; justificativa?: string | null };
+export type Resposta = { resposta?: (typeof RESPOSTAS)[number]; justificativa?: string | null };
 export type Respostas = Record<string, Resposta>;
-type PerguntaCongelada = { id: string; tema: string; texto: string };
+export type PerguntaCongelada = { id: string; tema: string; texto: string; forma?: Forma; depende_de?: string | null; abre_com?: AbreCom | null };
 
 // O conteúdo padrão mora nos modelos da consultoria (migration 0106); reexportado para quem já o importava daqui.
 export { PERGUNTAS_PADRAO } from './fornecedor-modelos';
@@ -73,11 +73,13 @@ export async function atualizarPergunta(db: D1Database, projectId: string, pergu
   return { ok: true };
 }
 
-/** % respondido: perguntas congeladas com resposta válida sobre o total. */
-export function percentual(perguntas: { id: string }[], respostas: Respostas): { respondidas: number; total: number; percentual: number } {
-  const total = perguntas.length;
-  const validas: readonly string[] = RESPOSTAS;
-  const respondidas = perguntas.filter((p) => validas.includes(respostas[p.id]?.resposta as string)).length;
+/** % respondido: perguntas VISÍVEIS com resposta válida para a sua forma, sobre as visíveis. `anexos` = quantos arquivos por pergunta. */
+export function percentual(perguntas: { id: string; forma?: Forma; depende_de?: string | null; abre_com?: AbreCom | null }[], respostas: Respostas,
+  anexos: Record<string, number> = {}): { respondidas: number; total: number; percentual: number } {
+  const ve = visiveis(perguntas, respostas);
+  const exibidas = perguntas.filter((p) => ve.has(p.id));
+  const total = exibidas.length;
+  const respondidas = exibidas.filter((p) => respondida(p, respostas[p.id], anexos[p.id] ?? 0)).length;
   return { respondidas, total, percentual: total ? Math.round((respondidas / total) * 100) : 0 };
 }
 
@@ -119,7 +121,12 @@ export async function lerHomologacao(db: D1Database, projectId: string, id: stri
   const h = await db.prepare(`SELECT ${COLS} FROM homologacoes h JOIN partes pa ON pa.id = h.parte_id WHERE h.id = ? AND h.project_id = ?`).bind(id, projectId).first<Linha>();
   if (!h) return null;
   const { _perguntas, _respostas, ...r } = resumo(h);
-  return { ...r, perguntas: _perguntas.map((p) => ({ ...p, resposta: _respostas[p.id]?.resposta ?? null, justificativa: _respostas[p.id]?.justificativa ?? null })) };
+  const ve = visiveis(_perguntas, _respostas);
+  return { ...r, perguntas: _perguntas.map((p) => {
+    const exibida = ve.has(p.id);
+    // resposta de pergunta escondida só existe em rascunho; a ficha não a mostra como resposta dada
+    return { ...p, exibida, resposta: exibida ? _respostas[p.id]?.resposta ?? null : null, justificativa: exibida ? _respostas[p.id]?.justificativa ?? null : null };
+  }) };
 }
 
 const ehQuestionario = (tipo: TipoTerceiro | null) => !!tipo && PODE_QUESTIONARIO.has(tipo);
@@ -137,7 +144,8 @@ export async function criarHomologacao(db: D1Database, projectId: string, ator: 
   // tem perguntas a mais (texto genérico, sem citar OT, site ou norma): pista fraca aceita pelo dono.
   const ligadoAoOt = !!(await db.prepare('SELECT 1 FROM ot_fornecedores WHERE project_id = ? AND parte_id = ? LIMIT 1').bind(projectId, parte.id).first());
   const deOt = ligadoAoOt ? new Set<string>() : new Set(await idsDasPerguntasOt(projectId));
-  const ativas: PerguntaCongelada[] = (await perguntasDoEnvio(db, projectId, tipo)).filter((p) => !deOt.has(p.id));
+  // filha cuja mãe ficou de fora (inativa, desligada no projeto, ou de OT filtrada) sai junto
+  const ativas: PerguntaCongelada[] = semOrfas((await perguntasDoEnvio(db, projectId, tipo)).filter((p) => !deOt.has(p.id)));
   if (!ativas.length) return falha(400, 'O questionário deste tipo não tem pergunta ativa');
   const token = genToken();
   const id = genId();
@@ -354,7 +362,12 @@ export async function gravarRespostas(db: D1Database, h: Aberta, novas: Resposta
   const validas = new Set(perguntas.map((p) => p.id));
   if (Object.keys(novas).some((k) => !validas.has(k))) return falha(400, 'Resposta para pergunta que não está neste questionário');
   // ponytail: ler-mesclar-gravar sem trava; um fornecedor responde de cada vez. Se houver edição simultânea, guardar versão.
-  const respostas = { ...lerJson<Respostas>(h.respostas_json, {}), ...novas };
+  let respostas: Respostas = { ...lerJson<Respostas>(h.respostas_json, {}), ...novas };
+  if (enviar) {
+    // o que fica gravado é o que o fornecedor via ao enviar: a resposta de pergunta escondida sai (em rascunho ela fica, para ele poder voltar atrás na mãe)
+    const ve = visiveis(perguntas, respostas);
+    respostas = Object.fromEntries(Object.entries(respostas).filter(([id]) => ve.has(id)));
+  }
   const r = await db.prepare(`UPDATE homologacoes SET respostas_json = ?, updated_at = CURRENT_TIMESTAMP
        ${enviar ? `, status = 'respondida', enviada_em = CURRENT_TIMESTAMP` : ''}
      WHERE id = ? AND status = 'aberta' AND datetime(expira_em) > datetime('now')`).bind(JSON.stringify(respostas), h.id).run();
