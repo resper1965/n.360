@@ -40,7 +40,8 @@ homologacoesApp.post('/perguntas', async (c) => {
     if (!ehEquipeNess(c.get('user'))) return c.json(SO_CONSULTORIA, 403);
     const v = await validateBody(c, homologacaoPerguntaCriarSchema);
     if (!v.success) return v.response;
-    return c.json(await criarPergunta(c.env.DB, pid(c), c.get('user').email, v.data), 201);
+    const r = await criarPergunta(c.env.DB, pid(c), c.get('user').email, v.data);
+    return r.ok ? c.json({ id: r.id }, 201) : c.json({ error: r.error }, r.status);
   } catch (e) { return erro500(c, 'Falha ao criar a pergunta', e); }
 });
 
@@ -60,8 +61,9 @@ homologacoesApp.put('/perguntas/:perguntaId', async (c) => {
     if (!ehEquipeNess(c.get('user'))) return c.json(SO_CONSULTORIA, 403);
     const v = await validateBody(c, homologacaoPerguntaAtualizarSchema);
     if (!v.success) return v.response;
-    const ok = await atualizarPergunta(c.env.DB, pid(c), c.req.param('perguntaId'), c.get('user').email, v.data);
-    return ok ? c.json({ ok: true }) : c.json({ error: 'Pergunta não encontrada' }, 404);
+    const r = await atualizarPergunta(c.env.DB, pid(c), c.req.param('perguntaId'), c.get('user').email, v.data);
+    if (!r) return c.json({ error: 'Pergunta não encontrada' }, 404);
+    return r.ok ? c.json({ ok: true }) : c.json({ error: r.error }, r.status);
   } catch (e) { return erro500(c, 'Falha ao alterar a pergunta', e); }
 });
 

@@ -1,7 +1,7 @@
 // test/homologacao-condicao.test.ts
 import { describe, it, expect } from 'vitest';
 import casos from './fixtures/homologacao-visiveis.json';
-import { visiveis, respondida, semOrfas, type PerguntaCondicionada, type RespostaDada } from '../src/services/homologacao-condicao';
+import { visiveis, respondida, semOrfas, recusaDaCondicao, type LinhaCondicao, type PerguntaCondicionada, type RespostaDada } from '../src/services/homologacao-condicao';
 
 type Caso = { nome: string; perguntas: PerguntaCondicionada[]; respostas: Record<string, RespostaDada>; visiveis: string[] };
 
@@ -35,5 +35,35 @@ describe('semOrfas', () => {
       { id: 'd', depende_de: 'a', abre_com: 'negativa' },
     ];
     expect(semOrfas(p).map((x) => x.id)).toEqual(['a', 'd']);
+  });
+});
+
+describe('recusaDaCondicao', () => {
+  const l = (id: string, extra: Partial<LinhaCondicao> = {}): LinhaCondicao => ({ id, forma: 'escolha', depende_de: null, abre_com: null, ...extra });
+  const irmas = [l('a'), l('b', { depende_de: 'a', abre_com: 'positiva' }), l('c', { depende_de: 'b', abre_com: 'positiva' }), l('t', { forma: 'texto' })];
+
+  it('sem condição e condição válida passam', () => {
+    expect(recusaDaCondicao(irmas, null, {})).toBeNull();
+    expect(recusaDaCondicao(irmas, null, { depende_de: 'a', abre_com: 'negativa' })).toBeNull();
+    expect(recusaDaCondicao(irmas, 'c', { depende_de: null, abre_com: null })).toBeNull();
+  });
+  it('mãe e resposta que abre andam juntas', () => {
+    expect(recusaDaCondicao(irmas, null, { depende_de: 'a' })?.status).toBe(400);
+    expect(recusaDaCondicao(irmas, null, { abre_com: 'positiva' })?.status).toBe(400);
+    expect(recusaDaCondicao(irmas, 'b', { depende_de: null })?.status).toBe(400); // sobraria o abre_com gravado
+  });
+  it('a mãe é do mesmo questionário, não é a própria pergunta e é de escolha', () => {
+    expect(recusaDaCondicao(irmas, null, { depende_de: 'fora', abre_com: 'positiva' })?.error).toMatch(/mesmo questionário/);
+    expect(recusaDaCondicao(irmas, 'a', { depende_de: 'a', abre_com: 'positiva' })?.error).toMatch(/dela mesma/);
+    expect(recusaDaCondicao(irmas, null, { depende_de: 't', abre_com: 'positiva' })?.error).toMatch(/escolha/);
+  });
+  it('ciclo é recusado', () => {
+    expect(recusaDaCondicao(irmas, 'a', { depende_de: 'c', abre_com: 'positiva' })?.error).toMatch(/ciclo/);
+  });
+  it('mãe de outra pergunta não deixa de ser escolha (409 com a contagem)', () => {
+    const r = recusaDaCondicao(irmas, 'a', { forma: 'documento' });
+    expect(r?.status).toBe(409);
+    expect(r?.error).toContain('1');
+    expect(recusaDaCondicao(irmas, 'c', { forma: 'documento' })).toBeNull();
   });
 });

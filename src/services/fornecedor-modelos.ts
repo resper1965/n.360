@@ -1,5 +1,6 @@
 import { genId, logAudit, sha256Hex } from '../helpers';
 import { PERGUNTAS_OT_FORNECEDOR } from '../data/ot-perguntas-fornecedor';
+import { recusaDaCondicao, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
 
 /**
  * Modelos de avaliação de fornecedor da consultoria (migration 0106, spec 2026-11-09-ciclo-avaliacao-fornecedor-design, abordagem A).
@@ -44,7 +45,10 @@ export const ROTEIRO_TRUST_CENTER: ReadonlyArray<{ tema: string; texto: string }
 /** Prazos provisórios, a validar pelo dono (spec, seção 1): a validade da avaliação não passa disso. */
 export const PRAZO_PADRAO: Record<TipoModelo, number> = { critico: 12, medio: 24, pequeno: 36, grande_provedor: 12 };
 
-export type PerguntaModelo = { id: string; tema: string; texto: string; ordem: number; ativa: number; origem: 'padrao' | 'consultoria' };
+export type PerguntaModelo = {
+  id: string; tema: string; texto: string; ordem: number; ativa: number; origem: 'padrao' | 'consultoria';
+  forma: Forma; depende_de: string | null; abre_com: AbreCom | null;
+};
 export type Modelo = { tipo: TipoModelo; prazo_meses: number; origem: 'padrao' | 'consultoria'; a_validar: boolean; perguntas: PerguntaModelo[] };
 
 const hash24 = async (s: string) => (await sha256Hex(s)).slice(0, 24);
@@ -71,7 +75,7 @@ export async function lerModelos(db: D1Database, orgId: string): Promise<Modelo[
   await semearModelos(db, orgId);
   const [mods, pergs] = await db.batch([
     db.prepare(`SELECT id, tipo, prazo_meses, origem FROM fornecedor_modelos WHERE org_id = ?`).bind(orgId),
-    db.prepare(`SELECT p.id, p.modelo_id, p.tema, p.texto, p.ordem, p.ativa, p.origem FROM fornecedor_modelo_perguntas p JOIN fornecedor_modelos m ON m.id = p.modelo_id
+    db.prepare(`SELECT p.id, p.modelo_id, p.tema, p.texto, p.ordem, p.ativa, p.origem, p.forma, p.depende_de, p.abre_com FROM fornecedor_modelo_perguntas p JOIN fornecedor_modelos m ON m.id = p.modelo_id
       WHERE m.org_id = ? ORDER BY p.ordem, p.created_at, p.id`).bind(orgId),
   ]);
   const porModelo = new Map<string, PerguntaModelo[]>();
@@ -93,34 +97,55 @@ export async function salvarPrazo(db: D1Database, orgId: string, tipo: TipoModel
   await logAudit(db, 'fornecedor_modelo.prazo', ator, `Modelo de fornecedor ${tipo} da organização ${orgId}: prazo ${prazo} meses`, '', '');
 }
 
-export async function criarPerguntaModelo(db: D1Database, orgId: string, tipo: TipoModelo, ator: string, d: { tema: string; texto: string }): Promise<{ id: string }> {
+const irmasDoModelo = async (db: D1Database, modeloId: string) =>
+  (await db.prepare('SELECT id, forma, depende_de, abre_com FROM fornecedor_modelo_perguntas WHERE modelo_id = ?').bind(modeloId).all<LinhaCondicao>()).results;
+const ROTEIRO_SEM_CONDICAO: Recusa = { ok: false, status: 400, error: 'O roteiro do grande provedor é conferência da equipe: não tem condição nem forma' };
+const temCondicao = (d: MudancaCondicao) => d.forma !== undefined || d.depende_de != null || d.abre_com != null;
+
+export async function criarPerguntaModelo(db: D1Database, orgId: string, tipo: TipoModelo, ator: string,
+  d: { tema: string; texto: string } & MudancaCondicao): Promise<Recusa | { ok: true; id: string }> {
   await semearModelos(db, orgId);
+  if (tipo === 'grande_provedor' && temCondicao(d)) return ROTEIRO_SEM_CONDICAO;
   const mid = await idModelo(orgId, tipo);
+  const recusa = recusaDaCondicao(await irmasDoModelo(db, mid), null, d);
+  if (recusa) return recusa;
   const id = genId();
   const ordem = (await db.prepare('SELECT COALESCE(MAX(ordem), 0) + 10 AS o FROM fornecedor_modelo_perguntas WHERE modelo_id = ?').bind(mid).first<number>('o')) ?? 10;
-  await db.prepare(`INSERT INTO fornecedor_modelo_perguntas (id, modelo_id, tema, texto, ordem) VALUES (?, ?, ?, ?, ?)`).bind(id, mid, d.tema, d.texto, ordem).run();
+  await db.prepare(`INSERT INTO fornecedor_modelo_perguntas (id, modelo_id, tema, texto, ordem, forma, depende_de, abre_com) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, mid, d.tema, d.texto, ordem, d.forma ?? 'escolha', d.depende_de ?? null, d.abre_com ?? null).run();
   await logAudit(db, 'fornecedor_modelo.pergunta', ator, `Pergunta ${id} criada no modelo ${tipo} da organização ${orgId}`, '', '');
-  return { id };
+  return { ok: true, id };
 }
 
-/** false = a pergunta não é de um modelo desta organização (a rota dá 404). Texto ou tema editado deixa de ser o padrão. */
+/** null = a pergunta não é de um modelo desta organização (a rota dá 404). Texto, tema, forma ou condição editados deixam de ser o padrão. */
 export async function atualizarPerguntaModelo(db: D1Database, orgId: string, id: string, ator: string,
-  d: { tema?: string; texto?: string; ordem?: number; ativa?: boolean }): Promise<boolean> {
+  d: { tema?: string; texto?: string; ordem?: number; ativa?: boolean } & MudancaCondicao): Promise<Recusa | { ok: true } | null> {
+  const linha = await db.prepare(`SELECT p.modelo_id, m.tipo FROM fornecedor_modelo_perguntas p JOIN fornecedor_modelos m ON m.id = p.modelo_id WHERE p.id = ? AND m.org_id = ?`)
+    .bind(id, orgId).first<{ modelo_id: string; tipo: TipoModelo }>();
+  if (!linha) return null;
+  const mexeNaCondicao = d.forma !== undefined || d.depende_de !== undefined || d.abre_com !== undefined;
+  if (mexeNaCondicao) {
+    if (linha.tipo === 'grande_provedor' && temCondicao(d)) return ROTEIRO_SEM_CONDICAO;
+    const recusa = recusaDaCondicao(await irmasDoModelo(db, linha.modelo_id), id, d);
+    if (recusa) return recusa;
+  }
   const sets: string[] = [];
   const vals: unknown[] = [];
   if (d.tema !== undefined) { sets.push('tema = ?'); vals.push(d.tema); }
   if (d.texto !== undefined) { sets.push('texto = ?'); vals.push(d.texto); }
   if (d.ordem !== undefined) { sets.push('ordem = ?'); vals.push(d.ordem); }
   if (d.ativa !== undefined) { sets.push('ativa = ?'); vals.push(d.ativa ? 1 : 0); }
-  if (d.tema !== undefined || d.texto !== undefined) sets.push(`origem = 'consultoria'`);
-  const r = await db.prepare(`UPDATE fornecedor_modelo_perguntas SET ${[...sets, 'updated_at = CURRENT_TIMESTAMP'].join(', ')}
-     WHERE id = ? AND modelo_id IN (SELECT id FROM fornecedor_modelos WHERE org_id = ?)`).bind(...vals, id, orgId).run();
-  if (!r.meta.changes) return false;
+  if (d.forma !== undefined) { sets.push('forma = ?'); vals.push(d.forma); }
+  if (d.depende_de !== undefined) { sets.push('depende_de = ?'); vals.push(d.depende_de); }
+  if (d.abre_com !== undefined) { sets.push('abre_com = ?'); vals.push(d.abre_com); }
+  if (d.tema !== undefined || d.texto !== undefined || mexeNaCondicao) sets.push(`origem = 'consultoria'`);
+  await db.prepare(`UPDATE fornecedor_modelo_perguntas SET ${[...sets, 'updated_at = CURRENT_TIMESTAMP'].join(', ')} WHERE id = ?`).bind(...vals, id).run();
   await logAudit(db, 'fornecedor_modelo.pergunta', ator, `Pergunta ${id} alterada no modelo da organização ${orgId} (${Object.keys(d).join(', ')})`, '', '');
-  return true;
+  return { ok: true };
 }
 
-export type PerguntaDoProjeto = { id: string; tema: string; texto: string; ordem: number; ativa: number; fonte: 'modelo' | 'projeto'; usada: boolean; tipo: string | null; origem: string };
+export type PerguntaDoProjeto = { id: string; tema: string; texto: string; ordem: number; ativa: number; fonte: 'modelo' | 'projeto'; usada: boolean; tipo: string | null; origem: string;
+  forma: Forma; depende_de: string | null; abre_com: AbreCom | null };
 
 const orgDoProjeto = (db: D1Database, projectId: string) => db.prepare('SELECT org_id FROM projects WHERE id = ?').bind(projectId).first<string>('org_id');
 
@@ -134,13 +159,13 @@ export async function perguntasDoProjeto(db: D1Database, projectId: string, tipo
   const modelo = (await lerModelos(db, orgId)).find((m) => m.tipo === tipo)!;
   const [ajustes, proprias] = await db.batch([
     db.prepare('SELECT modelo_pergunta_id, ativa FROM homologacao_ajustes WHERE project_id = ?').bind(projectId),
-    db.prepare(`SELECT id, tema, texto, ordem, ativa, tipo FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto' AND (tipo IS NULL OR tipo = ?)
+    db.prepare(`SELECT id, tema, texto, ordem, ativa, tipo, forma, depende_de, abre_com FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto' AND (tipo IS NULL OR tipo = ?)
       ORDER BY ordem, created_at, id`).bind(projectId, tipo),
   ]);
   const desligadas = new Set((ajustes.results as { modelo_pergunta_id: string; ativa: number }[]).filter((a) => !a.ativa).map((a) => a.modelo_pergunta_id));
   const doModelo: PerguntaDoProjeto[] = modelo.perguntas.map((p) => ({ ...p, fonte: 'modelo', usada: !!p.ativa && !desligadas.has(p.id), tipo }));
   // o grande provedor tem só o roteiro do modelo: pergunta própria do projeto é de questionário
-  const doProjeto: PerguntaDoProjeto[] = tipo === 'grande_provedor' ? [] : (proprias.results as { id: string; tema: string; texto: string; ordem: number; ativa: number; tipo: string | null }[])
+  const doProjeto: PerguntaDoProjeto[] = tipo === 'grande_provedor' ? [] : (proprias.results as { id: string; tema: string; texto: string; ordem: number; ativa: number; tipo: string | null; forma: Forma; depende_de: string | null; abre_com: AbreCom | null }[])
     .map((p) => ({ ...p, fonte: 'projeto', usada: !!p.ativa, origem: 'projeto' }));
   return { prazo_meses: modelo.prazo_meses, a_validar: modelo.a_validar, perguntas: [...doModelo, ...doProjeto] };
 }

@@ -45,3 +45,38 @@ export function semOrfas<T extends PerguntaCondicionada>(perguntas: T[]): T[] {
     atual = proxima;
   }
 }
+
+export type LinhaCondicao = { id: string; forma: Forma; depende_de: string | null; abre_com: AbreCom | null };
+export type MudancaCondicao = { forma?: Forma; depende_de?: string | null; abre_com?: AbreCom | null };
+export type Recusa = { ok: false; status: 400 | 409; error: string };
+const recusa = (status: Recusa['status'], error: string): Recusa => ({ ok: false, status, error });
+
+/**
+ * A condição que ficaria gravada vale? `irmas` são as perguntas do mesmo questionário (o modelo, ou as próprias do projeto), com a
+ * pergunta em edição dentro; `id` nulo = pergunta nova. Campo ausente em `d` mantém o gravado.
+ */
+export function recusaDaCondicao(irmas: LinhaCondicao[], id: string | null, d: MudancaCondicao): Recusa | null {
+  const atual = id ? irmas.find((p) => p.id === id) : undefined;
+  const forma = d.forma ?? atual?.forma ?? 'escolha';
+  const mae = d.depende_de !== undefined ? d.depende_de : atual?.depende_de ?? null;
+  const abre = d.abre_com !== undefined ? d.abre_com : atual?.abre_com ?? null;
+  if ((mae === null) !== (abre === null)) return recusa(400, 'Informe a pergunta-mãe e a resposta que abre, ou nenhuma das duas');
+  if (mae !== null) {
+    if (mae === id) return recusa(400, 'A pergunta não pode depender dela mesma');
+    const porId = new Map(irmas.map((p) => [p.id, p]));
+    const linhaMae = porId.get(mae);
+    if (!linhaMae) return recusa(400, 'A pergunta-mãe precisa ser do mesmo questionário');
+    if (linhaMae.forma !== 'escolha') return recusa(400, 'Só pergunta de escolha (sim, não, parcial) pode ser mãe');
+    let acima: LinhaCondicao | undefined = linhaMae;
+    for (let nivel = 1; acima?.depende_de; nivel++) {
+      if (acima.depende_de === id) return recusa(400, 'Esta condição fecha um ciclo: a pergunta-mãe já depende desta pergunta');
+      if (nivel >= MAX_NIVEIS) return recusa(400, `A cadeia de perguntas condicionadas passa de ${MAX_NIVEIS} níveis`);
+      acima = porId.get(acima.depende_de);
+    }
+  }
+  if (id && forma !== 'escolha') {
+    const filhas = irmas.filter((p) => p.depende_de === id).length;
+    if (filhas) return recusa(409, `Esta pergunta abre ${filhas} ${filhas === 1 ? 'outra' : 'outras'}: só pergunta de escolha pode ser mãe`);
+  }
+  return null;
+}

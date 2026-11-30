@@ -8,6 +8,7 @@ import { PODE_QUESTIONARIO, registrarAvaliacao, type Avaliacao, type TipoTerceir
 import { escolherDestinatarios, pessoasDoProjeto } from './avisos-prazo';
 import { modulosDaPessoa, recusaDaPessoa } from '../modulos';
 import { emailLembreteHomologacao } from './emails';
+import { recusaDaCondicao, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
 import { perguntasDoEnvio, idsDasPerguntasOt, perguntasDoProjeto, type TipoModelo, type TipoQuestionario } from './fornecedor-modelos';
 
 /**
@@ -32,29 +33,44 @@ export type Pergunta = PerguntaCongelada & { ordem: number; ativa: number; orige
 /** O questionário do projeto para um tipo: o modelo vivo da consultoria, com os ajustes e as perguntas próprias (`perguntasDoProjeto`). */
 export const listarPerguntas = (db: D1Database, projectId: string, tipo: TipoModelo) => perguntasDoProjeto(db, projectId, tipo);
 
-/** Pergunta PRÓPRIA do projeto: `tipo` nulo vale para todos os tipos que recebem questionário. */
-export async function criarPergunta(db: D1Database, projectId: string, ator: string, d: { tema: string; texto: string; ordem?: number; tipo?: TipoQuestionario | null }): Promise<{ id: string }> {
+const irmasDoProjeto = async (db: D1Database, projectId: string) =>
+  (await db.prepare(`SELECT id, forma, depende_de, abre_com FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto'`).bind(projectId).all<LinhaCondicao>()).results;
+
+/** Pergunta PRÓPRIA do projeto: `tipo` nulo vale para todos os tipos que recebem questionário. A mãe, se houver, é outra pergunta própria do projeto. */
+export async function criarPergunta(db: D1Database, projectId: string, ator: string,
+  d: { tema: string; texto: string; ordem?: number; tipo?: TipoQuestionario | null } & MudancaCondicao): Promise<Recusa | { ok: true; id: string }> {
+  const recusa = recusaDaCondicao(await irmasDoProjeto(db, projectId), null, d);
+  if (recusa) return recusa;
   const id = genId();
   const ordem = d.ordem ?? ((await db.prepare(`SELECT COALESCE(MAX(ordem), 0) + 10 AS o FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto'`).bind(projectId).first<number>('o')) ?? 10);
-  await db.prepare(`INSERT INTO homologacao_perguntas (id, project_id, tema, texto, ordem, tipo) VALUES (?, ?, ?, ?, ?, ?)`).bind(id, projectId, d.tema, d.texto, ordem, d.tipo ?? null).run();
+  await db.prepare(`INSERT INTO homologacao_perguntas (id, project_id, tema, texto, ordem, tipo, forma, depende_de, abre_com) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, projectId, d.tema, d.texto, ordem, d.tipo ?? null, d.forma ?? 'escolha', d.depende_de ?? null, d.abre_com ?? null).run();
   await logAudit(db, 'homologacao.perguntas', ator, `Pergunta ${id} criada no questionário de homologação`, '', '', projectId);
-  return { id };
+  return { ok: true, id };
 }
 
+/** null = não é pergunta própria deste projeto. A do modelo se liga e desliga pelo ajuste (`ajustarPerguntaDoModelo`). */
 export async function atualizarPergunta(db: D1Database, projectId: string, perguntaId: string, ator: string,
-  d: { tema?: string; texto?: string; ordem?: number; ativa?: boolean }): Promise<boolean> {
+  d: { tema?: string; texto?: string; ordem?: number; ativa?: boolean } & MudancaCondicao): Promise<Recusa | { ok: true } | null> {
+  const irmas = await irmasDoProjeto(db, projectId);
+  if (!irmas.some((p) => p.id === perguntaId)) return null;
+  if (d.forma !== undefined || d.depende_de !== undefined || d.abre_com !== undefined) {
+    const recusa = recusaDaCondicao(irmas, perguntaId, d);
+    if (recusa) return recusa;
+  }
   const sets: string[] = [];
   const vals: unknown[] = [];
   if (d.tema !== undefined) { sets.push('tema = ?'); vals.push(d.tema); }
   if (d.texto !== undefined) { sets.push('texto = ?'); vals.push(d.texto); }
   if (d.ordem !== undefined) { sets.push('ordem = ?'); vals.push(d.ordem); }
   if (d.ativa !== undefined) { sets.push('ativa = ?'); vals.push(d.ativa ? 1 : 0); }
-  // só a pergunta própria do projeto; a do modelo se liga e desliga pelo ajuste (`ajustarPerguntaDoModelo`)
-  const r = await db.prepare(`UPDATE homologacao_perguntas SET ${[...sets, 'updated_at = CURRENT_TIMESTAMP'].join(', ')} WHERE id = ? AND project_id = ? AND origem = 'projeto'`)
+  if (d.forma !== undefined) { sets.push('forma = ?'); vals.push(d.forma); }
+  if (d.depende_de !== undefined) { sets.push('depende_de = ?'); vals.push(d.depende_de); }
+  if (d.abre_com !== undefined) { sets.push('abre_com = ?'); vals.push(d.abre_com); }
+  await db.prepare(`UPDATE homologacao_perguntas SET ${[...sets, 'updated_at = CURRENT_TIMESTAMP'].join(', ')} WHERE id = ? AND project_id = ? AND origem = 'projeto'`)
     .bind(...vals, perguntaId, projectId).run();
-  if (!r.meta.changes) return false;
   await logAudit(db, 'homologacao.perguntas', ator, `Pergunta ${perguntaId} alterada (${Object.keys(d).join(', ')})`, '', '', projectId);
-  return true;
+  return { ok: true };
 }
 
 /** % respondido: perguntas congeladas com resposta válida sobre o total. */
