@@ -85,7 +85,12 @@ async function renderOt(c, h, a) {
     if (pode('leitor') && !['painel', 'assessment', 'relatorios'].includes(S.otTela)) S.otTela = 'painel';
     const tela = S.otTela;
     escreverEndereco({ tela, site: S.otSite, aba: S.otSub });
-    for (const t of Object.keys(TITULOS)) document.getElementById(`nav-ot-${t}`)?.classList.toggle('active', t === (tela === 'site' ? 'sites' : tela));
+    for (const t of Object.keys(TITULOS)) {
+        const item = document.getElementById(`nav-ot-${t}`);
+        const ativo = t === (tela === 'site' ? 'sites' : tela);
+        item?.classList.toggle('active', ativo);
+        if (ativo) item?.setAttribute('aria-current', 'page'); else item?.removeAttribute('aria-current');
+    }
     h.textContent = TITULOS[tela];
     c.innerHTML = '<div class="loading"></div>';
     if (tela === 'site') {

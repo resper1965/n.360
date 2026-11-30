@@ -24,8 +24,8 @@ const seloDaSituacao = (x, site) => (x.desfecho === 'no_inventario' ? `${renderS
     : x.desfecho === 'recusado' ? renderStatusBadge('danger', `Recusado: ${x.motivo || '—'}`) : selo(ACHADO, x.situacao));
 const selo = (mapa, v) => renderStatusBadge(...(mapa[v] || ['neutral', v || '—']));
 const situacao = (l) => (l.situacao === 'encerrado' ? renderStatusBadge('neutral', 'Encerrado') : renderStatusBadge('info', 'Aberto'));
-const quem = (l) => (l.tipo === 'documento' ? escapeHTML(l.documento_titulo || '—')
-    : [l.funcao, l.turno && `turno ${l.turno}`].filter(Boolean).map(escapeHTML).join(' · ') || '—');
+const quem = (l, vazio = '—') => (l.tipo === 'documento' ? escapeHTML(l.documento_titulo || vazio)
+    : [l.funcao, l.turno && `turno ${l.turno}`].filter(Boolean).map(escapeHTML).join(' · ') || vazio);
 
 let sites = [];
 let atual = null;
@@ -158,7 +158,7 @@ async function montarSessao(c, a, p, id) {
                 ...(editar ? [rasc ? `<div class="d-flex gap-2">${x.desfecho === 'recusado' ? `<button class="btn btn-sm" data-action="otCorrigirAchado" data-args='${args(x.id)}' aria-label="${escapeHTML(`Corrigir e enviar de novo ${nome}`)}">Corrigir e enviar de novo</button>` : ''}<button class="btn btn-sm" data-action="otDescartarAchado" data-args='${args(x.id)}' aria-label="${escapeHTML(`Descartar ${nome}`)}">Descartar</button></div>` : '—'] : [])];
         }), { emptyMessage: 'Nenhum achado registrado.', emptyHint: editar && aberto ? 'Registre cada equipamento ou acesso visto ou relatado neste levantamento.' : '' });
 
-    c.innerHTML = `<h3 class="mb-2">${escapeHTML(TIPO[l.tipo] || l.tipo)} · ${quem(l)} · ${escapeHTML(nomeDe(sites, l.site_id))} ${situacao(l)}</h3>
+    c.innerHTML = `<h3 class="mb-2">${[escapeHTML(TIPO[l.tipo] || l.tipo), quem(l, ''), escapeHTML(nomeDe(sites, l.site_id))].filter(Boolean).join(' · ')} ${situacao(l)}</h3>
         <p class="org-dica mb-3">Realizado em ${escapeHTML(formatarData(l.realizado_em))}.${l.documento_data ? ` Documento de ${escapeHTML(formatarData(l.documento_data))}.` : ''} Os achados enviados viram um Lote de aprovação, que outra pessoa aprova antes do inventário.</p>
         <div class="bloco mb-4"><h3 class="mb-3">Notas</h3>
             <div class="form-group"><label class="form-label" for="lev-notas">Notas do levantamento (sem nomes, IP, MAC, e-mail ou telefone)</label>
@@ -371,8 +371,11 @@ window.otRegistrarAchado = async (siteId, { entidade = 'ativo', dados = {}, alvo
 // Mudança em operação: sempre um levantamento de visita novo, aberto na tela; o "Enviar" dele é a mudança (um lote).
 window.otRegistrarMudanca = async (siteId) => {
     try {
-        const r = await api('POST', `/api/v1/projects/${S.activeProject.id}/ot/levantamentos`, { site_id: siteId, tipo: 'visita', realizado_em: hojeSP() });
-        await window.otTela('site', siteId, 'levantar', { otLevantamento: r.id });
+        // reaproveita a visita aberta e ainda vazia do site: clicar de novo não empilha levantamentos
+        const todos = lista(await api('GET', `/api/v1/projects/${S.activeProject.id}/ot/levantamentos`).catch(() => null), 'levantamentos');
+        const vazia = todos.find((l) => l.site_id === siteId && l.tipo === 'visita' && l.situacao !== 'encerrado' && !l.achados);
+        const id = vazia ? vazia.id : (await api('POST', `/api/v1/projects/${S.activeProject.id}/ot/levantamentos`, { site_id: siteId, tipo: 'visita', realizado_em: hojeSP() })).id;
+        await window.otTela('site', siteId, 'levantar', { otLevantamento: id });
     } catch (e) { falhou(e, 'Não foi possível abrir o levantamento da mudança.'); }
 };
 // A visita que o próprio inventário criou (desta pessoa, deste projeto e site) recebe os achados seguintes enquanto a tela do site

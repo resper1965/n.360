@@ -260,11 +260,16 @@ describe('Registrar fluxo e mudança', () => {
         await window.otSalvarAchado();
         expect(corpoDe(`POST ${B}/levantamentos/lv-novo/achados`)).toMatchObject({ entidade: 'fluxo', dados: { origem_ativo_id: 'a1', destino_zona_id: 'z3', protocolo: 'DNP3' } });
     });
-    it('otRegistrarMudanca abre sempre um levantamento de visita novo', async () => {
+    it('otRegistrarMudanca cria uma visita; com uma visita aberta e vazia do site, reaproveita (sem POST)', async () => {
         const tela = vi.spyOn(window, 'otTela').mockResolvedValue();
         await window.otRegistrarMudanca('s1');
         expect(corpoDe(`POST ${B}/levantamentos`)).toMatchObject({ site_id: 's1', tipo: 'visita' });
         expect(tela).toHaveBeenCalledWith('site', 's1', 'levantar', { otLevantamento: 'lv-novo' });
+        ROTAS[`GET ${B}/levantamentos`] = { levantamentos: [{ id: 'lv-vazio', site_id: 's1', tipo: 'visita', situacao: 'aberto', achados: 0 }] };
+        chamadas.length = 0;
+        await window.otRegistrarMudanca('s1');
+        expect(chamadas.some((x) => x.k === `POST ${B}/levantamentos`)).toBe(false);
+        expect(tela).toHaveBeenLastCalledWith('site', 's1', 'levantar', { otLevantamento: 'lv-vazio' });
         tela.mockRestore();
     });
 });

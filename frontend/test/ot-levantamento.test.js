@@ -85,6 +85,15 @@ describe('aba Levantamento', () => {
         expect(texto()).toMatch(/Remoção de/);
     });
 
+    it('título do detalhe sem "—" quando a função e o turno estão vazios', async () => {
+        const antes = { ...LEV };
+        Object.assign(LEV, { funcao: null, turno: null });
+        try { await detalhe(); } finally { Object.assign(LEV, antes); }
+        const h = el('c').querySelector('h3').textContent;
+        expect(h).toMatch(/^Entrevista · SE Norte/);
+        expect(h).not.toContain('—');
+    });
+
     it('responder o roteiro manda o objeto inteiro, mantendo a nota; notas vão por PUT', async () => {
         await detalhe([], { [`PUT ${B}/levantamentos/l1`]: { ok: true } });
         await window.otResponderRoteiro('rot-01', 'nao');

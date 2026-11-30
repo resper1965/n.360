@@ -99,6 +99,8 @@ function saude(s, geradoEm) {
  * Lista "O que fazer", em grupos de prazo; cada item tem um botão com nome acessível único (a ação e o texto). Só o
  * primeiro item (o mais urgente) é primário: uma ação principal por tela (DESIGN.md).
  */
+// o servidor escreve "Abrir os sites"; quando o item aponta um site só, o botão leva a esse site
+const rotuloAbrir = (i) => (i.site && i.acao === 'Abrir os sites' ? 'Abrir o site' : i.acao);
 function listaFazer(itens, comModulo) {
     const lista = Array.isArray(itens) ? itens : [];
     if (!lista.length) return '<p class="pn-vazio-tx">Nenhuma pendência calculada a partir do que está cadastrado.</p>';
@@ -109,7 +111,7 @@ function listaFazer(itens, comModulo) {
         if (!doGrupo.length) return '';
         return `<p class="pn-gt">${estado(g, ROTULO_ESTADO[g])}<span class="pn-num">${doGrupo.length}</span></p><ul class="pn-grupo">${doGrupo.map((i) => `
             <li><span class="pn-meta">${e(i.quando)}</span><div><div class="pn-tx">${comModulo && i.modulo ? `<span class="pn-tag">${e(NOME[i.modulo] || i.modulo)}</span>` : ''}${e(i.texto)}</div>${i.contexto ? `<div class="pn-cx">${e(i.contexto)}</div>` : ''}</div>
-            <button type="button" class="btn btn-sm${i === primeiro ? ' btn-primary' : ''}" data-action="painelAbrir" data-args='${args(i.tela, i.aba || null, i.filtro || null, ...(i.site ? [i.site] : []))}' aria-label="${e(`${i.acao}: ${i.texto}${comModulo && i.modulo ? ` (${NOME[i.modulo] || i.modulo})` : ''}`)}">${e(i.acao)}</button></li>`).join('')}</ul>`;
+            <button type="button" class="btn btn-sm${i === primeiro ? ' btn-primary' : ''}" data-action="painelAbrir" data-args='${args(i.tela, i.aba || null, i.filtro || null, ...(i.site ? [i.site] : []))}' aria-label="${e(`${rotuloAbrir(i)}: ${i.texto}${comModulo && i.modulo ? ` (${NOME[i.modulo] || i.modulo})` : ''}`)}">${e(rotuloAbrir(i))}</button></li>`).join('')}</ul>`;
     }).join('');
 }
 

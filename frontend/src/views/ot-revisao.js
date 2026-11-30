@@ -81,7 +81,7 @@ window.otRevAbrirLevantamento = (site, id) => window.otTela('site', site, 'levan
 const url = (lev, id) => `/api/v1/projects/${ctx.p.id}/ot/levantamentos/${encodeURIComponent(lev)}/achados/${encodeURIComponent(id)}`;
 window.otRevCorrigir = (lev, id) => { const x = fila.find((a) => a.id === id); if (x) return corrigirAchado(ctx.site, lev, x); };
 window.otRevDescartar = async (lev, id) => {
-    try { await api('PUT', url(lev, id), { situacao: 'descartado' }); showToast('Achado descartado.', 'success'); await redesenhar(); } catch (e) { falhou(e, 'Não foi possível descartar o achado.'); }
+    try { await api('PUT', url(lev, id), { situacao: 'descartado' }); showToast('Achado descartado.', 'success'); window.render(); } catch (e) { falhou(e, 'Não foi possível descartar o achado.'); }
 };
 window.otRevEnviar = async () => {
     const ids = [...sel];

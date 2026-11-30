@@ -147,7 +147,7 @@ function perguntar(texto, { titulo = 'Confirmar', rotulo = 'Confirmar', perigo =
         camada.innerHTML = `<div class="confirmar-caixa">
             <h2 class="confirmar-titulo" id="confirmar-titulo">${escapeHTML(titulo)}</h2>
             <p class="confirmar-texto" id="confirmar-texto">${escapeHTML(texto)}</p>
-            ${campo ? `<input class="form-input" type="${campo.tipo === 'password' ? 'password' : 'text'}" aria-labelledby="confirmar-texto"${campo.tipo === 'password' ? ' autocomplete="current-password"' : campo.tipo === 'codigo' ? ' inputmode="numeric" autocomplete="one-time-code"' : ''}>` : ''}
+            ${campo ? `<input class="form-input" type="${campo.tipo === 'password' ? 'password' : 'text'}" aria-labelledby="confirmar-titulo confirmar-texto"${campo.tipo === 'password' ? ' autocomplete="current-password"' : campo.tipo === 'codigo' ? ' inputmode="numeric" autocomplete="one-time-code"' : ''}>` : ''}
             <div class="confirmar-acoes">
                 ${cancelar ? '<button type="button" class="btn" data-confirmar="nao">Cancelar</button>' : ''}
                 <button type="button" class="btn ${perigo ? 'btn-perigo' : 'btn-primary'}" data-confirmar="sim">${escapeHTML(rotulo)}</button>
@@ -242,6 +242,8 @@ export     function showToast(message, type = 'info', onUndo) {
             toast.appendChild(undo);
         }
 
+        // O anúncio vai pela região viva; o balão visível não repete o texto para o leitor de tela (com "Desfazer" ele precisa ficar acessível).
+        if (typeof onUndo !== 'function') toast.setAttribute('aria-hidden', 'true');
         document.body.appendChild(toast);
         liveRegion().textContent = message;
         timer = setTimeout(dismiss, TOAST_MS);
