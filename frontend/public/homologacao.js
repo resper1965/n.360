@@ -9,6 +9,22 @@
     const INVALIDO = 'Link inválido ou expirado';
     const GUARDA = 'homologacao-token';
     const OPCOES = [['sim', 'Sim'], ['nao', 'Não'], ['parcial', 'Parcial'], ['na', 'Não se aplica']];
+
+    // Espelho de `visiveis` (src/services/homologacao-condicao.ts). Os dois são conferidos com os mesmos casos
+    // (test/fixtures/homologacao-visiveis.json): mudar a regra é mudar os dois.
+    const ABRE = { positiva: ['sim', 'parcial'], negativa: ['nao'] };
+    const MAX_NIVEIS = 5;
+    function visiveis(perguntas, dadas) {
+        const porId = new Map(perguntas.map((p) => [p.id, p]));
+        const ve = (p, nivel) => {
+            if (!p.depende_de || !p.abre_com) return true;
+            if (nivel >= MAX_NIVEIS) return false;
+            const mae = porId.get(p.depende_de);
+            return !!mae && (ABRE[p.abre_com] || []).includes((dadas[mae.id] && dadas[mae.id].resposta) || '') && ve(mae, nivel + 1);
+        };
+        return new Set(perguntas.filter((p) => ve(p, 0)).map((p) => p.id));
+    }
+    let perguntasDoEnvio = [];
     let token = '';
     let cliente = '';
     const guardar = (t) => { try { sessionStorage.setItem(GUARDA, t); } catch { /* sem storage: F5 pede o link de novo */ } };
@@ -77,19 +93,32 @@
 
     /** O que está marcado na tela agora (o servidor só conta o que foi salvo). */
     function progressoNaTela() {
-        const campos = [...document.querySelectorAll('fieldset[data-pergunta]')];
+        const campos = [...document.querySelectorAll('fieldset[data-pergunta]:not([hidden])')];
         const respondidas = campos.filter((f) => f.querySelector('input[type="radio"]:checked')).length;
         return { total: campos.length, respondidas, percentual: campos.length ? Math.round((100 * respondidas) / campos.length) : 0, campos };
     }
 
+    /** Esconde a filha cuja mãe não abre, renumera as que ficaram e atualiza o progresso (que é aria-live: o total novo é anunciado). */
+    function aplicarVisibilidade() {
+        const ve = visiveis(perguntasDoEnvio, respostas());
+        let n = 0;
+        for (const f of document.querySelectorAll('fieldset[data-pergunta]')) {
+            f.hidden = !ve.has(f.dataset.pergunta);
+            if (!f.hidden) f.querySelector('.hq-num').textContent = `${++n}.`;
+        }
+        // tema sem nenhuma pergunta à vista não mostra o título solto
+        for (const s of document.querySelectorAll('.hq-tema')) s.hidden = !s.querySelector('fieldset[data-pergunta]:not([hidden])');
+        mostrarPercentual(progressoNaTela());
+    }
+
     function mostrar(d) {
+        perguntasDoEnvio = d.perguntas || [];
         cliente = d.cliente || '';
         $('hq-org').textContent = cliente || 'Questionário de homologação';
         if (cliente) document.title = `Questionário de homologação · ${cliente} | n.360 · ness.`;
         $('hq-meta').textContent = d.expira_em ? `Link válido até ${data(d.expira_em)}` : '';
         $('hq-cliente').textContent = d.cliente || '';
         $('hq-fornecedor').textContent = d.fornecedor || '';
-        mostrarPercentual(d);
         const respostas = d.respostas || {};
         const porTema = new Map();
         (d.perguntas || []).forEach((p, i) => porTema.set(p.tema, [...(porTema.get(p.tema) || []), [p, i]]));
@@ -97,6 +126,7 @@
             <h2 class="hq-tema-titulo">${esc(tema)}</h2>
             ${lista.map(([p, i]) => pergunta(p, i, respostas[p.id])).join('')}
         </section>`).join('') || '<p class="hq-vazio">Nenhuma pergunta neste questionário.</p>';
+        aplicarVisibilidade();
         $('hq-estado').hidden = true;
         $('hq-conteudo').hidden = false;
     }
@@ -145,14 +175,14 @@
         $('hq-aviso').textContent = '';
         $('hq-msg').textContent = '';
         const { campos } = progressoNaTela();
-        const faltam = campos.map((f, i) => [f, i]).filter(([f]) => !f.querySelector('input[type="radio"]:checked'));
+        const faltam = campos.filter((f) => !f.querySelector('input[type="radio"]:checked'));
         $('hq-confirma-titulo').textContent = faltam.length
             ? `${faltam.length === 1 ? 'Falta 1 pergunta' : `Faltam ${faltam.length} perguntas`} sem resposta`
             : 'Enviar as respostas?';
         $('hq-confirma-texto').textContent = faltam.length
             ? 'Você pode voltar a elas agora ou enviar assim. Depois do envio as respostas não podem mais ser alteradas.'
             : `Todas as ${campos.length} perguntas têm resposta. Depois do envio elas não podem mais ser alteradas.`;
-        $('hq-faltam').innerHTML = faltam.map(([, i]) => `<li><button type="button" class="pub-link" data-ir="${i}">Pergunta ${i + 1}</button></li>`).join('');
+        $('hq-faltam').innerHTML = faltam.map((f) => `<li><button type="button" class="pub-link" data-ir="${esc(f.id)}">Pergunta ${esc(f.querySelector('.hq-num').textContent.replace('.', ''))}</button></li>`).join('');
         $('hq-confirma-enviar').textContent = faltam.length ? 'Enviar mesmo assim' : 'Enviar agora';
         $('hq-confirma').hidden = false;
         $('hq-acoes').hidden = true;
@@ -164,9 +194,9 @@
         $('hq-acoes').hidden = false;
     }
 
-    function irPara(i) {
+    function irPara(id) {
         fecharConfirmacao();
-        const f = $('hq-p-' + i);
+        const f = $(id);
         if (!f) return;
         f.scrollIntoView?.({ block: 'center' });
         f.querySelector('input')?.focus({ preventScroll: true });
@@ -207,15 +237,15 @@
         $('hq-confirma-enviar').addEventListener('click', () => enviar($('hq-confirma-enviar')));
         $('hq-faltam').addEventListener('click', (e) => {
             const b = e.target.closest('button[data-ir]');
-            if (b) irPara(Number(b.dataset.ir));
+            if (b) irPara(b.dataset.ir);
         });
         // o % acompanha a marcação, antes de salvar
-        $('hq-perguntas').addEventListener('change', () => mostrarPercentual(progressoNaTela()));
+        $('hq-perguntas').addEventListener('change', aplicarVisibilidade);
         if (!token) return estado(INVALIDO, 'Abra o endereço completo que recebeu, incluindo a parte depois do #.');
         carregar();
     }
 
-    window.homologacaoPublica = { iniciar };
+    window.homologacaoPublica = { iniciar, visiveis };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
     else iniciar();
 })();

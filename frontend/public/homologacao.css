@@ -36,3 +36,4 @@
     .hq-pergunta { padding: 12px; }
     .hq-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 }
+.hq-pergunta[hidden], .hq-tema[hidden] { display: none; }
