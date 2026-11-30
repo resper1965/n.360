@@ -12,6 +12,12 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### n.ot: correções do roteiro (servidor)
+
+- Acessos, agente e fornecedores só respondem a quem edita o inventário (técnico e leitor tomam 403; `concedido_por` sai do alcance do técnico).
+- `GET /ot/sites/:id/situacao` traz `base_devolvida_em` e `base_devolvida_motivo` (lidos da trilha) até a base ser pedida de novo.
+- Achado com erro devolve `impede_aprovar`: o erro do registro é o mesmo que recusa o item na aprovação do lote.
+
 ### n.ot: Implantação e Operação, com o site e a aba no endereço
 - n.ot: polimento. Em Mudanças, sem rascunhos só aparece "Registrar mudança" (sem "Novo levantamento" duplicado); a Revalidação diferencia site sem ativos de ativos nunca verificados; "Cadastrar as zonas" só tem botão para quem edita.
 - n.ot: implantação e operação separadas (spec de 26/11/2026, PRs 1a a 8; sem migration). Resumo: vocabulário único (Implantação em quatro etapas, Operação, Obra) calculado pelo servidor; papéis lidos de `GET /ot/permissoes` (booleanos e `tela_inicial`), com o leitor restrito ao Painel, ao Assessment e aos Relatórios; ativo e fluxo só por lote (`alvo_id` e `remover`; as seis rotas de gravação direta respondem 404); o Painel como tela inicial, com "Meu trabalho" do técnico; menu em Operação, Implantação e Configuração; assistente do site em Implantação; site em Operação com Desvios, Saúde da coleta, Inventário, Mudanças e Revalidação; links profundos `?ot=site&site=&aba=` e no sino (`?site=`, `?desvio=`). Detalhes nas entradas abaixo. Documentação atualizada: `AGENTS.md`, `README.md`, `docs/roteiro-aceite.md` (seção 11) e os guias `docs/n-ot-*.md`.

@@ -26,7 +26,7 @@ export function desfechoDe(a: LinhaAchado, completo: boolean) {
   return { desfecho: null };
 }
 
-/** Valida e cifra. O "nome obrigatório" e a falta do 4.3.1 ficam em `erros` como aviso: achado é rascunho e pode estar incompleto. */
+/** Valida e cifra. O "nome obrigatório" e a falta do 4.3.1 ficam em `erros`: o achado entra como rascunho com o erro explicado, e é o mesmo erro que recusa o item na aprovação do lote. */
 export async function prepararAchado(chaves: ChavesOt, projectId: string, _siteId: string, achadoId: string, dados: Record<string, unknown>,
   zonas: Map<string, string> = new Map(), entidade = 'ativo', pontas?: { ativos: Set<string>; zonas: Set<string> }) {
   if (entidade === 'fluxo') return prepararFluxo(dados, pontas!);
