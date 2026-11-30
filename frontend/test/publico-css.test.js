@@ -24,6 +24,18 @@ describe('publico.css', () => {
     expect(Object.entries(daqui).filter(([k, v]) => dele[k] !== v)).toEqual([]);
   });
 
+  it('o tema claro: mesmos valores do bloco claro de style.css; o @media print repete o claro', () => {
+    const bloco = (css, abre) => { const t = semComentario(css); const i = t.indexOf(abre); return Object.fromEntries([...t.slice(i, t.indexOf('}', i)).matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()])); };
+    const claroApp = bloco(APP, ':root[data-theme="light"]');
+    const claroAqui = bloco(CSS, ':root[data-theme="light"]');
+    expect(Object.keys(claroAqui).length).toBeGreaterThan(15);
+    expect(Object.entries(claroAqui).filter(([k, v]) => claroApp[k] !== v)).toEqual([]);
+    const t = semComentario(CSS);
+    const dep = t.slice(t.indexOf('@media print'));
+    const imp = Object.fromEntries([...dep.slice(0, dep.indexOf('}')).matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+    expect(imp).toEqual(claroAqui);
+  });
+
   it('toda classe pub-* das quatro páginas e dos scripts tem regra', () => {
     const fontes = [...Object.values(HTML), ...Object.values(JS)].join('\n');
     const usadas = new Set([...fontes.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter((c) => c.startsWith('pub-')));

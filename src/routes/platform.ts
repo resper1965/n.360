@@ -12,6 +12,7 @@ import { conferirPedidosDoDocumento } from './pedidos';
 import { PHASE_TITLES, PHASE_CHECKLISTS } from '../constants';
 import { DEFAULT_FINANCIAL_MODEL } from '../services/pricing';
 import { exigirOrg, somenteOrgNess, resolverOrg, orgDoUsuario, ORG_NESS } from '../services/organizacao';
+import { TOKENS_CLAROS } from '../services/documento-claro';
 
 export const platformApp = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
@@ -241,17 +242,17 @@ platformApp.get('/projects/:id/dpia/:assessmentId/report', async (c) => {
         <title>Relatório RIPD / DPIA - ${escapeHtml(project.client_name)}</title>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
         <style>
-          body { background-color: #f1f5f9; color: #070b14; font-family: 'Inter', sans-serif; margin: 0; padding: 2rem; line-height: 1.6; }
-          .container { max-width: 900px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; padding: 3rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-          h1 { font-family: 'Montserrat', sans-serif; color: #0f172a; margin-top: 0; }
-          .field-label { font-size: 0.75rem; text-transform: uppercase; color: #64748b; font-weight: 600; margin-top: 1rem; }
-          .field-value { font-size: 0.95rem; color: #1e293b; margin-top: 4px; }
+          ${TOKENS_CLAROS}
+          .container { max-width: 900px; margin: 0 auto; background: var(--bg); border: 1px solid var(--border); padding: 3rem; }
+          h1 { margin-top: 0; }
+          .field-label { font-size: 0.75rem; text-transform: uppercase; color: var(--text-dim); font-weight: 600; margin-top: 1rem; }
+          .field-value { font-size: 0.95rem; color: var(--text-2); margin-top: 4px; }
         </style>
       </head>
       <body>
         <div class="container">
           <h1>Relatório de Impacto à Proteção de Dados (RIPD / DPIA)</h1>
-          <p style="color: #64748b;"><strong>Empresa:</strong> ${escapeHtml(project.client_name)}</p>
+          <p style="color: var(--text-dim);"><strong>Empresa:</strong> ${escapeHtml(project.client_name)}</p>
           
           ${campos}
 

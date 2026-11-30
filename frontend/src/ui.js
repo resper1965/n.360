@@ -280,7 +280,7 @@ export function tituloDaTela(navId, padrao) {
 export function renderStatCards(statsArray) {
     if (!statsArray || !statsArray.length) return '';
     const cardsHtml = statsArray.map(s => {
-        const color = s.color || 'var(--accent)';
+        const color = s.color || 'var(--accent-text)';
         return `
             <div class="stat-card" style="background:var(--surface); border:1px solid var(--border); padding:1.25rem; flex:1; min-width:200px;">
                 <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1px; color:var(--text-dim); margin-bottom:0.5rem; font-weight:500;">${escapeHTML(s.label)}</div>

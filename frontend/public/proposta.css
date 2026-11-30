@@ -23,7 +23,7 @@
 .pp-opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .pp-opcao { min-height: 44px; padding: 0 20px; border: 1px solid var(--border); border-radius: var(--radius); background: transparent; color: var(--text); font: 500 14px var(--font-body); cursor: pointer; }
 .pp-opcao:hover { background: var(--surface-2); }
-.pp-opcao-ativa { border-color: var(--accent); color: var(--accent); }
+.pp-opcao-ativa { border-color: var(--accent); color: var(--accent-text); }
 
 .pp-painel { margin-top: 16px; padding-top: 20px; border-top: 1px solid var(--border); }
 .pp-painel-titulo { margin: 0 0 8px; font: 600 15px/1.3 var(--font-head); color: var(--text); }

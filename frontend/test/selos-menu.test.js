@@ -50,9 +50,9 @@ describe('selos do menu do n.privacy', () => {
         expect(el('selo-painel').hidden).toBe(true);
         expect(el('selo-titular').classList.contains('is-danger')).toBe(false);
     });
-    it('CSS: pendente com contorno âmbar, atraso com fundo --danger e número em --accent-ink; sem selo em Minhas aprovações', () => {
+    it('CSS: pendente com contorno âmbar, atraso com fundo --danger e número em --on-danger (a tinta escura no escuro, branco no claro); sem selo em Minhas aprovações', () => {
         expect(css).toMatch(/\.sidebar-selo\s*\{[^}]*color:\s*var\(--warning\)[^}]*border:\s*1px solid currentColor/);
-        expect(css).toMatch(/\.sidebar-selo\.is-danger\s*\{[^}]*background:\s*var\(--danger\)[^}]*color:\s*var\(--accent-ink\)/);
+        expect(css).toMatch(/\.sidebar-selo\.is-danger\s*\{[^}]*background:\s*var\(--danger\)[^}]*color:\s*var\(--on-danger\)/);
         expect(el('nav-meus').querySelector('.sidebar-selo')).toBeNull();
     });
     it('zero não mostra selo', async () => {

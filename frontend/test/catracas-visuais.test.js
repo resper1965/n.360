@@ -18,7 +18,7 @@ const semComentario = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:]
 // Linhas com cor literal de propósito: o trecho que identifica a linha e o motivo.
 const HEX_PERMITIDO = [
     ['src/views/bancada.js', "<style>body{font-family:'Segoe UI'", 'janela de impressão do dossiê: abre fora do CSS do app'],
-    ['src/views/bancada.js', 'h2{color:#00ade8}', 'janela de impressão do dossiê'],
+    ['src/views/bancada.js', 'h2{color:#006a8f}', 'janela de impressão do dossiê'],
     ['src/views/bancada.js', ':root{--text:#111', 'janela de impressão do dossiê: tokens próprios, em papel'],
     ['src/views/security.js', 'style="background:#fff;padding:8px', 'QR do MFA: o leitor precisa de fundo branco'],
 ];

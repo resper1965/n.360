@@ -986,6 +986,17 @@ errar um digito destruia a sessao.
   valores aqui — a copia anterior (#070b14, "proibido peso 600") envelheceu e
   a landing antiga seguiu a copia, nao o app. Hoje: `--bg #0e1116`,
   `--surface #16191f`, `--accent #00ade8`, `--text #f1f5f9`.
+- Tema claro (design system v2, fase 2; documento, impressao, slide): bloco `:root[data-theme="light"]` em `style.css` e
+  `publico.css`, repetido em `@media print` (a impressao sempre sai clara, sem depender do atributo; o escuro segue o padrao
+  de tela). Tokens: `--bg #ffffff`, `--surface #f8fafc`, `--surface-2 #eef2f7`, `--border #e2e8f0`, `--text #0f172a`,
+  `--text-2 #334155`, `--text-dim #475569`, `--text-faint #52627a` (minimo para texto pequeno), `--success #065f46`,
+  `--warning #92400e`, `--danger #b91c1c`. Accent como TEXTO e `--accent-text` (`#006a8f` no claro, 6,1:1; o `#00ade8` da 2,6:1 e
+  reprova); `--accent-text-strong #005273`; o `--accent #00ade8` fica so para preenchimento, barra lateral de 2px e o ponto da
+  marca (que e sempre BlueDot). Foco: `--focus` (anel de 2px; `#006a8f` no claro). Nunca use `rgba(255,255,255,x)` nem
+  `rgba(0,0,0,x)` fixos: use `rgb(var(--wash) / x)` (lavagem) e `rgb(var(--shade) / x)` (cavidade). Texto sobre preenchimento
+  de erro: `--on-danger`. Contrastes calculados ficam no comentario do bloco; `frontend/test/tema-claro-css.test.js` os recalcula.
+  Ver o claro sem guardar nada: `?tema=claro` (`frontend/src/tema.js`); interruptor e preferencia de usuario seguem decisao do dono.
+  Telas HTML claras do servidor (RIPD, ROPA) usam `TOKENS_CLAROS` (`src/services/documento-claro.ts`).
 - Tipografia: Inter no corpo; Montserrat 500 na marca, 600 em titulos; JetBrains Mono para hash e codigo (carregada no
   `login.html`). Escala em tokens `--fs-xs` (11px, o piso) a `--fs-2xl`; nada abaixo de 11px, nada de peso 300 ou 700.
 - Uma lingua na tela: valor do banco por `rotuloDe` (`frontend/src/rotulos.js`, a tabela unica de status dos dois modulos: acao Aberto / Em andamento / Concluido, risco Aberto / Mitigado / Aceito / Concluido; o CSV usa os mesmos rotulos em `src/services/exportacao.ts`, conferidos por `frontend/test/rotulos-csv.test.js`; nada de mapa local de status), data por `formatarData` (`ui.js`,

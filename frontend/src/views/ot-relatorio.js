@@ -10,9 +10,7 @@ const selo = (s) => renderStatusBadge(...(ROTULO[s] || ROTULO.nao_avaliado));
 const dia = (v) => escapeHTML(formatarData(v));
 const instante = (v) => escapeHTML(formatarData(dataDoSqlite(v), { hora: true }));
 const IMPRESSAO = `<style>@media print { body * { visibility: hidden; } #ot-relatorio, #ot-relatorio * { visibility: visible; }
-    #ot-relatorio { position: absolute; left: 0; top: 0; width: 100%; } .ot-rel-acoes { display: none !important; }
-    /* o navegador não imprime fundo: no tema escuro o texto claro sumiria no papel */
-    #ot-relatorio, #ot-relatorio * { color: black !important; background: white !important; border-color: gray !important; } }</style>`;
+    #ot-relatorio { position: absolute; left: 0; top: 0; width: 100%; } .ot-rel-acoes { display: none !important; } }</style>`;
 
 function detalhe(i) {
     if (i.tipo === 'tecnico') return (i.por_site || []).map((s) => `${escapeHTML(s.site_nome)}: ${selo(s.situacao)} ${escapeHTML(s.evidencia || '')}`).join('<br>') || '—';

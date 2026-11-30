@@ -392,7 +392,7 @@ window.__adminCopiarApiKey = () => {
         if (!user && govMembers.length > 0) {
             govImportHtml = `
                 <div class="form-group" style="margin-bottom: 1.25rem; border-bottom: 1px dashed var(--border); padding-bottom: 1.25rem;">
-                    <label class="form-label" style="color:var(--accent)">Importar da Governança do Projeto</label>
+                    <label class="form-label" style="color:var(--accent-text)">Importar da Governança do Projeto</label>
                     <select id="user-m-gov-import" class="form-input" data-action-change="importFromGovernance" data-arg-val>
                         <option value="">Selecione um membro para importar...</option>
                         ${govMembers.map((m, idx) => `<option value="${idx}">${escapeHTML(m.name)} (${escapeHTML(m.job_title)})</option>`).join('')}
@@ -623,7 +623,7 @@ window.__adminCopiarApiKey = () => {
                     </select>
                 </div>
                 <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:1rem">
-                    <button class="btn" data-action="forceCloseModal" style="background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.1)">Cancelar</button>
+                    <button class="btn" data-action="forceCloseModal" style="background:rgb(var(--wash) / 0.05);border-color:rgb(var(--wash) / 0.1)">Cancelar</button>
                     <button class="btn btn-primary" data-action="createApiKey">Criar</button>
                 </div>
             </div>`);

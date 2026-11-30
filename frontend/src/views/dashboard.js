@@ -40,11 +40,11 @@ const comercialAtivo = () => !!(S.user && S.user.comercial_ativo === true);
 
             let assessmentActionHtml = '';
             if (assessmentStatus === 'Completed') {
-                assessmentActionHtml = '<span class="status-badge" style="background:rgba(0,173,232,0.1); color:var(--accent); border:1px solid rgba(0,173,232,0.2)">Concluído</span>';
+                assessmentActionHtml = '<span class="status-badge" style="background:rgba(0,173,232,0.1); color:var(--accent-text); border:1px solid rgba(0,173,232,0.2)">Concluído</span>';
             } else if (S.clientAssessmentId) {
-                assessmentActionHtml = '<span class="status-badge" style="background:rgba(255,255,255,0.05); color:var(--text-dim)">Em andamento</span>';
+                assessmentActionHtml = '<span class="status-badge" style="background:rgb(var(--wash) / 0.05); color:var(--text-dim)">Em andamento</span>';
             } else {
-                assessmentActionHtml = '<span class="status-badge" style="background:rgba(255,255,255,0.05); color:var(--text-dim)">Aguardando Liberação</span>';
+                assessmentActionHtml = '<span class="status-badge" style="background:rgb(var(--wash) / 0.05); color:var(--text-dim)">Aguardando Liberação</span>';
             }
 
             let html = `
@@ -52,9 +52,9 @@ const comercialAtivo = () => !!(S.user && S.user.comercial_ativo === true);
                     <h2 style="font-family:var(--font-head); font-weight:600; font-size:2rem; margin-bottom:0.5rem; color:var(--text)">Bem-vindo ao n.iso</h2>
                     <p style="color:var(--text-dim); font-size:0.95rem; margin-bottom:2.5rem">Seu ambiente de governança de segurança da informação (SGSI) está em fase de preparação.</p>
                     <div style="display:flex; flex-direction:column; gap:1.5rem">
-                        <div class="card" style="padding:1.5rem; display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.02)">
+                        <div class="card" style="padding:1.5rem; display:flex; justify-content:space-between; align-items:center; background:rgb(var(--wash) / 0.02)">
                             <div>
-                                <div style="font-size:0.75rem; color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:0.5px">Fase 1</div>
+                                <div style="font-size:0.75rem; color:var(--accent-text); font-weight:600; text-transform:uppercase; letter-spacing:0.5px">Fase 1</div>
                                 <h3 style="font-family:var(--font-head); font-weight:500; font-size:1.15rem; margin:0.25rem 0 0.5rem 0">Levantamento de escopo</h3>
                                 <p style="color:var(--text-dim); font-size:0.85rem; margin:0">Questionário para mapear as atividades, equipe e tecnologia do seu negócio para cálculo do pricing e maturidade.</p>
                             </div>
@@ -62,24 +62,24 @@ const comercialAtivo = () => !!(S.user && S.user.comercial_ativo === true);
                                 ${assessmentActionHtml}
                             </div>
                         </div>
-                        <div class="card" style="padding:1.5rem; display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.02)">
+                        <div class="card" style="padding:1.5rem; display:flex; justify-content:space-between; align-items:center; background:rgb(var(--wash) / 0.02)">
                             <div>
-                                <div style="font-size:0.75rem; color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:0.5px">Fase 2</div>
+                                <div style="font-size:0.75rem; color:var(--accent-text); font-weight:600; text-transform:uppercase; letter-spacing:0.5px">Fase 2</div>
                                 <h3 style="font-family:var(--font-head); font-weight:500; font-size:1.15rem; margin:0.25rem 0 0.5rem 0">Proposta Comercial e Assinatura</h3>
                                 <p style="color:var(--text-dim); font-size:0.85rem; margin:0">Aprovação da proposta comercial baseada no escopo mapeado e assinatura digital para início da adequação.</p>
                             </div>
                             <div style="text-align:right">
-                                ${proposalStatus === 'Approved' ? '<span class="status-badge" style="background:rgba(0,173,232,0.1); color:var(--accent); border:1px solid rgba(0,173,232,0.2)">Assinado</span>' : S.clientProposalId ? '<span class="status-badge" style="background:rgba(255,255,255,0.05); color:var(--text-dim)">Proposta enviada pelo comercial</span>' : '<span class="status-badge" style="background:rgba(255,255,255,0.05); color:var(--text-dim)">Aguardando levantamento</span>'}
+                                ${proposalStatus === 'Approved' ? '<span class="status-badge" style="background:rgba(0,173,232,0.1); color:var(--accent-text); border:1px solid rgba(0,173,232,0.2)">Assinado</span>' : S.clientProposalId ? '<span class="status-badge" style="background:rgb(var(--wash) / 0.05); color:var(--text-dim)">Proposta enviada pelo comercial</span>' : '<span class="status-badge" style="background:rgb(var(--wash) / 0.05); color:var(--text-dim)">Aguardando levantamento</span>'}
                             </div>
                         </div>
-                        <div class="card" style="padding:1.5rem; display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.02)">
+                        <div class="card" style="padding:1.5rem; display:flex; justify-content:space-between; align-items:center; background:rgb(var(--wash) / 0.02)">
                             <div>
-                                <div style="font-size:0.75rem; color:var(--accent); font-weight:600; text-transform:uppercase; letter-spacing:0.5px">Fase 3</div>
+                                <div style="font-size:0.75rem; color:var(--accent-text); font-weight:600; text-transform:uppercase; letter-spacing:0.5px">Fase 3</div>
                                 <h3 style="font-family:var(--font-head); font-weight:500; font-size:1.15rem; margin:0.25rem 0 0.5rem 0">Início do SGSI & Projetos</h3>
                                 <p style="color:var(--text-dim); font-size:0.85rem; margin:0">Criação do projeto no n.iso com a jornada de adequação, as listas de verificação e os assistentes de IA.</p>
                             </div>
                             <div style="text-align:right">
-                                <span class="status-badge" style="background:rgba(255,255,255,0.05); color:var(--text-dim)">Bloqueado até assinatura</span>
+                                <span class="status-badge" style="background:rgb(var(--wash) / 0.05); color:var(--text-dim)">Bloqueado até assinatura</span>
                             </div>
                         </div>
                     </div>

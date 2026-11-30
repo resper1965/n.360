@@ -471,8 +471,8 @@ window.printDossie = function () {
     if (!w) { showToast('Permita pop-ups para imprimir o dossiê', 'error'); return; }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Dossiê da Jornada</title>
         <style>body{font-family:'Segoe UI',Arial,sans-serif;color:#111;max-width:800px;margin:2rem auto;padding:0 1rem;line-height:1.4}
-        h2{color:#00ade8}h3{margin:0 0 .25rem}dt{font-weight:600;margin-top:.5rem}dd{margin:0 0 .25rem}section{margin-bottom:1.25rem}
-        :root{--text:#111;--text-dim:#666;--accent:#00ade8;--border:#ddd}</style></head><body>${el.innerHTML}</body></html>`);
+        h2{color:#006a8f}h3{margin:0 0 .25rem}dt{font-weight:600;margin-top:.5rem}dd{margin:0 0 .25rem}section{margin-bottom:1.25rem}
+        :root{--text:#111;--text-dim:#666;--accent:#006a8f;--border:#ddd}</style></head><body>${el.innerHTML}</body></html>`);
     w.document.close();
     w.focus();
     setTimeout(() => w.print(), 250);

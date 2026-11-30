@@ -291,7 +291,7 @@ function passoHtml() {
     const cab = `<div class="modal-header"><span class="modal-title" id="np-titulo" tabindex="-1">Novo projeto — ${PASSOS[W.passo - 1]}</span>
         </div>
         <ol style="display:flex;gap:16px;list-style:none;padding:0;margin:0 0 1rem;font-size:0.8rem">${PASSOS.map((p, i) =>
-            `<li ${i + 1 === W.passo ? 'aria-current="step" style="color:var(--accent);font-weight:600"' : 'style="color:var(--text-dim)"'}>${i + 1}. ${p}</li>`).join('')}</ol>`;
+            `<li ${i + 1 === W.passo ? 'aria-current="step" style="color:var(--accent-text);font-weight:600"' : 'style="color:var(--text-dim)"'}>${i + 1}. ${p}</li>`).join('')}</ol>`;
     const erro = '<div id="np-erro" role="alert" aria-live="assertive" style="color:var(--danger-ink);font-size:0.85rem;min-height:1.2em;margin:0.5rem 0"></div>';
     // Depois de criado o projeto (passos 5 e 6) não há "Voltar": o projeto já existe.
     if (W.passo === 5) return `${cab}<div id="np-passo">${pessoasHtml()}</div>${erro}<div class="np-rodape"><button class="btn btn-ghost" data-action="novoProjetoIr" data-args='[6]'>Pular</button><button class="btn btn-primary" data-action="novoProjetoConvidar">Convidar e seguir</button></div>`;

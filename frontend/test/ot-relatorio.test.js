@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Relatórios: relatório de conformidade e indicadores clicáveis', () => {
-    it('impressão força texto escuro em fundo branco; técnico sem base aprovada diz "Aguardando base aprovada"', async () => {
+    it('impressão usa os tokens claros (sem cor fixa); técnico sem base aprovada diz "Aguardando base aprovada"', async () => {
         const tec = { codigo: '4.1.2', titulo: 'Internet', categoria: 'Rede', prazo: null, tipo: 'tecnico', situacao: 'nao_avaliado',
             por_site: [{ site_nome: 'SE Norte', situacao: 'sem_evidencia', evidencia: 'nada' }] };
         servir({ [`GET ${B}/indicadores`]: IND, [`GET ${B}/conformidade`]: { resumo: {}, itens: [] }, [`GET ${B}/sites`]: SITES, [`GET ${B}/relatorio/conformidade`]: { ...REL, itens: [tec] } });
@@ -47,8 +47,8 @@ describe('Relatórios: relatório de conformidade e indicadores clicáveis', () 
         expect(linha.textContent).toContain('Aguardando base aprovada');
         expect(linha.textContent).not.toContain('Não avaliado');
         const css = el('c').querySelector('style').textContent;
-        expect(css).toMatch(/#ot-relatorio \*[^}]*color: black/);
-        expect(css).toMatch(/#ot-relatorio \*[^}]*background: white/);
+        expect(css).toMatch(/@media print/);
+        expect(css).not.toMatch(/color:|background:|border-color:|#[0-9a-f]{3,6}\b/i);
     });
     it('o botão abre o relatório com projeto, data, sites e itens; Imprimir chama window.print', async () => {
         await montarSaidas(el('c'), el('a'), S.activeProject);

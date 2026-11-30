@@ -219,7 +219,7 @@ window.abrirProjetoNoModulo = function abrirProjetoNoModulo(projectId, modulo) {
                         </div>
                         <div class="d-flex flex-col gap-2 mt-1">
                             <label class="t-sm t-dim fw-500">Resposta / Constatação do Auditor</label>
-                            <textarea id="ans-${q.key}" class="form-input" style="width: 100%; min-height: 70px; font-size: 0.8rem; background: rgba(0,0,0,0.2); border: 1px solid var(--border); padding: 8px 12px; color: var(--text); resize: vertical; font-family: inherit;" placeholder="Registre a resposta ou evidências coletadas...">${escapeHTML(ans)}</textarea>
+                            <textarea id="ans-${q.key}" class="form-input" style="width: 100%; min-height: 70px; font-size: 0.8rem; background: rgb(var(--shade) / 0.2); border: 1px solid var(--border); padding: 8px 12px; color: var(--text); resize: vertical; font-family: inherit;" placeholder="Registre a resposta ou evidências coletadas...">${escapeHTML(ans)}</textarea>
                         </div>
                         <div class="d-flex gap-3 items-center mt-1">
                             <div class="flex-1 d-flex flex-col gap-1">

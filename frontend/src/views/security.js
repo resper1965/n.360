@@ -104,7 +104,7 @@ function telaQr(secret, otpauthUrl) {
            style="background:#fff;padding:8px;max-width:100%">
     </div>
     <details style="margin-bottom:1rem">
-      <summary style="font-size:0.75rem;color:var(--accent);cursor:pointer">Não consegue escanear?</summary>
+      <summary style="font-size:0.75rem;color:var(--accent-text);cursor:pointer">Não consegue escanear?</summary>
       <p style="font-size:0.7rem;color:var(--text-dim);margin:0.5rem 0 0.25rem">
         Digite esta chave manualmente no aplicativo:
       </p>
