@@ -252,6 +252,16 @@ describe('achado: o mesmo erro do registro recusa na aprovação', () => {
     expect((await chamar(cons, 'POST', `${P}/levantamentos/${lev}/achados`, { dados: { nome: 'CLP Z' }, evidencia: 'visto' }).then((x) => x.json<{ impede_aprovar: boolean }>())).impede_aprovar).toBe(false);
     const pii = await chamar(cons, 'POST', `${P}/levantamentos/${lev}/achados`, { dados: { nome: 'CLP W', funcao: 'ligar para joao@x.com' }, evidencia: 'visto' });
     expect(await pii.json()).toMatchObject({ impede_aprovar: false });
+    const piiNome = await chamar(cons, 'POST', `${P}/levantamentos/${lev}/achados`, { dados: { nome: 'joao@x.com' }, evidencia: 'visto' });
+    expect(await piiNome.json()).toMatchObject({ impede_aprovar: true });
+    const soMac = await chamar(cons, 'POST', `${P}/levantamentos/${lev}/achados`, { dados: { nome: 'CLP M', ip: '10.9.9.8', mac: 'aa:bb:cc:dd:ee:01' }, evidencia: 'visto' });
+    const { id: idM } = await soMac.json<{ id: string }>();
+    await chamar(cons, 'PUT', `${P}/levantamentos/${lev}/achados/${idM}`, { dados: { nome: 'CLP M', mac: 'aa:bb:cc:dd:ee:02' } });
+    const dM = JSON.parse((await env.DB.prepare('SELECT dados FROM ot_achados WHERE id = ?').bind(idM).first<{ dados: string }>())!.dados);
+    expect(dM.ip_cifrado).toMatch(/^ot1:/); // só o MAC veio: o IP fica
+    await chamar(cons, 'PUT', `${P}/levantamentos/${lev}/achados/${idM}`, { dados: { nome: 'CLP M', ip: '10.9.9.7' } });
+    const dI = JSON.parse((await env.DB.prepare('SELECT dados FROM ot_achados WHERE id = ?').bind(idM).first<{ dados: string }>())!.dados);
+    expect(dI.mac_cifrado).toMatch(/^ot1:/); // só o IP veio: o MAC (o novo, do PUT anterior) fica
     const put = await chamar(cons, 'PUT', `${P}/levantamentos/${lev}/achados/${id}`, { dados: { nome: 'CLP Y2' } });
     expect(await put.json()).toMatchObject({ ok: true, impede_aprovar: false });
     const linha = await env.DB.prepare('SELECT dados FROM ot_achados WHERE id = ?').bind(id).first<{ dados: string }>();

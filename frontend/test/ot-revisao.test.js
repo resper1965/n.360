@@ -125,15 +125,23 @@ describe('montarRevisao', () => {
         expect(JSON.parse(put.opts.body)).toMatchObject({ dados: { nome: 'Ativo a3 corrigido', ip: '10.0.0.9' }, evidencia: 'ev-a3' });
         expect(chamadas.some((x) => x.k.startsWith('POST'))).toBe(false);
     });
-    it('corrigir uma alteração recusada: o PUT não leva no_arciber nem firmware_nao_aplicavel que a pessoa não mexeu', async () => {
-        rotas[`GET ${B}/achados`] = { achados: [ach('a3', { desfecho: 'recusado', motivo: 'x', dados: { alvo_id: 'at1', fabricante: 'ACME' }, evidencia: 'trocado' })] };
+    // o achado como a API o serializa: tudo que a alteração não mexia vem com o padrão (false, null, [])
+    const SERIALIZADO = { alvo_id: 'at1', nome: null, no_arciber: false, firmware_nao_aplicavel: false, ip: null, mac: null, protocolos_portas: [], mascarado: false, fabricante: 'ACME' };
+    const corrigirAlteracao = async (dados, mexer) => {
+        rotas[`GET ${B}/achados`] = { achados: [ach('a3', { desfecho: 'recusado', motivo: 'x', dados, evidencia: 'trocado' })] };
         rotas[`PUT ${B}/levantamentos/v2/achados/a3`] = { ok: true };
         await montar();
         await window.otRevCorrigir('v2', 'a3');
-        el('ot-f-fabricante').value = 'ACME 2';
+        mexer();
         await window.otSalvarAchado();
-        const body = JSON.parse(chamadas.find((x) => x.k === `PUT ${B}/levantamentos/v2/achados/a3`).opts.body);
-        expect(body.dados).toEqual({ fabricante: 'ACME 2', alvo_id: 'at1' });
+        return JSON.parse(chamadas.find((x) => x.k === `PUT ${B}/levantamentos/v2/achados/a3`).opts.body).dados;
+    };
+    it('corrigir uma alteração recusada (achado serializado): o PUT sai só com o que tem valor, sem no_arciber/firmware_nao_aplicavel falsos', async () => {
+        expect(await corrigirAlteracao(SERIALIZADO, () => { el('ot-f-fabricante').value = 'ACME 2'; })).toEqual({ fabricante: 'ACME 2', alvo_id: 'at1' });
+    });
+    it('corrigir alteração de ativo no_arciber true sem tocar na caixa: continua true', async () => {
+        const d = await corrigirAlteracao({ ...SERIALIZADO, no_arciber: true }, () => { el('ot-f-fabricante').value = 'ACME 2'; });
+        expect(d).toEqual({ fabricante: 'ACME 2', no_arciber: true, alvo_id: 'at1' });
     });
     it('fila vazia: texto e botão Novo levantamento, sem primário', async () => {
         rotas[`GET ${B}/achados`] = { achados: [] };

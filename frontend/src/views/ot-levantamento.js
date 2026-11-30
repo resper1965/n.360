@@ -337,7 +337,7 @@ async function formAchado({ evidencia = '', entidade = 'ativo', dados = {}, ativ
     const zonas = lista(await api('GET', `/api/v1/projects/${S.activeProject.id}/ot/zonas?site_id=${encodeURIComponent(destino.site)}`).catch(() => null), 'zonas');
     const radio = (v, rot) => `<label class="d-flex gap-2 items-center"><input type="radio" name="ach-entidade" value="${v}" data-action-change="otEntidadeAchado" data-arg-val${v === entidade ? ' checked' : ''}> ${rot}</label>`;
     const mascarado = corrigir && JSON.stringify(dados).includes('•');
-    const dica = corrigir ? `Corrija o que o Gestor recusou: o achado volta como rascunho, e você o envia de novo em Revisar.${mascarado ? ' IP e MAC não aparecem para o seu papel: digite-os de novo, senão o achado segue sem eles.' : ''}`
+    const dica = corrigir ? `Corrija o que o Gestor recusou: o achado volta como rascunho, e você o envia de novo em Revisar.${mascarado ? ' IP e MAC que você não vê continuam como estavam; preencha só se quiser trocá-los.' : ''}`
         : alterar ? `Mude só o que está diferente no campo: só os campos alterados vão para o lote.${entidade === 'fluxo' ? '' : ' IP e MAC em branco mantêm o valor registrado.'}`
         : destino.levantamento ? 'O achado fica neste levantamento até ser enviado para aprovação. O que impede a aprovação aparece como erro no próprio achado.'
             : 'O achado entra num levantamento de visita novo, de hoje, e fica lá até ser enviado para aprovação. O que impede a aprovação aparece como erro no próprio achado.';
@@ -467,8 +467,9 @@ window.otSalvarAchado = async () => {
         if (erro) return showToast(erro, 'error');
         const evidencia = el('lev-evidencia').value.trim();
         if (!evidencia) return showToast('Descreva a evidência do achado.', 'error');
-        if (destino.original.alvo_id) { // continua sendo alteração do mesmo registro: só o que já estava no achado ou o que a pessoa preencheu (o formulário devolve false e vazio para o resto, e o lote os aplicaria)
-            for (const [k, v] of Object.entries(dados)) if (!(k in destino.original) && (v === false || v === '' || v === null)) delete dados[k];
+        if (destino.original.alvo_id) { // continua sendo alteração do mesmo registro. A API devolve o achado com padrões (false, null, []) em tudo que ele não alterava, e o lote os aplicaria: só vai a chave com valor ou que esvaziou um valor
+            const vazio = (v) => v === false || v === 0 || v === '' || v === null || v === undefined || (Array.isArray(v) && !v.length);
+            for (const [k, v] of Object.entries(dados)) if (vazio(v) && vazio(destino.original[k])) delete dados[k];
             dados.alvo_id = destino.original.alvo_id;
         }
         return gravarCorrecao({ dados, evidencia });

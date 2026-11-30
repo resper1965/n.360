@@ -681,9 +681,12 @@ otApp.put('/levantamentos/:id/achados/:aid', async (c) => {
       const p = await prepararAchado(chavesOt(c.env)!, projectId, lev.site_id, a.id, v.data.dados, await zonasDoSite(db, projectId, lev.site_id), a.entidade,
         a.entidade === 'fluxo' ? await pontasDoSite(db, projectId, lev.site_id) : undefined);
       // IP e MAC não vêm no corpo (quem vê mascarado não os redigita): o PUT troca `dados`, mas mantém o que já estava cifrado (mesmo id na AAD)
-      if (a.entidade !== 'fluxo' && !('ip' in v.data.dados) && !('mac' in v.data.dados)) {
+      if (a.entidade !== 'fluxo') {
         const antes = JSON.parse(a.dados) as Record<string, unknown>;
-        for (const k of ['ip_cifrado', 'ip_hash', 'mac_cifrado', 'mac_hash']) if (antes[k] !== undefined && p.dados[k] === undefined) p.dados[k] = antes[k];
+        for (const campo of ['ip', 'mac']) {
+          if (campo in v.data.dados) continue; // cada endereço sozinho: o que veio troca, o que não veio fica
+          for (const k of [`${campo}_cifrado`, `${campo}_hash`]) if (antes[k] !== undefined && p.dados[k] === undefined) p.dados[k] = antes[k];
+        }
       }
       sets.push('dados = ?', 'erros = ?'); vals.push(JSON.stringify(p.dados), JSON.stringify(p.erros)); erros = p.erros;
     }
