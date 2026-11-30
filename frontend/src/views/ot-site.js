@@ -57,8 +57,9 @@ export async function resolverDesvio(p, desvioId) {
 
 // Base = inventário + fluxos. Os dois escrevem nas ações do cabeçalho; fica o botão de cada um, só o último sem destaque.
 async function montarBase(c, a, p, o) {
-    o = { ...o, somenteLeitura: true }; // ativo e fluxo só entram por achado e lote
-    c.innerHTML = '<div id="ot-base-inv"></div><h3 class="mt-6 mb-3">Fluxos</h3><div id="ot-base-fluxos"></div>';
+    o = { ...o, somenteLeitura: true, propor: true }; // ativo e fluxo só entram por achado e lote; alterar e remover um existente também (propor)
+    const dica = podeCriarLote() ? `<p class="org-dica mb-3">Para mudar ou tirar um ativo ou fluxo, use Propor alteração ou Propor remoção na linha: isso vira um achado${o.viaMudancas ? ' na aba Mudanças' : ''}, depois um lote, e o Gestor decide.</p>` : '';
+    c.innerHTML = dica + '<div id="ot-base-inv"></div><h3 class="mt-6 mb-3">Fluxos</h3><div id="ot-base-fluxos"></div>';
     const af = document.createElement('div');
     await montarInventario(c.querySelector('#ot-base-inv'), a, p, o);
     await montarFluxos(c.querySelector('#ot-base-fluxos'), af, p, o);
@@ -173,7 +174,7 @@ export async function montarSite(c, a, p, { site, sub, desvio } = {}) {
     else if (sub === 'levantar') await montarLevantamento(painel, a, p, o);
     else if (sub === 'revisar') await montarRevisao(painel, a, p, o);
     else if (sub === 'base') await montarBase(painel, a, p, o);
-    else if (sub === 'inventario') await montarBase(painel, a, p, o); // em Operação o inventário e os fluxos só se leem; mudar é por Mudança
+    else if (sub === 'inventario') await montarBase(painel, a, p, { ...o, viaMudancas: true }); // em Operação o inventário e os fluxos só se leem; mudar é por Mudança
     else if (sub === 'mudancas') {
         if (S.otLote) await montarColeta(painel, a, p, o);
         else if (S.otLevantamento || listaLevantamentos) await montarLevantamento(painel, a, p, o);

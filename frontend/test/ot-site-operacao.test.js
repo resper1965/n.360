@@ -61,13 +61,25 @@ describe('site em Operação', () => {
         expect(S.otSub).toBe('desvios');
     });
 
-    it('Inventário só leitura: ativos e fluxos, sem Registrar, Propor nem Remover', async () => {
+    it('Inventário só leitura: ativos e fluxos, sem Registrar nem Remover; só Propor alteração/remoção, que levam à aba Mudanças', async () => {
         servir({ [`GET ${B}/ativos`]: { ativos: [ativo('a1', 'RTU-01')] } });
         await ir('inventario');
         expect(texto()).toContain('RTU-01');
         expect(texto()).toContain('Fluxos');
-        for (const a of ['otRegistrarAtivo', 'otRegistrarFluxo', 'otProporAlteracao', 'otProporRemocao', 'otRemover', 'otNovaZona', 'otEditarZona', 'otRascunhoIa']) expect(acoes()).not.toContain(a);
-        expect(texto()).not.toContain('Propor');
+        for (const a of ['otRegistrarAtivo', 'otRegistrarFluxo', 'otRemover', 'otNovaZona', 'otEditarZona', 'otRascunhoIa']) expect(acoes()).not.toContain(a);
+        expect(acoes()).toEqual(expect.arrayContaining(['otProporAlteracao', 'otProporRemocao']));
+        expect(texto()).toContain('na aba Mudanças');
+        expect(texto()).toContain('o Gestor decide');
+    });
+
+    it('Inventário: leitor não vê Propor; técnico vê', async () => {
+        servir({ [`GET ${B}/ativos`]: { ativos: [ativo('a1', 'RTU-01')] } });
+        S.otPermissoes = { ...S.otPermissoes, editar: false, criar_lote: false, leitor: true };
+        await ir('inventario');
+        expect(acoes()).not.toContain('otProporAlteracao');
+        S.otPermissoes = { ...S.otPermissoes, leitor: false, tecnico: true, criar_lote: true };
+        await ir('inventario');
+        expect(acoes()).toContain('otProporAlteracao');
     });
 
     it('Mudanças: só do site e depois da base, abertas, concluídas e recusadas (7 dias); uma consulta de lotes; Registrar mudança', async () => {

@@ -155,7 +155,7 @@ async function montarSessao(c, a, p, id) {
             return [...(editar ? [rasc ? `<input type="checkbox" id="ach-sel-${escapeHTML(x.id)}" data-action-change="otMarcarAchado" aria-label="${escapeHTML(`Enviar ${nome} para aprovação`)}">` : '—'] : []),
                 fluxo ? 'Fluxo' : 'Ativo', escapeHTML(nome) + (seloDoAchado(x) ? ` <span class="badge selo-info">${seloDoAchado(x)}</span>` : ''), `<span class="f-mono">${escapeHTML(fluxo ? '—' : d.ip ?? '—')}</span>`, `<span class="f-mono">${escapeHTML(fluxo ? '—' : d.mac ?? '—')}</span>`, escapeHTML(x.evidencia || '—'),
                 ...(comConfronto ? [confronto(x)] : []), listaDeErros(x.erros), seloDaSituacao(x, l.site_id),
-                ...(editar ? [rasc ? `<button class="btn btn-sm" data-action="otDescartarAchado" data-args='${args(x.id)}' aria-label="${escapeHTML(`Descartar ${nome}`)}">Descartar</button>` : '—'] : [])];
+                ...(editar ? [rasc ? `<div class="d-flex gap-2">${x.desfecho === 'recusado' ? `<button class="btn btn-sm" data-action="otCorrigirAchado" data-args='${args(x.id)}' aria-label="${escapeHTML(`Corrigir e enviar de novo ${nome}`)}">Corrigir e enviar de novo</button>` : ''}<button class="btn btn-sm" data-action="otDescartarAchado" data-args='${args(x.id)}' aria-label="${escapeHTML(`Descartar ${nome}`)}">Descartar</button></div>` : '—'] : [])];
         }), { emptyMessage: 'Nenhum achado registrado.', emptyHint: editar && aberto ? 'Registre cada equipamento ou acesso visto ou relatado neste levantamento.' : '' });
 
     c.innerHTML = `<h3 class="mb-2">${escapeHTML(TIPO[l.tipo] || l.tipo)} · ${quem(l)} · ${escapeHTML(nomeDe(sites, l.site_id))} ${situacao(l)}</h3>
@@ -172,6 +172,8 @@ async function montarSessao(c, a, p, id) {
 
 const CONTRADIZ = 'O inventário registra esse fluxo de outro jeito (externo ou VPN)';
 function confronto(x) {
+    // achado que aponta um registro existente (alvo_id nos dados) é alteração ou remoção, nunca "novo": o confronto do servidor compara só a chave
+    if (x.dados?.alvo_id) return escapeHTML(`${x.dados.remover ? 'Remoção' : 'Alteração'}${x.entidade === 'fluxo' ? '' : ` de ${nomeDoAtivo(x.dados.alvo_id)}`}`);
     if (x.confronto === 'contradiz') return `<span class="badge selo-warning" title="${escapeHTML(CONTRADIZ)}">Contradiz</span>`;
     if (x.confronto === 'confirma') return escapeHTML(x.entidade === 'fluxo' ? 'Confirma' : `Confirma ${nomeDoAtivo(x.alvo_id)}`);
     return x.confronto === 'novo' ? (x.entidade === 'fluxo' ? 'Novo' : 'Novo no inventário') : '—';
@@ -325,22 +327,27 @@ window.otEntidadeAchado = (v) => {
 };
 // Para onde vai o achado: { site, levantamento (id; nulo cria um de visita ao gravar), alvo_id e original (alteração), daTela (veio do inventário) }.
 let destino = null;
+const semMascara = (d) => Object.fromEntries(Object.entries(d).filter(([, v]) => !String(v).includes('•'))); // valor mascarado nunca vai para o campo
 async function formAchado({ evidencia = '', entidade = 'ativo', dados = {}, ativos } = {}) {
     if (ativos) ativosDoSite = ativos;
     destino.entidade = entidade;
+    const corrigir = !!destino.corrigirId;
     const alterar = !!destino.alvo_id;
+    const fixa = alterar || corrigir; // a entidade não muda depois de registrada
     const zonas = lista(await api('GET', `/api/v1/projects/${S.activeProject.id}/ot/zonas?site_id=${encodeURIComponent(destino.site)}`).catch(() => null), 'zonas');
     const radio = (v, rot) => `<label class="d-flex gap-2 items-center"><input type="radio" name="ach-entidade" value="${v}" data-action-change="otEntidadeAchado" data-arg-val${v === entidade ? ' checked' : ''}> ${rot}</label>`;
-    const dica = alterar ? `Mude só o que está diferente no campo: só os campos alterados vão para o lote.${entidade === 'fluxo' ? '' : ' IP e MAC em branco mantêm o valor registrado.'}`
+    const mascarado = corrigir && JSON.stringify(dados).includes('•');
+    const dica = corrigir ? `Corrija o que o Gestor recusou: o achado volta como rascunho, e você o envia de novo em Revisar.${mascarado ? ' IP e MAC não aparecem para o seu papel: digite-os de novo, senão o achado segue sem eles.' : ''}`
+        : alterar ? `Mude só o que está diferente no campo: só os campos alterados vão para o lote.${entidade === 'fluxo' ? '' : ' IP e MAC em branco mantêm o valor registrado.'}`
         : destino.levantamento ? 'O achado fica neste levantamento até ser enviado para aprovação. Campos que faltam viram aviso, não impedem o registro.'
             : 'O achado entra num levantamento de visita novo, de hoje, e fica lá até ser enviado para aprovação. Campos que faltam viram aviso, não impedem o registro.';
-    openModal(`<div class="modal-header"><span class="modal-title">${alterar ? 'Propor alteração' : 'Registrar achado'}</span></div>
+    openModal(`<div class="modal-header"><span class="modal-title">${corrigir ? 'Corrigir achado' : alterar ? 'Propor alteração' : 'Registrar achado'}</span></div>
         <p class="org-dica mb-3">${dica}</p>
         <div class="form-group"><label class="form-label" for="lev-evidencia">Evidência (o que foi visto ou relatado, sem nomes, IP ou MAC)</label><textarea class="form-input" id="lev-evidencia" rows="3" maxlength="2000" autofocus>${escapeHTML(evidencia)}</textarea></div>
-        ${alterar ? '' : `<fieldset class="form-group"><legend class="form-label">O que foi achado</legend><div class="d-flex gap-4">${radio('ativo', 'Ativo')}${radio('fluxo', 'Fluxo')}</div></fieldset>`}
-        <div id="lev-ach-ativo"${entidade === 'fluxo' ? ' hidden' : ''}>${camposDoAtivo(entidade === 'fluxo' ? {} : dados, { zonas, recolher: !alterar, edicao: alterar })}</div>
+        ${fixa ? '' : `<fieldset class="form-group"><legend class="form-label">O que foi achado</legend><div class="d-flex gap-4">${radio('ativo', 'Ativo')}${radio('fluxo', 'Fluxo')}</div></fieldset>`}
+        <div id="lev-ach-ativo"${entidade === 'fluxo' ? ' hidden' : ''}>${camposDoAtivo(entidade === 'fluxo' ? {} : semMascara(dados), { zonas, recolher: !fixa, edicao: alterar })}</div>
         <div id="lev-ach-fluxo"${entidade === 'fluxo' ? '' : ' hidden'}>${camposDoFluxo(zonas, entidade === 'fluxo' ? dados : {}, alterar && entidade === 'fluxo')}</div>
-        <div class="acoes-rodape"><button class="btn" data-action="closeModal">Cancelar</button><button class="btn btn-primary" data-action="otSalvarAchado">Registrar</button></div>`, 'modal-large');
+        <div class="acoes-rodape"><button class="btn" data-action="closeModal">Cancelar</button><button class="btn btn-primary" data-action="otSalvarAchado">${corrigir ? 'Salvar correção' : 'Registrar'}</button></div>`, 'modal-large');
 }
 window.otNovoAchado = async (evidencia = '', perguntaId = null, entidade = 'ativo') => {
     perguntaDoAchado = perguntaId;
@@ -351,9 +358,9 @@ window.otNovoAchado = async (evidencia = '', perguntaId = null, entidade = 'ativ
  * Achado fora da sessão (inventário, IA): vai ao levantamento indicado (o aberto na tela) ou a um de visita novo, nunca a outra sessão do site.
  * `alvo_id` + `original`: alteração (só os campos mudados); `remover`: pede a evidência e grava { alvo_id, remover: true }.
  */
-window.otRegistrarAchado = async (siteId, { entidade = 'ativo', dados = {}, alvo_id = null, remover = false, original = null, evidencia = '', ativos } = {}, { levantamento = null } = {}) => {
+window.otRegistrarAchado = async (siteId, { entidade = 'ativo', dados = {}, alvo_id = null, remover = false, original = null, evidencia = '', ativos } = {}, { levantamento = null, viaMudancas = false } = {}) => {
     perguntaDoAchado = null;
-    destino = { site: siteId, levantamento, alvo_id, original, daTela: true };
+    destino = { site: siteId, levantamento, alvo_id, original, daTela: true, viaMudancas };
     if (!remover) return formAchado({ evidencia, entidade, dados, ativos });
     const motivo = await pedirTexto(`O que mostra que ${entidade === 'fluxo' ? 'este fluxo' : 'este ativo'} saiu do site? Isso vira a evidência do achado; a remoção só acontece quando outra pessoa aprovar o lote.`,
         { titulo: 'Propor remoção', rotulo: 'Propor remoção' });
@@ -388,6 +395,7 @@ async function gravarAchado(entidade, dados, evidencia) {
         forceCloseModal();
         const avisos = r.erros?.length ? ` com ${r.erros.length} aviso(s)` : '';
         // até o PR7 (assistente com "3. Revisar"), a aba de hoje
+        if (d.daTela && d.viaMudancas) { showToast(`Achado registrado${avisos}: envie a mudança pela aba Mudanças.`, 'success'); await window.otTela('site', d.site, 'mudancas', { otLevantamento: d.levantamento }); return; }
         if (d.daTela) { showToast(`Achado registrado${avisos}: envie para revisão em Revisar.`, 'success'); window.render(); return; }
         showToast(`Achado registrado${avisos}.`, 'success');
         await redesenhar();
@@ -423,7 +431,37 @@ function lerCamposDoFluxo() {
     }
     return { dados: d };
 }
+/** Achado recusado (item do lote ou lote rejeitado): o rascunho segue editável pela API; reabre o formulário com o que foi registrado. */
+export async function corrigirAchado(site, lev, x) {
+    perguntaDoAchado = null;
+    destino = { site, levantamento: lev, corrigirId: x.id, original: x.dados || {}, daTela: true };
+    if (x.dados?.remover) { // remoção: só a evidência muda
+        const motivo = await pedirTexto('O que mostra que este registro saiu do site? Isso vira a evidência do achado.', { titulo: 'Corrigir a remoção', rotulo: 'Salvar correção', padrao: x.evidencia || '' });
+        if (motivo === null) return;
+        if (!motivo.trim()) return showToast('Descreva a evidência da remoção.', 'error');
+        return gravarCorrecao({ evidencia: motivo.trim() });
+    }
+    await formAchado({ evidencia: x.evidencia || '', entidade: x.entidade, dados: x.dados || {} });
+}
+window.otCorrigirAchado = (id) => { const x = achados.find((a) => a.id === id); if (x) return corrigirAchado(atual.site_id, atual.id, x); };
+async function gravarCorrecao(corpo) {
+    try {
+        await api('PUT', `/api/v1/projects/${S.activeProject.id}/ot/levantamentos/${encodeURIComponent(destino.levantamento)}/achados/${encodeURIComponent(destino.corrigirId)}`, corpo);
+        forceCloseModal();
+        showToast('Achado corrigido: marque-o em Revisar e envie de novo.', 'success');
+        await redesenhar();
+    } catch (e) { falhou(e, 'Não foi possível corrigir o achado.'); }
+}
 window.otSalvarAchado = async () => {
+    if (destino.corrigirId) {
+        const entidade = destino.entidade;
+        const { dados, erro } = entidade === 'fluxo' ? lerCamposDoFluxo() : lerCamposDoAtivo({ vazio: 'omitir' });
+        if (erro) return showToast(erro, 'error');
+        const evidencia = el('lev-evidencia').value.trim();
+        if (!evidencia) return showToast('Descreva a evidência do achado.', 'error');
+        if (destino.original.alvo_id) dados.alvo_id = destino.original.alvo_id; // continua sendo alteração do mesmo registro
+        return gravarCorrecao({ dados, evidencia });
+    }
     const entidade = destino.alvo_id ? destino.entidade : document.querySelector('input[name="ach-entidade"]:checked')?.value === 'fluxo' ? 'fluxo' : 'ativo';
     let { dados, erro } = entidade === 'fluxo' ? lerCamposDoFluxo() : lerCamposDoAtivo({ vazio: 'omitir' });
     if (erro) return showToast(erro, 'error');

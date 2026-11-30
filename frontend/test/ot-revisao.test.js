@@ -104,6 +104,22 @@ describe('montarRevisao', () => {
         expect(el('c').textContent).toContain('Recusado');
         expect(el('c').textContent).toContain('IP errado');
     });
+    it('achado recusado: "Corrigir e enviar de novo" abre o formulário preenchido e grava a correção por PUT, sem POST', async () => {
+        rotas[`PUT ${B}/levantamentos/v2/achados/a3`] = { ok: true };
+        await montar();
+        expect(el('c').querySelectorAll('[data-action="otRevCorrigir"]')).toHaveLength(1); // só o recusado
+        await window.otRevCorrigir('v2', 'a3');
+        expect(el('ot-f-nome').value).toBe('Ativo a3');
+        expect(el('lev-evidencia').value).toBe('ev-a3');
+        expect(document.getElementById('modal-content').textContent).toContain('Corrigir achado');
+        expect(document.querySelector('input[name="ach-entidade"]')).toBeNull();
+        el('ot-f-nome').value = 'Ativo a3 corrigido';
+        el('ot-f-ip').value = '10.0.0.9';
+        await window.otSalvarAchado();
+        const put = chamadas.find((x) => x.k === `PUT ${B}/levantamentos/v2/achados/a3`);
+        expect(JSON.parse(put.opts.body)).toMatchObject({ dados: { nome: 'Ativo a3 corrigido', ip: '10.0.0.9' }, evidencia: 'ev-a3' });
+        expect(chamadas.some((x) => x.k.startsWith('POST'))).toBe(false);
+    });
     it('fila vazia: texto e botão Novo levantamento, sem primário', async () => {
         rotas[`GET ${B}/achados`] = { achados: [] };
         await montar();

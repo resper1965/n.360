@@ -164,6 +164,17 @@ describe('Propor alteração e remoção', () => {
         expect(corpoDe(`POST ${B}/levantamentos/lv-novo/achados`).dados).toEqual({ modelo: 'X2', alvo_id: 'a1' });
         expect(JSON.stringify(chamadas)).not.toContain('•');
     });
+    it('em Operação (viaMudancas): depois do achado a tela vai para a aba Mudanças, com o levantamento aberto', async () => {
+        await montarInventario(el('c'), el('a'), S.activeProject, { siteFixo: 's1', somenteLeitura: true, propor: true, viaMudancas: true });
+        expect(acoes(el('c'))).toEqual(expect.arrayContaining(['otProporAlteracao']));
+        await window.otProporAlteracao('a1');
+        el('lev-evidencia').value = 'Placa trocada';
+        el('ot-f-modelo').value = 'X2';
+        await window.otSalvarAchado();
+        expect(S.otTela).toBe('site');
+        expect(S.otSub).toBe('mudancas');
+        expect(S.otLevantamento).toBe('lv-novo');
+    });
     it('nada mudou: não grava', async () => {
         await window.otProporAlteracao('a1');
         el('lev-evidencia').value = 'Conferido';

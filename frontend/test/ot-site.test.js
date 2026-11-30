@@ -614,7 +614,7 @@ describe('lista de sites e tela do site (Task 4)', () => {
         expect(acoes(el('a'))).not.toEqual(expect.arrayContaining(['otRegistrarAtivo']));
         expect(acoes(el('a'))).not.toEqual(expect.arrayContaining(['otRegistrarFluxo']));
         expect(acoes(el('a'))).not.toContain('otProporAlteracao');
-        expect(el('c').textContent).not.toContain('Propor');
+        expect(el('c').textContent).not.toMatch(/Registrar ativo|Registrar fluxo/);
         expect(primarios()).toBe(1);
         expect(chamadas.some((x) => x.k === `GET ${B}/ativos` && x.url.search === '?site_id=s1')).toBe(true);
     });
@@ -708,7 +708,7 @@ describe('lista de sites e tela do site (Task 4)', () => {
         await ir({ site: 's1', sub: null });
         expect(S.otSub).toBe('base');
         expect(el('c').textContent).toContain('RTU-01');
-        expect(el('c').textContent).not.toMatch(/Registrar ativo|Registrar fluxo|Propor/);
+        expect(el('c').textContent).not.toMatch(/Registrar ativo|Registrar fluxo/);
         expect(el('c').querySelector('.card .btn-primary').getAttribute('data-action')).toBe('otPedirBase');
         servirOt({ ...ROTAS, [`GET ${B}/sites/s1/situacao`]: sit('aguardar_base', { etapa: 4, fase: 'base_em_aprovacao', eu_pedi_a_base: false }) });
         await ir({ site: 's1', sub: null });

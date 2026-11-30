@@ -78,6 +78,11 @@ describe('aba Levantamento', () => {
         expect(texto()).not.toMatch(/Novo no inventário|Confirma ativo/);
         await detalhe([ACH({ confronto: 'novo', alvo_id: null })]);
         expect(texto()).toContain('Novo no inventário');
+        await detalhe([ACH({ confronto: 'novo', alvo_id: null, dados: { modelo: 'X2', alvo_id: 'a1' } })]);
+        expect(texto()).toMatch(/Alteração de/);
+        expect(texto()).not.toContain('Novo no inventário');
+        await detalhe([ACH({ confronto: 'novo', alvo_id: null, dados: { alvo_id: 'a1', remover: true } })]);
+        expect(texto()).toMatch(/Remoção de/);
     });
 
     it('responder o roteiro manda o objeto inteiro, mantendo a nota; notas vão por PUT', async () => {

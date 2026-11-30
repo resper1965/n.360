@@ -829,6 +829,44 @@ test('operação: Mudanças lista só o lote do site depois da base e Registrar 
   await expect(page.locator('#content')).toContainText('Revalidar até 15/01/2027');
 });
 
+// Item 1 do roteiro: ativo existente muda ou sai por achado (alvo_id), nunca como "novo no inventário".
+test('inventário do site: Propor alteração e Propor remoção viram achados com alvo_id (sem "Novo no inventário")', async ({ page }) => {
+  await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
+  const achados = [];
+  await page.route(`**${B}/**`, async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
+    if (path === `${B}/sites/s1/situacao`) return json(SITUACAO_PRONTA);
+    if (req.method() === 'GET' && path === `${B}/levantamentos`) return json({ levantamentos: [] });
+    if (req.method() === 'POST' && path === `${B}/levantamentos`) return json({ id: 'lv-p' }, 201);
+    if (req.method() === 'POST' && path === `${B}/levantamentos/lv-p/achados`) { achados.push(req.postDataJSON()); return json({ id: `ach${achados.length}`, erros: [] }, 201); }
+    if (path in ABAS_OT) return json(ABAS_OT[path]);
+    return route.fallback();
+  });
+  await entrar(page);
+  await abrirOt(page);
+  await noSite(page, 'projeto', '4. Aprovar a base');
+  await expect(page.locator('#content')).toContainText('o Gestor decide');
+  await page.getByRole('button', { name: 'Propor alteração de RTU-01' }).click();
+  await expect(page.locator('#modal-content')).not.toContainText('Novo no inventário');
+  await expect(page.locator('#modal-content')).not.toContainText('O que foi achado'); // alteração: sem escolher ativo ou fluxo novo
+  await page.locator('#lev-evidencia').fill('Placa trocada na visita');
+  await page.locator('#ot-f-modelo').fill('X2');
+  await page.getByRole('button', { name: 'Registrar', exact: true }).click();
+  await expect.poll(() => achados.length).toBe(1);
+  expect(achados[0]).toMatchObject({ entidade: 'ativo', dados: { modelo: 'X2', alvo_id: 'a1' } });
+  expect(achados[0].dados.remover).toBeUndefined();
+  await expect(async () => { // a tela se redesenha depois do achado: o menu aberto antes some
+    await page.getByRole('button', { name: 'Mais ações: RTU-01' }).click();
+    await page.getByRole('menuitem', { name: 'Propor remoção' }).first().click({ timeout: 1000 });
+  }).toPass();
+  await page.locator('.confirmar input, .confirmar textarea').first().fill('Equipamento retirado do painel');
+  await page.locator('[data-confirmar="sim"]').click();
+  await expect.poll(() => achados.length).toBe(2);
+  expect(achados[1]).toMatchObject({ entidade: 'ativo', dados: { alvo_id: 'a1', remover: true }, evidencia: 'Equipamento retirado do painel' });
+});
+
 // Fluidez E5: o consultor avalia um item de política; o Gestor ARCiber o vê "A confirmar" e confirma. API mockada com estado.
 test('assessment: o consultor preenche um item de política e o gestor o vê "A confirmar" e confirma', async ({ page }) => {
   let papel = 'consultor';

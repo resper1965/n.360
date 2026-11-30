@@ -2,7 +2,7 @@ import { S } from '../state.js';
 import { api } from '../api.js';
 import { escapeHTML, renderEmptyState, renderSemProjeto, renderDataTable, falhaDeCarga, renderMaisAcoes, renderStatusBadge,
     openModal, forceCloseModal, showToast, confirmar, pedirTexto, formatarData } from '../ui.js';
-import { podeEditarOt, podeAprovarOt, podeRevelar, carregarPermissoes, pode, mensagemDeErro, comStepUp, lista, opcoes, nomeDe,
+import { podeEditarOt, podeCriarLote, podeAprovarOt, podeRevelar, carregarPermissoes, pode, mensagemDeErro, comStepUp, lista, opcoes, nomeDe,
     nomesDeAtivos, TIPOS_SITE, CRITICIDADE, TIPOS_ZONA, CATEGORIAS, classePrimario } from '../ot-comum.js';
 import { montarSaidas } from './ot-saidas.js';
 import { esvaziarNotas } from './ot-levantamento.js';
@@ -154,10 +154,12 @@ export async function montarCadastro(c, a, p, { siteFixo, somenteLeitura } = {})
     ]])}<h3 class="mt-6 mb-3">Zonas</h3>${tabelaDeZonas(editar)}`;
 }
 
-export async function montarInventario(c, a, p, { siteFixo, semPrimario, somenteLeitura, zonasSomenteLeitura } = {}) {
+export async function montarInventario(c, a, p, { siteFixo, semPrimario, somenteLeitura, zonasSomenteLeitura, propor: proporPedido, viaMudancas: via } = {}) {
     siteTravado = siteFixo || null;
+    viaMudancas = !!via;
     try { await carregarInventario(p); } catch (e) { falhaDeCarga(c, a, 'Não foi possível carregar o inventário do n.ot.', e); return; }
     const editar = podeEditarOt() && !somenteLeitura;
+    const propor = !editar && !!proporPedido && podeCriarLote(); // site: só leitura, mas cada linha pode virar achado de alteração ou remoção
     if (!D.sites.length) {
         c.innerHTML = renderEmptyState({ titulo: 'Nenhum site no inventário',
             texto: editar ? 'Cadastre o primeiro site (subestação, usina ou centro de operação); zonas e ativos ficam dentro dele.'
@@ -180,12 +182,12 @@ export async function montarInventario(c, a, p, { siteFixo, semPrimario, somente
     ]));
     const tabelaZonas = tabelaDeZonas(editar && !zonasSomenteLeitura);
     const acoesAtivo = (x) => {
-        if (!editar) return [];
-        const extra = [{ rotulo: 'Sugerir zona (IA)', action: 'otSugerirZona', args: [x.id] }, podeRevelar(x) && { rotulo: 'Revelar IP/MAC', action: 'otRevelar', args: [x.id] },
+        if (!editar && !propor) return [];
+        const extra = [...(editar ? [{ rotulo: 'Sugerir zona (IA)', action: 'otSugerirZona', args: [x.id] }, podeRevelar(x) && { rotulo: 'Revelar IP/MAC', action: 'otRevelar', args: [x.id] }] : []),
             { rotulo: 'Propor remoção', action: 'otProporRemocao', args: ['ativos', x.id], perigo: true }];
         return [`<div class="d-flex gap-2"><button class="btn btn-sm" data-action="otProporAlteracao" data-args='${args(x.id)}' aria-label="${escapeHTML(`Propor alteração de ${x.nome}`)}">Propor alteração</button>${linhaMais(extra, x.nome)}</div>`];
     };
-    const tabelaAtivos = renderDataTable(['Ativo', 'Site', 'Zona', 'Tipo', 'Fabricante e modelo', 'IP', 'MAC', 'ARCiber', ...(editar ? ['Ações'] : [])], ativos.map((x) => [
+    const tabelaAtivos = renderDataTable(['Ativo', 'Site', 'Zona', 'Tipo', 'Fabricante e modelo', 'IP', 'MAC', 'ARCiber', ...(editar || propor ? ['Ações'] : [])], ativos.map((x) => [
         `<strong>${escapeHTML(x.nome)}</strong>${!x.ultima_verificacao_em || !x.verificado_por ? ` <span title="Entrou sem lote de aprovação">${renderStatusBadge('warning', 'não verificado (4.3.1)')}</span>` : ''}`, escapeHTML(nomeDe(D.sites, x.site_id)), escapeHTML(x.zona_id ? nomeDe(D.zonas, x.zona_id) : 'Sem zona'),
         escapeHTML(x.tipo_dispositivo || '—'), escapeHTML([x.fabricante, x.modelo].filter(Boolean).join(' ') || '—'),
         // Decisão do dono: IP ou MAC basta para o 4.3.1, mas o que falta fica à vista para a coleta em campo.
@@ -259,7 +261,8 @@ window.otSalvarZona = async (id) => {
 
 // ativos e fluxos: só por achado e lote decidido por outra pessoa (spec 2026-11-26, decisão 3). Achado do inventário vai a um levantamento de visita novo.
 const siteAtual = () => siteTravado || S.otSite || D.sites[0]?.id;
-const registrar = (site, achado) => window.otRegistrarAchado(site, achado, { levantamento: S.otLevantamento });
+let viaMudancas = false; // Operação: o achado do inventário termina na aba Mudanças, onde o levantamento é enviado
+const registrar = (site, achado) => window.otRegistrarAchado(site, achado, { levantamento: S.otLevantamento, viaMudancas });
 window.otRegistrarAtivo = () => registrar(siteAtual(), { entidade: 'ativo' });
 window.otProporAlteracao = (id) => { const x = D.ativos.find((a) => a.id === id); if (x) return registrar(x.site_id, { entidade: 'ativo', dados: x, alvo_id: id, original: x }); };
 window.otProporRemocao = (rota, id) => {
@@ -371,22 +374,24 @@ window.otUsarRascunho = () => {
 // ─── fluxos (N2): 4.1.2/4.1.3, fluxo externo só por VPN ──────────────────────
 const ponta = (ativoId, zonaId) => (ativoId ? `Ativo ${nomeDe(D.ativos, ativoId)}` : zonaId ? `Zona ${nomeDe(D.zonas, zonaId)}` : 'Fora do ARCiber');
 
-export async function montarFluxos(c, a, p, { siteFixo, semPrimario, somenteLeitura } = {}) {
+export async function montarFluxos(c, a, p, { siteFixo, semPrimario, somenteLeitura, propor: proporPedido, viaMudancas: via } = {}) {
     siteTravado = siteFixo || null;
+    viaMudancas = !!via;
     try { await carregarInventario(p, { fluxos: true }); } catch (e) { falhaDeCarga(c, a, 'Não foi possível carregar os fluxos do n.ot.', e); return; }
     const editar = podeEditarOt() && !somenteLeitura;
+    const propor = !editar && !!proporPedido && podeCriarLote();
     if (editar && D.sites.length) a.innerHTML = `<button class="${classePrimario(semPrimario)}" data-action="otRegistrarFluxo">Registrar fluxo</button>`;
     if (!D.sites.length) { c.innerHTML = renderEmptyState({ titulo: 'Nenhum site no inventário', texto: 'Os fluxos ligam ativos e zonas de um site.' })
         + (editar ? '<p><button class="btn" data-action="otTela" data-args=\'["sites"]\'>Cadastrar site</button></p>' : ''); return; }
     const violados = D.fluxos.filter((f) => (f.violacoes || []).length);
     c.innerHTML = `${siteFixo ? '' : `<div class="d-flex gap-4 flex-wrap mb-4">${filtroSite()}</div>`}
         <p class="org-header-intro">${violados.length ? `<span class="t-perigo">${escapeHTML(String(violados.length))} fluxo(s) externo(s) sem VPN.</span> ` : ''}A RO-CB.BR.01 (4.1.2 e 4.1.3) pede que o acesso externo ao ARCiber passe por VPN; o inventário registra o fluxo como ele é e marca a violação.</p>
-        ${renderDataTable(['Origem', 'Destino', 'Protocolo e porta', 'Direção', 'Externo', 'VPN', 'Situação', ...(editar ? ['Ações'] : [])], D.fluxos.map((f) => [
+        ${renderDataTable(['Origem', 'Destino', 'Protocolo e porta', 'Direção', 'Externo', 'VPN', 'Situação', ...(editar || propor ? ['Ações'] : [])], D.fluxos.map((f) => [
         escapeHTML(ponta(f.origem_ativo_id, f.origem_zona_id)), escapeHTML(ponta(f.destino_ativo_id, f.destino_zona_id)),
         escapeHTML([f.protocolo, f.porta].filter((x) => x !== null && x !== undefined && x !== '').join(':') || '—'),
         escapeHTML(f.direcao === 'bidirecional' ? 'Bidirecional' : 'Unidirecional'), f.externo ? 'Sim' : 'Não', f.via_vpn ? 'Sim' : 'Não',
         (f.violacoes || []).length ? renderStatusBadge('danger', `Fluxo externo sem VPN: viola ${f.violacoes.join(' e ')}`) : '—',
-        ...(editar ? [`<div class="d-flex gap-2"><button class="btn btn-sm" data-action="otProporAlteracaoFluxo" data-args='${args(f.id)}' aria-label="${escapeHTML(`Propor alteração do fluxo ${ponta(f.origem_ativo_id, f.origem_zona_id)}`)}">Propor alteração</button>${linhaMais([{ rotulo: 'Propor remoção', action: 'otProporRemocao', args: ['fluxos', f.id], perigo: true }], `fluxo ${ponta(f.origem_ativo_id, f.origem_zona_id)}`)}</div>`] : []),
+        ...(editar || propor ? [`<div class="d-flex gap-2"><button class="btn btn-sm" data-action="otProporAlteracaoFluxo" data-args='${args(f.id)}' aria-label="${escapeHTML(`Propor alteração do fluxo ${ponta(f.origem_ativo_id, f.origem_zona_id)}`)}">Propor alteração</button>${linhaMais([{ rotulo: 'Propor remoção', action: 'otProporRemocao', args: ['fluxos', f.id], perigo: true }], `fluxo ${ponta(f.origem_ativo_id, f.origem_zona_id)}`)}</div>`] : []),
     ]), { emptyMessage: 'Nenhum fluxo registrado.', emptyHint: 'Registre as comunicações entre zonas e ativos, e as que saem do ARCiber, dizendo se passam por VPN.' })}`;
 }
 

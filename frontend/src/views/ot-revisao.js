@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { escapeHTML, renderDataTable, renderStatusBadge, falhaDeCarga, showToast, formatarData, confirmar } from '../ui.js';
 import { podeCriarLote, mensagemDeErro, lista, rotaDoFluxo, rotuloDoAlvo, classePrimario } from '../ot-comum.js';
 import { montarColeta } from './ot-coleta.js';
+import { corrigirAchado } from './ot-levantamento.js';
 
 // n.ot, "Revisar" (etapa 3) do site (spec 2026-11-11 fluidez E2): fila de achados em rascunho de todos os levantamentos do site,
 // envio de vários de uma vez ao Lote de aprovação e, logo abaixo, a lista de lotes (montarColeta). Tudo da API passa por escapeHTML.
@@ -42,7 +43,7 @@ function desenharFila() {
             escapeHTML(nome) + (recusado ? ` ${renderStatusBadge('danger', 'Recusado')}<div class="org-dica">${escapeHTML(x.motivo || '')}</div>` : ''),
             x.entidade === 'fluxo' ? 'Fluxo' : 'Ativo', escapeHTML(ORIGEM[origemDe(x)] || x.origem || '—'),
             `<button class="btn btn-sm" data-action="otRevAbrirLevantamento" data-args='${args(ctx.site, x.levantamento_id)}'>${escapeHTML(`${TIPO_LEV[x.levantamento_tipo] || x.levantamento_tipo || 'Levantamento'} · ${formatarData(x.levantamento_realizado_em)}`)}</button>`,
-            ...(editar ? [`<button class="btn btn-sm" data-action="otRevDescartar" data-args='${args(x.levantamento_id, x.id)}' aria-label="${escapeHTML(`Descartar ${nome}`)}">Descartar</button>`] : [])];
+            ...(editar ? [`<div class="d-flex gap-2">${recusado ? `<button class="btn btn-sm" data-action="otRevCorrigir" data-args='${args(x.levantamento_id, x.id)}' aria-label="${escapeHTML(`Corrigir e enviar de novo ${nome}`)}">Corrigir e enviar de novo</button>` : ''}<button class="btn btn-sm" data-action="otRevDescartar" data-args='${args(x.levantamento_id, x.id)}' aria-label="${escapeHTML(`Descartar ${nome}`)}">Descartar</button></div>`] : [])];
     });
     alvo.innerHTML = `<div class="d-flex gap-4 flex-wrap items-center mb-3">
         <label class="form-label" for="rev-f-origem">Origem</label><select class="form-input" id="rev-f-origem" data-action-change="otRevFiltro" data-args='${args('origem')}' data-arg-val><option value="">Todas</option>${opt(Object.entries(ORIGEM), filtro.origem)}</select>
@@ -78,6 +79,7 @@ window.otRevMarcar = (id, caixa) => { sel[caixa.checked ? 'add' : 'delete'](id);
 window.otRevNovoLevantamento = (site) => window.otTela('site', site, 'levantar');
 window.otRevAbrirLevantamento = (site, id) => window.otTela('site', site, 'levantar', { otLevantamento: id });
 const url = (lev, id) => `/api/v1/projects/${ctx.p.id}/ot/levantamentos/${encodeURIComponent(lev)}/achados/${encodeURIComponent(id)}`;
+window.otRevCorrigir = (lev, id) => { const x = fila.find((a) => a.id === id); if (x) return corrigirAchado(ctx.site, lev, x); };
 window.otRevDescartar = async (lev, id) => {
     try { await api('PUT', url(lev, id), { situacao: 'descartado' }); showToast('Achado descartado.', 'success'); await redesenhar(); } catch (e) { falhou(e, 'Não foi possível descartar o achado.'); }
 };
