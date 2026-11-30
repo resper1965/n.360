@@ -5294,6 +5294,32 @@
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
                 "properties": {
+                  "depende_de": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "abre_com": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "positiva",
+                          "negativa"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "tema": {
                     "type": "string",
                     "minLength": 1,
@@ -5425,6 +5451,32 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 500
+                  },
+                  "depende_de": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "abre_com": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "positiva",
+                          "negativa"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -15966,6 +16018,32 @@
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
                 "properties": {
+                  "depende_de": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "abre_com": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "positiva",
+                          "negativa"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "tema": {
                     "type": "string",
                     "minLength": 1,
@@ -16206,6 +16284,32 @@
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
                 "properties": {
+                  "depende_de": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "abre_com": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "positiva",
+                          "negativa"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "tema": {
                     "type": "string",
                     "minLength": 1,
