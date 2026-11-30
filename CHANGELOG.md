@@ -12,6 +12,12 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### n.ot: correções do roteiro (servidor)
+
+- Acessos, agente e fornecedores só respondem a quem edita o inventário (técnico e leitor tomam 403; `concedido_por` sai do alcance do técnico).
+- `GET /ot/sites/:id/situacao` traz `base_devolvida_em` e `base_devolvida_motivo` (lidos da trilha) até a base ser pedida de novo.
+- Achado com erro devolve `impede_aprovar`: o erro do registro é o mesmo que recusa o item na aprovação do lote.
+
 ### n.ot: Implantação e Operação, com o site e a aba no endereço
 - n.ot: correções do roteiro no navegador. O Inventário do site ganha "Propor alteração" e "Propor remoção" por ativo e fluxo (achado com `alvo_id`; em Operação o achado vai para Mudanças); "Corrigir e enviar de novo" para achado recusado; o cartão do site mostra por que a base foi devolvida; a Saúde da coleta explica ao técnico por que não aparece; o aviso de segundo fator vem antes da justificativa de exportação; a tabela "Por site" do Painel não esconde mais o botão Abrir; o menu lateral nasce recolhido em celular e abre como gaveta; ajustes de rótulos e acessibilidade (aria-current, toast sem duplicar no leitor de tela).
 - n.ot: polimento. Em Mudanças, sem rascunhos só aparece "Registrar mudança" (sem "Novo levantamento" duplicado); a Revalidação diferencia site sem ativos de ativos nunca verificados; "Cadastrar as zonas" só tem botão para quem edita.

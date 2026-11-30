@@ -124,3 +124,17 @@ describe('técnico e cliente: o resto continua 403', () => {
     expect([401, 403]).toContain((await chamar({ 'X-API-Key': 'qualquer' }, 'POST', `${P}/levantamentos`, nova(ids.s1))).status);
   });
 });
+
+describe('configuração fora do alcance do técnico e do leitor', () => {
+  it('GET /acessos, /agente e /fornecedores: técnico e leitor 403; gestor e equipe 200', async () => {
+    for (const rota of ['acessos', 'agente', 'fornecedores']) {
+      for (const h of [tec, cli]) expect((await chamar(h, 'GET', `${P}/${rota}`)).status, rota).toBe(403);
+      for (const h of [gestor, cons]) expect((await chamar(h, 'GET', `${P}/${rota}`)).status, rota).toBe(200);
+    }
+  });
+  it('concedido_por (e-mail de quem concedeu) não chega ao técnico em nenhuma resposta de acessos', async () => {
+    const r = await chamar(tec, 'GET', `${P}/acessos`);
+    expect(await r.text()).not.toContain('concedido_por');
+    expect((await (await chamar(gestor, 'GET', `${P}/acessos`)).text())).toContain('gestor@cliente.teste');
+  });
+});

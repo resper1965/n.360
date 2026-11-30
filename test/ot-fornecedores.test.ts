@@ -91,13 +91,13 @@ describe('ot_fornecedores (0116) e rotas', () => {
     expect(await nforn()).toBe(3);
   });
 
-  it('técnico: não escreve (403); lê só o site dele, e fluxo-only vale pelo site do fluxo', async () => {
+  it('técnico: não escreve nem lê (403); o escopo por site vale na camada de serviço', async () => {
     expect((await chamar(tec, 'POST', `${P}/ot/fornecedores`, { parte_id: 'forn1', papel: 'integrador', ot_site_id: 'site2' })).status).toBe(403);
     expect((await chamar(tec, 'DELETE', `${P}/ot/fornecedores/${idSite1}`)).status).toBe(403);
-    expect(await lista(tec)).toEqual([]);
+    expect((await chamar(tec, 'GET', `${P}/ot/fornecedores`)).status).toBe(403);
     await chamar(cons, 'POST', `${P}/ot/fornecedores`, { parte_id: 'forn2', papel: 'integrador', ot_fluxo_id: 'fx2' }); // só fluxo, do site2
     await chamar(cons, 'POST', `${P}/ot/fornecedores`, { parte_id: 'forn2', papel: 'integrador', ot_site_id: 'site2' });
-    expect((await lista(tec)).map((x) => x.papel)).toEqual(['integrador', 'integrador']);
+    expect((await chamar(tec, 'GET', `${P}/ot/fornecedores`)).status).toBe(403);
     expect(await lista(cons)).toHaveLength(5);
   });
 

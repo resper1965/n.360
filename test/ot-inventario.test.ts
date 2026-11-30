@@ -201,7 +201,8 @@ describe('P0-4: filtro de site único', () => {
   });
 
   it('org_user sem linha em ot_site_acessos: zero sites, zero ativos, zero fluxos, conformidade sobre nada', async () => {
-    for (const rota of ['sites', 'zonas', 'ativos', 'fluxos', 'acessos']) expect(await lista(tec0, rota), rota).toEqual([]);
+    for (const rota of ['sites', 'zonas', 'ativos', 'fluxos']) expect(await lista(tec0, rota), rota).toEqual([]);
+    expect((await chamar(tec0, 'GET', `${P}/acessos`)).status).toBe(403); // configuração é de quem edita
     const conf = await json<{ itens: { codigo: string; situacao: string; numeros?: Record<string, number> }[] }>(await chamar(tec0, 'GET', `${P}/conformidade`));
     expect(conf.itens.find((i) => i.codigo === '4.1.1')!.situacao).toBe('sem_evidencia');
     expect(conf.itens.find((i) => i.codigo === '4.1.2')!.numeros).toEqual({ externos: 0, sem_vpn: 0 });

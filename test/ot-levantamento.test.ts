@@ -235,3 +235,13 @@ describe('fila de revisão do site e envio de vários levantamentos', () => {
     }
   });
 });
+
+describe('achado: o mesmo erro do registro recusa na aprovação', () => {
+  it('ativo do ARCiber incompleto volta com o erro 4.3.1 e impede_aprovar', async () => {
+    const lev = await criar(cons, 'levantamentos', { site_id: ids.s1, tipo: 'visita', realizado_em: '2026-11-01' });
+    const r = await chamar(cons, 'POST', `${P}/levantamentos/${lev}/achados`, { dados: { nome: 'CLP X', no_arciber: true }, evidencia: 'visto' });
+    const corpo = await r.json<{ erros: { campo: string }[]; impede_aprovar: boolean }>();
+    expect(corpo.erros.map((e) => e.campo)).toContain('4.3.1');
+    expect(corpo.impede_aprovar).toBe(true);
+  });
+});
