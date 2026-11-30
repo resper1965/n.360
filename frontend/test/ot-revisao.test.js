@@ -99,6 +99,11 @@ describe('montarRevisao', () => {
         document.querySelector('[data-confirmar="nao"]').click();
         await env;
     });
+    it('achado com erros mostra o selo "Com erro"', async () => {
+        rotas[`GET ${B}/achados`] = { achados: [ach('a1', { erros: [{ campo: 'ip', motivo: 'IP inválido' }] }), ach('a2')] };
+        await montar();
+        expect(el('c').textContent.match(/Com erro/g)).toHaveLength(1);
+    });
     it('achado recusado mostra o selo e o motivo', async () => {
         await montar();
         expect(el('c').textContent).toContain('Recusado');

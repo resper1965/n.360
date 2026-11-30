@@ -112,6 +112,26 @@ describe('Registrar ativo: o levantamento aberto na tela ou um de visita novo', 
         expect(chamadas.some((x) => x.k.includes('/l-ent'))).toBe(false);
         expect(document.body.textContent).toContain('Achado registrado: envie para revisão em Revisar');
     });
+    it('impede_aprovar true: avisa rascunho com erro e lista os erros; false mantém o aviso; campo ausente = antes', async () => {
+        const erros = [{ campo: 'ip', motivo: 'IP inválido' }];
+        const k = `POST ${B}/levantamentos/lv-novo/achados`;
+        const antes = ROTAS[k];
+        try {
+            ROTAS[k] = { id: 'ach1', erros, impede_aprovar: true };
+            await registrar();
+            expect(document.body.textContent).toContain('RASCUNHO COM ERRO');
+            expect(document.body.textContent).toContain('IP inválido');
+            document.querySelectorAll('.toast').forEach((x) => x.remove());
+            ROTAS[k] = { id: 'ach1', erros, impede_aprovar: false };
+            await registrar();
+            expect(document.body.textContent).toContain('Achado registrado com 1 aviso(s)');
+            expect(document.body.textContent).not.toContain('COM ERRO');
+            document.querySelectorAll('.toast').forEach((x) => x.remove());
+            ROTAS[k] = { id: 'ach1', erros };
+            await registrar();
+            expect(document.body.textContent).toContain('Achado registrado com 1 aviso(s)');
+        } finally { ROTAS[k] = antes; }
+    });
     it('vários achados pelo inventário vão à mesma visita que ele criou; fora da tela do site, outra', async () => {
         await registrar();
         await registrar();

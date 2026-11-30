@@ -40,7 +40,7 @@ function desenharFila() {
         const nome = nomeDe(x);
         const recusado = x.desfecho === 'recusado';
         return [...(editar ? [`<input type="checkbox" id="rev-sel-${escapeHTML(x.id)}" data-action-change="otRevMarcar" data-args='${args(x.id)}' data-arg-el${sel.has(x.id) ? ' checked' : ''} aria-label="${escapeHTML(`Enviar ${nome} para aprovação`)}">`] : []),
-            escapeHTML(nome) + (recusado ? ` ${renderStatusBadge('danger', 'Recusado')}<div class="org-dica">${escapeHTML(x.motivo || '')}</div>` : ''),
+            escapeHTML(nome) + (x.erros?.length ? ` ${renderStatusBadge('danger', 'Com erro')}<div class="org-dica">${x.erros.map((e) => escapeHTML(e.motivo)).join('; ')}</div>` : '') + (recusado ? ` ${renderStatusBadge('danger', 'Recusado')}<div class="org-dica">${escapeHTML(x.motivo || '')}</div>` : ''),
             x.entidade === 'fluxo' ? 'Fluxo' : 'Ativo', escapeHTML(ORIGEM[origemDe(x)] || x.origem || '—'),
             `<button class="btn btn-sm" data-action="otRevAbrirLevantamento" data-args='${args(ctx.site, x.levantamento_id)}'>${escapeHTML(`${TIPO_LEV[x.levantamento_tipo] || x.levantamento_tipo || 'Levantamento'} · ${formatarData(x.levantamento_realizado_em)}`)}</button>`,
             ...(editar ? [`<div class="d-flex gap-2">${recusado ? `<button class="btn btn-sm" data-action="otRevCorrigir" data-args='${args(x.levantamento_id, x.id)}' aria-label="${escapeHTML(`Corrigir e enviar de novo ${nome}`)}">Corrigir e enviar de novo</button>` : ''}<button class="btn btn-sm" data-action="otRevDescartar" data-args='${args(x.levantamento_id, x.id)}' aria-label="${escapeHTML(`Descartar ${nome}`)}">Descartar</button></div>`] : [])];

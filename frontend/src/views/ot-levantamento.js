@@ -384,6 +384,9 @@ const visitaDoInventario = (site) => {
     const v = S.otVisitaInventario;
     return v && v.projeto === S.activeProject.id && v.usuario === S.user?.id && v.site === site ? v.id : null;
 };
+/** O servidor diz `impede_aprovar`: o achado ficou como rascunho com erro e precisa de correção para entrar no lote. Sem o campo, vale o aviso de antes. */
+const textoComErro = (r) => (r?.impede_aprovar === true
+    ? `Achado registrado como RASCUNHO COM ERRO: corrija para ele entrar no lote. ${(r.erros || []).map((x) => `${ROTULO_CAMPO[x.campo] || 'Campo'}: ${x.motivo}`).join('; ')}`.trim() : '');
 async function gravarAchado(entidade, dados, evidencia) {
     const d = destino;
     let reusada = false;
@@ -396,11 +399,12 @@ async function gravarAchado(entidade, dados, evidencia) {
         const r = await api('POST', `/api/v1/projects/${S.activeProject.id}/ot/levantamentos/${encodeURIComponent(d.levantamento)}/achados`,
             { entidade, dados, evidencia, ...(perguntaDoAchado ? { pergunta_id: perguntaDoAchado } : {}) });
         forceCloseModal();
-        const avisos = r.erros?.length ? ` com ${r.erros.length} aviso(s)` : '';
+        const avisos = r.erros?.length && r.impede_aprovar !== true ? ` com ${r.erros.length} aviso(s)` : '';
+        const erro = textoComErro(r); // impede_aprovar: rascunho com erro, não entra no lote até corrigir
         // até o PR7 (assistente com "3. Revisar"), a aba de hoje
-        if (d.daTela && d.viaMudancas) { showToast(`Achado registrado${avisos}: envie a mudança pela aba Mudanças.`, 'success'); await window.otTela('site', d.site, 'mudancas', { otLevantamento: d.levantamento }); return; }
-        if (d.daTela) { showToast(`Achado registrado${avisos}: envie para revisão em Revisar.`, 'success'); window.render(); return; }
-        showToast(`Achado registrado${avisos}.`, 'success');
+        if (d.daTela && d.viaMudancas) { showToast(erro || `Achado registrado${avisos}: envie a mudança pela aba Mudanças.`, erro ? 'error' : 'success'); await window.otTela('site', d.site, 'mudancas', { otLevantamento: d.levantamento }); return; }
+        if (d.daTela) { showToast(erro || `Achado registrado${avisos}: envie para revisão em Revisar.`, erro ? 'error' : 'success'); window.render(); return; }
+        showToast(erro || `Achado registrado${avisos}.`, erro ? 'error' : 'success');
         await redesenhar();
     } catch (e) {
         // a visita reaproveitada pode ter sido encerrada ou enviada: esquece-a, e a próxima tentativa cria outra
@@ -449,9 +453,10 @@ export async function corrigirAchado(site, lev, x) {
 window.otCorrigirAchado = (id) => { const x = achados.find((a) => a.id === id); if (x) return corrigirAchado(atual.site_id, atual.id, x); };
 async function gravarCorrecao(corpo) {
     try {
-        await api('PUT', `/api/v1/projects/${S.activeProject.id}/ot/levantamentos/${encodeURIComponent(destino.levantamento)}/achados/${encodeURIComponent(destino.corrigirId)}`, corpo);
+        const r = await api('PUT', `/api/v1/projects/${S.activeProject.id}/ot/levantamentos/${encodeURIComponent(destino.levantamento)}/achados/${encodeURIComponent(destino.corrigirId)}`, corpo);
         forceCloseModal();
-        showToast('Achado corrigido: marque-o em Revisar e envie de novo.', 'success');
+        const erro = textoComErro(r);
+        showToast(erro || 'Achado corrigido: marque-o em Revisar e envie de novo.', erro ? 'error' : 'success');
         await redesenhar();
     } catch (e) { falhou(e, 'Não foi possível corrigir o achado.'); }
 }
