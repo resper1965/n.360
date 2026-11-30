@@ -339,8 +339,8 @@ async function formAchado({ evidencia = '', entidade = 'ativo', dados = {}, ativ
     const mascarado = corrigir && JSON.stringify(dados).includes('•');
     const dica = corrigir ? `Corrija o que o Gestor recusou: o achado volta como rascunho, e você o envia de novo em Revisar.${mascarado ? ' IP e MAC não aparecem para o seu papel: digite-os de novo, senão o achado segue sem eles.' : ''}`
         : alterar ? `Mude só o que está diferente no campo: só os campos alterados vão para o lote.${entidade === 'fluxo' ? '' : ' IP e MAC em branco mantêm o valor registrado.'}`
-        : destino.levantamento ? 'O achado fica neste levantamento até ser enviado para aprovação. Campos que faltam viram aviso, não impedem o registro.'
-            : 'O achado entra num levantamento de visita novo, de hoje, e fica lá até ser enviado para aprovação. Campos que faltam viram aviso, não impedem o registro.';
+        : destino.levantamento ? 'O achado fica neste levantamento até ser enviado para aprovação. O que impede a aprovação aparece como erro no próprio achado.'
+            : 'O achado entra num levantamento de visita novo, de hoje, e fica lá até ser enviado para aprovação. O que impede a aprovação aparece como erro no próprio achado.';
     openModal(`<div class="modal-header"><span class="modal-title">${corrigir ? 'Corrigir achado' : alterar ? 'Propor alteração' : 'Registrar achado'}</span></div>
         <p class="org-dica mb-3">${dica}</p>
         <div class="form-group"><label class="form-label" for="lev-evidencia">Evidência (o que foi visto ou relatado, sem nomes, IP ou MAC)</label><textarea class="form-input" id="lev-evidencia" rows="3" maxlength="2000" autofocus>${escapeHTML(evidencia)}</textarea></div>
