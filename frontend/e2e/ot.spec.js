@@ -577,6 +577,23 @@ test('painel: "Por site" a 1280px não estoura o quadro e o botão Abrir é clic
   await expect(page.locator('#content').getByRole('heading', { name: 'SE Norte', exact: true })).toBeVisible();
 });
 
+// Celular: o menu nasce recolhido; o conteúdo fica com a largura útil e o botão abre o menu como gaveta, sem espremer o conteúdo.
+test('375px: o menu lateral nasce recolhido e abre como gaveta sobre o conteúdo', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
+  await entrar(page);
+  await abrirOt(page);
+  const larg = (sel) => page.locator(sel).evaluate((x) => Math.round(x.getBoundingClientRect().width));
+  expect(await larg('#sidebar')).toBeLessThanOrEqual(80);
+  const conteudo = await larg('#content');
+  expect(conteudo).toBeGreaterThanOrEqual(260);
+  await page.locator('#toggle-sidebar').click();
+  expect(await larg('#sidebar')).toBeGreaterThan(200);
+  expect(await larg('#content')).toBe(conteudo); // a gaveta cobre, não empurra
+  await page.locator('#nav-ot-sites').click();
+  expect(await larg('#sidebar')).toBeLessThanOrEqual(80); // escolher um item fecha a gaveta
+});
+
 // Deep link /ot/desvios/<id>: abre o site do desvio, em Operação, na aba Desvios, com a linha marcada; recarregar mantém a aba.
 test('deep link: /ot/desvios/<id> abre o site, em operação, nos Desvios, com a linha marcada', async ({ page }) => {
   await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');

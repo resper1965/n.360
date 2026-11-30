@@ -72,3 +72,9 @@ initDelegation();
 
 // n.360, n.iso, n.privacy ou n.ot, pelo caminho: marca, título e menu antes do primeiro desenho.
 aplicarCasca();
+
+// Celular: o menu nasce recolhido (a gaveta abre pelo botão do cabeçalho do menu) e fecha sozinho depois de escolher um item.
+const celular = window.matchMedia('(max-width: 640px)');
+const menu = document.getElementById('sidebar');
+if (menu && celular.matches) window.toggleSidebar();
+menu?.addEventListener('click', (e) => { if (celular.matches && !menu.classList.contains('collapsed') && e.target.closest('.sidebar-nav')) setTimeout(window.toggleSidebar, 0); });
