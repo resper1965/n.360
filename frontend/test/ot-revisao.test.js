@@ -143,6 +143,10 @@ describe('montarRevisao', () => {
         const d = await corrigirAlteracao({ ...SERIALIZADO, no_arciber: true }, () => { el('ot-f-fabricante').value = 'ACME 2'; });
         expect(d).toEqual({ fabricante: 'ACME 2', no_arciber: true, alvo_id: 'at1' });
     });
+    it('corrigir alteração de ativo no_arciber true desmarcando a caixa de propósito: o PUT leva no_arciber false', async () => {
+        const d = await corrigirAlteracao({ ...SERIALIZADO, no_arciber: true }, () => { el('ot-f-arciber').checked = false; });
+        expect(d.no_arciber).toBe(false);
+    });
     it('fila vazia: texto e botão Novo levantamento, sem primário', async () => {
         rotas[`GET ${B}/achados`] = { achados: [] };
         await montar();

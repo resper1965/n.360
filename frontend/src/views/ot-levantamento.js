@@ -467,7 +467,7 @@ window.otSalvarAchado = async () => {
         if (erro) return showToast(erro, 'error');
         const evidencia = el('lev-evidencia').value.trim();
         if (!evidencia) return showToast('Descreva a evidência do achado.', 'error');
-        if (destino.original.alvo_id) { // continua sendo alteração do mesmo registro. A API devolve o achado com padrões (false, null, []) em tudo que ele não alterava, e o lote os aplicaria: só vai a chave com valor ou que esvaziou um valor
+        if (destino.original.alvo_id) { // continua sendo alteração do mesmo registro. A API devolve o achado com padrões (false, null, []) em tudo que ele não alterava, e o lote os aplicaria: só vai a chave com valor ou que desmarcou um booleano que era verdadeiro (texto esvaziado é omitido: o achado deixa de propor esse campo, o valor do ativo não é apagado)
             const vazio = (v) => v === false || v === 0 || v === '' || v === null || v === undefined || (Array.isArray(v) && !v.length);
             for (const [k, v] of Object.entries(dados)) if (vazio(v) && vazio(destino.original[k])) delete dados[k];
             dados.alvo_id = destino.original.alvo_id;
