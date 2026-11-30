@@ -7,7 +7,7 @@
  * no Outlook e no modo claro do Gmail), nenhuma imagem nem fonte externa obrigatória. Todo dado
  * interpolado passa por `escapeHtml` aqui dentro: quem chama entrega texto, nunca HTML.
  *
- * Cores (contraste WCAG medido em test/email-layout.test.ts): botão #0e1116 com texto #ffffff
+ * Cores (contraste WCAG medido em test/emails-marca.test.ts): botão #0e1116 com texto #ffffff
  * (18,9:1); texto #0f172a sobre #ffffff; apoio e rodapé #475569. O #00ade8 só no ponto das marcas.
  */
 import { escapeHtml as e } from '../helpers';

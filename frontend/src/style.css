@@ -442,10 +442,10 @@
         /* ——— CUSTOM SELECT ———————————————————————————————— */
         .ness-select { position: relative; }
         .ness-select-trigger { width: 100%; padding: 0.7rem 1rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 0; color: var(--text); cursor: pointer; font-size: 0.85rem; text-align: left; font-family: 'Inter', sans-serif; }
-        .ness-select-options { position: absolute; top: 100%; left: 0; right: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 0; max-height: 200px; overflow-y: auto; z-index: 300; display: none; margin-top: 0.25rem; }
+        .ness-select-options { position: absolute; top: 100%; left: 0; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 0; max-height: 200px; overflow-y: auto; z-index: 300; display: none; margin-top: 0.25rem; }
         .ness-select-options.open { display: block; }
         .ness-select-option { padding: 0.6rem 1rem; cursor: pointer; font-size: 0.8rem; transition: 0.15s; }
-        .ness-select-option:hover { background: var(--surface-hover); }
+        .ness-select-option:hover { background: var(--surface-2); }
         .ness-select-option.selected { color: var(--accent); }
 
         /* ——— MULTI CHIPS —————————————————————————————————— */
@@ -860,7 +860,7 @@
             background: var(--accent);
         }
         .soa-stat-card.not-applicable::after {
-            background: rgba(229, 235, 255, 0.3);
+            background: var(--text-dim);
         }
         .soa-stat-card.justified::after {
             background: var(--success);
@@ -995,7 +995,7 @@
         /* Segmented Toggles for Applicability */
         .segmented-control {
             display: inline-flex;
-            background: rgba(7, 11, 20, 0.6);
+            background: var(--bg);
             border: 1px solid rgba(255, 255, 255, 0.08);
             border-radius: 0;
             padding: 3px;
