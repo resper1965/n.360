@@ -310,9 +310,9 @@ Vanilla JS, sem framework, bundle via Vite. Deploy por `wrangler deploy`.
     com `/api/v1/public/homologacao/*` (`src/routes/public-homologacao.ts`), token no corpo, so o hash no banco.
   - Arquivo novo em `frontend/public/` e copiado como esta — mesmo padrao de
     `marked.min.js`, `favicon.svg`. Nao precisa de entrada no Vite.
-- **Schema**: `schema.sql` — **143 tabelas** (2026-11-26: `grep -oE '^\s*CREATE TABLE( IF NOT EXISTS)? +[a-z_0-9]+' schema.sql | awk '{print $NF}' | sort -u | wc -l`;
+- **Schema**: `schema.sql` — **144 tabelas** (2026-11-30: `grep -oE '^\s*CREATE TABLE( IF NOT EXISTS)? +[a-z_0-9]+' schema.sql | awk '{print $NF}' | sort -u | wc -l`;
   em 2026-10-05 o mesmo 58 (antes da 0046) saiu do `schema.sql` aplicado num SQLite em memoria). Migrations
-  numeradas em `migrations/`, ultima a **0122** em 123 arquivos (2026-11-26: `ls migrations/*.sql | tail -1`, `ls migrations/*.sql | wc -l`; ha tres 0002, de antes da numeracao estavel, e duas 0096, duas 0097 e duas 0101, de PRs paralelos: `ls migrations | cut -c1-4 | sort | uniq -d`). Procedimento
+  numeradas em `migrations/`, ultima a **0123** em 124 arquivos (2026-11-30: `ls migrations/*.sql | tail -1`, `ls migrations/*.sql | wc -l`; ha tres 0002, de antes da numeracao estavel, e duas 0096, duas 0097 e duas 0101, de PRs paralelos: `ls migrations | cut -c1-4 | sort | uniq -d`). Procedimento
   de migration nova e o que ha de particular (0011 neutralizada, buraco 0031–0033) em
   `migrations/README.md` — leia antes de tocar em migration.
 - **Cadastro da empresa (migration 0071)**: `empresas`, 1:1 com `projects` (`project_id` e a chave), em `src/services/empresas.ts`
@@ -529,6 +529,7 @@ Vanilla JS, sem framework, bundle via Vite. Deploy por `wrangler deploy`.
   de fornecedor" em Conta e acessos (`views/modelos-fornecedor.js`) e Fornecedores > Questionarios no n.privacy (`views/questionarios-fornecedor.js`); o
   botao "Perguntas do questionario" da lista saiu. A 0106 ja traz as colunas das fatias seguintes (`avaliacoes_terceiro.tipo_avaliado`,
   `homologacoes.email_destino` e `lembrete_em`, com o gatilho `homologacao_email_some`).
+  **Pergunta condicionada (migration 0123, spec `docs/superpowers/specs/2026-11-30-questionario-condicionado-e-anexo-design.md`, fatia 1):** a pergunta do modelo e a propria do projeto tem `depende_de` (outra pergunta do MESMO modelo, ou propria do mesmo projeto, de forma `escolha`) e `abre_com` (`positiva` = sim ou parcial; `negativa` = nao; nao se aplica nunca abre); `recusaDaCondicao` (`src/services/homologacao-condicao.ts`, pura) recusa metade da condicao, mae de fora, ciclo e cadeia longa demais (400: ancestrais da pergunta mais a altura da subarvore abaixo dela somam no maximo 5, o mesmo corte de `visiveis`, `MAX_NIVEIS`) e mae que deixaria de ser de escolha (409). O envio congela a condicao em `perguntas_json` e tira a filha cuja mae ficou de fora (`semOrfas`). `visiveis` decide o que o fornecedor ve: `percentual` conta so as visiveis, o envio descarta a resposta de pergunta escondida e a ficha traz `exibida`. A pagina publica tem o espelho de `visiveis`, conferido com os mesmos casos (`test/fixtures/homologacao-visiveis.json`): mudar a regra e mudar os dois. O editor (`views/modelos-fornecedor.js` e `views/questionarios-fornecedor.js`) usa os auxiliares de condicao de `frontend/src/pergunta-condicao.js`.
   **Validade e reavaliacao (fatia 2, sem migration):** `registrarAvaliacao` recusa (400) `valido_ate` alem de hoje + `prazo_meses` do modelo do tipo ATUAL
   (`prazoDoTipo`/`somarMeses` em `src/services/fornecedor-modelos.ts`; vale para a manual, a conclusao do questionario e a importacao, que vira aviso) e grava
   `tipo_avaliado`; `situacaoDe` ganhou `reavaliar` (avaliacao no prazo feita noutro tipo: nao conta como vigente, entra nas pendencias como "Avaliacao" e o

@@ -12,6 +12,12 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Questionário do fornecedor: pergunta condicionada (fatia 1 de 3; migration 0123)
+
+- Consultoria: no editor do modelo e nas perguntas do projeto, a pergunta pode depender de outra de escolha e abrir com "sim ou parcial" ou com "não"; o servidor recusa ciclo, mãe de fora e cadeia longa demais.
+- Fornecedor: a pergunta filha só aparece quando a mãe abre; o percentual conta só as visíveis e a resposta de pergunta escondida é descartada no envio.
+- Publicação: aplicar a 0123 antes do merge (`npm run db:backup`, depois `npx wrangler d1 migrations apply niso-db --remote`). Ela NÃO está aplicada em produção; sem ela, Fornecedores dá 500.
+
 ### Design system ness. v2, fase 2: tema claro
 
 Bloco `[data-theme="light"]` (fundo `#ffffff`, cartão `#f8fafc`, elevada `#eef2f7`, linha `#e2e8f0`, texto `#0f172a`, accent como texto `#006a8f`, estados `#065f46`/`#92400e`/`#b91c1c`, foco `#006a8f`, rampa do Painel revalidada) em `style.css` e `publico.css`, com os contrastes calculados no comentário; `@media print` usa o claro sem depender do atributo; o relatório de conformidade do n.ot imprime pelos tokens; as telas HTML de RIPD e ROPA ficam quadradas, sem sombra e claras; lavagens e cavidades fixas viram `--wash`/`--shade`; `?tema=claro` mostra o claro sem guardar preferência.
