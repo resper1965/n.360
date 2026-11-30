@@ -408,7 +408,8 @@ export async function gravarRespostas(db: D1Database, h: Aberta, novas: Resposta
   if (escondidas.length) {
     // o anexo de pergunta escondida sai ANTES do UPDATE que fecha o envio: depois dele o gatilho não deixa apagar
     const [apagados, atualizado] = await db.batch([
-      db.prepare(`DELETE FROM homologacao_anexos WHERE homologacao_id = ?1 AND pergunta_id IN (SELECT value FROM json_each(?2)) RETURNING r2_key`).bind(h.id, JSON.stringify(escondidas)),
+      db.prepare(`DELETE FROM homologacao_anexos WHERE homologacao_id = ?1 AND pergunta_id IN (SELECT value FROM json_each(?2))
+         AND EXISTS (SELECT 1 FROM homologacoes WHERE id = ?1 AND status = 'aberta' AND datetime(expira_em) > datetime('now')) RETURNING r2_key`).bind(h.id, JSON.stringify(escondidas)),
       atualizar,
     ]);
     chaves_orfas = (apagados.results as { r2_key: string }[]).map((l) => l.r2_key);
@@ -417,11 +418,11 @@ export async function gravarRespostas(db: D1Database, h: Aberta, novas: Resposta
     mudou = (await atualizar.run()).meta.changes ?? 0;
   }
   if (!mudou) return null;
-  const p = percentual(perguntas, respostas, contagemPorPergunta(await anexosDaHomologacao(db, h.id)));
+  const restantes = await anexosDaHomologacao(db, h.id);
+  const p = percentual(perguntas, respostas, contagemPorPergunta(restantes));
   // rascunho não vai à trilha (seria uma linha por clique); o envio vai, só com as contagens
   if (enviar) {
-    const anexos = await db.prepare('SELECT count(*) AS n FROM homologacao_anexos WHERE homologacao_id = ?').bind(h.id).first<number>('n');
-    await logAudit(db, 'homologacao.enviada', `fornecedor:${h.id}`, `Homologação ${h.id} enviada: ${p.respondidas} de ${p.total} respondidas, ${anexos ?? 0} anexos`, '', '', h.project_id);
+    await logAudit(db, 'homologacao.enviada', `fornecedor:${h.id}`, `Homologação ${h.id} enviada: ${p.respondidas} de ${p.total} respondidas, ${restantes.length} anexos`, '', '', h.project_id);
   }
   return { ok: true, ...p, chaves_orfas };
 }

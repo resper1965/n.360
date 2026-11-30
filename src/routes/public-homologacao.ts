@@ -8,6 +8,7 @@ import { rateLimitD1, erro500 } from '../helpers';
 import { validateBody, homologacaoAnexoRemoverSchema, homologacaoEnviarSchema, homologacaoRespostasSchema, homologacaoTokenSchema } from '../schemas';
 import { avisarEnvio, gravarRespostas, homologacaoDoToken, visaoDoFornecedor } from '../services/homologacao';
 import { anexar, apagarObjetos, removerAnexo, MAX_ANEXO_HOMOLOGACAO } from '../services/homologacao-anexos';
+import { lerBytesComTeto } from '../middleware/body-guard';
 import { log } from '../observability';
 
 export const publicHomologacaoApp = new Hono<{ Bindings: Bindings }>();
@@ -78,7 +79,12 @@ publicHomologacaoApp.post('/anexar', async (c) => {
   try {
     // 64 KiB de folga para os campos e as bordas do multipart
     if (Number(c.req.header('content-length') || 0) > MAX_ANEXO_HOMOLOGACAO + 64 * 1024) return c.json({ error: 'Máximo de 10 MB por arquivo' }, 400);
-    const corpo = await c.req.parseBody().catch(() => ({} as Record<string, unknown>));
+    // o bodyGuard isenta multipart: sem Content-Length (chunked) o teto é daqui, lendo o corpo com limite ANTES de montar o formulário
+    const bytesCorpo = await lerBytesComTeto(c.req.raw, MAX_ANEXO_HOMOLOGACAO + 64 * 1024);
+    if (!bytesCorpo) return c.json({ error: 'Máximo de 10 MB por arquivo' }, 400);
+    const corpo = await new Response(bytesCorpo, { headers: { 'Content-Type': c.req.header('content-type') ?? '' } }).formData()
+      .then((f) => Object.fromEntries(f.entries()) as Record<string, unknown>).catch(() => null);
+    if (!corpo) return c.json({ error: 'Envie o arquivo e a pergunta' }, 400);
     const token = typeof corpo.token === 'string' ? corpo.token : '';
     const perguntaId = typeof corpo.pergunta_id === 'string' ? corpo.pergunta_id : '';
     const arquivo = corpo.arquivo;

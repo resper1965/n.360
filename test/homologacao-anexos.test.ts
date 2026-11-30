@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { env } from 'cloudflare:test';
 import app from '../src/index';
+import { anexar as anexarServico } from '../src/services/homologacao-anexos';
+import { gravarRespostas, homologacaoDoToken } from '../src/services/homologacao';
 import { applySchema, sessionFor, workerEnv, habilitarPrivacy } from './helpers/d1';
 
 /** Anexo do fornecedor pelo link público: tipos, limites, imutabilidade depois do envio e limpeza do que ficou escondido. Dados fictícios. */
@@ -122,5 +124,91 @@ describe('remover e enviar', () => {
     expect(ficha.perguntas.find((p) => p.id === 'ax-solto')!.anexos.map((a) => a.file_name)).toEqual(['organograma.pdf']);
     const lista = await json<{ id: string; respondidas: number }[]>(await chamar(admin, 'GET', `${base}?parte_id=ax-f`));
     expect(lista.find((h) => h.id === id)!.respondidas).toBe(1);
+  });
+});
+
+const stream = (bytes: Uint8Array, bloco = 64 * 1024) => new ReadableStream<Uint8Array>({
+  start(c) { for (let i = 0; i < bytes.length; i += bloco) c.enqueue(bytes.slice(i, i + bloco)); c.close(); },
+});
+/** multipart montado à mão e enviado em stream, sem Content-Length. */
+const anexarEmStream = async (token: string, pergunta: string, nome: string, bytes: Uint8Array) => {
+  const lim = 'XLIMITEX';
+  const cab = new TextEncoder().encode(`--${lim}\r\nContent-Disposition: form-data; name="token"\r\n\r\n${token}\r\n--${lim}\r\nContent-Disposition: form-data; name="pergunta_id"\r\n\r\n${pergunta}\r\n--${lim}\r\nContent-Disposition: form-data; name="arquivo"; filename="${nome}"\r\nContent-Type: application/octet-stream\r\n\r\n`);
+  const fim = new TextEncoder().encode(`\r\n--${lim}--\r\n`);
+  const tudo = new Uint8Array(cab.length + bytes.length + fim.length);
+  tudo.set(cab); tudo.set(bytes, cab.length); tudo.set(fim, cab.length + bytes.length);
+  return app.fetch(new Request('http://localhost/api/v1/public/homologacao/anexar', {
+    method: 'POST', headers: { ...IP, 'Content-Type': `multipart/form-data; boundary=${lim}` }, body: stream(tudo), duplex: 'half',
+  } as RequestInit), workerEnv());
+};
+const objetos = async (id: string) => (await env.STORAGE.list({ prefix: `homologacoes/${P}/${id}/` })).objects.length;
+
+describe('rodada 1 da revisão', () => {
+  it('corpo em stream sem Content-Length acima do teto é 400 e nada fica no R2; abaixo do teto entra', async () => {
+    const { id, token } = await novoEnvio();
+    const r = await anexarEmStream(token, 'ax-solto', 'grande.pdf', arquivo(PDF, 10 * 1024 * 1024 + 200 * 1024));
+    expect(r.status).toBe(400);
+    expect(await objetos(id)).toBe(0);
+    expect((await anexarEmStream(token, 'ax-solto', 'ok.pdf', arquivo(PDF, 200 * 1024))).status).toBe(201);
+  });
+
+  it('seis envios simultâneos à mesma pergunta: três entram, três linhas e três objetos', async () => {
+    const { id, token } = await novoEnvio();
+    const rs = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => anexar(token, 'ax-solto', `p${n}.pdf`, arquivo(PDF))));
+    expect(rs.map((r) => r.status).sort()).toEqual([201, 201, 201, 400, 400, 400]);
+    expect(await env.DB.prepare('SELECT count(*) AS n FROM homologacao_anexos WHERE homologacao_id = ?').bind(id).first<number>('n')).toBe(3);
+    expect(await objetos(id)).toBe(3);
+  });
+
+  const semear = (id: string, n: number, tamanho: number) => env.DB.batch(Array.from({ length: n }, (_, i) =>
+    env.DB.prepare(`INSERT INTO homologacao_anexos (id, project_id, homologacao_id, pergunta_id, file_name, r2_key, file_hash, file_type, file_size) VALUES (?, ?, ?, ?, 'x.pdf', ?, 'h', 'pdf', ?)`)
+      .bind(`sem-${id}-${i}`, P, id, `ax-p${i % 40}`, `homologacoes/${P}/${id}/sem-${i}`, tamanho)));
+
+  it('teto de 100 arquivos e de 300 MB por questionário, sem objeto sobrando', async () => {
+    const a = await novoEnvio();
+    await semear(a.id, 100, 10);
+    const r = await anexar(a.token, 'ax-solto', 'a.pdf', arquivo(PDF));
+    expect(r.status).toBe(400);
+    expect((await json<{ error: string }>(r)).error).toContain('100');
+    expect(await objetos(a.id)).toBe(0);
+    const b = await novoEnvio();
+    await semear(b.id, 1, 300 * 1024 * 1024 - 1000);
+    const r2 = await anexar(b.token, 'ax-solto', 'a.pdf', arquivo(PDF));
+    expect(r2.status).toBe(400);
+    expect((await json<{ error: string }>(r2)).error).toContain('300 MB');
+    expect(await objetos(b.id)).toBe(0);
+  });
+
+  it('o gatilho recusa (enviado durante o upload): 404 e nenhum objeto', async () => {
+    const { id, token } = await novoEnvio();
+    const h = (await homologacaoDoToken(env.DB, token))!;
+    await env.DB.prepare(`UPDATE homologacoes SET status = 'respondida' WHERE id = ?`).bind(id).run();
+    const r = await anexarServico(workerEnv(), h, 'ax-solto', { name: 'a.pdf', bytes: arquivo(PDF).buffer as ArrayBuffer });
+    expect(r).toMatchObject({ ok: false, status: 404 });
+    expect(await objetos(id)).toBe(0);
+  });
+
+  it('/salvar não devolve chaves_orfas', async () => {
+    const { token } = await novoEnvio();
+    expect(await json(await publico('salvar', { token, respostas: { 'ax-mae': { resposta: 'sim' } } }))).not.toHaveProperty('chaves_orfas');
+  });
+
+  it('link vencido no meio do envio: nada é apagado', async () => {
+    const { id, token } = await novoEnvio();
+    await publico('salvar', { token, respostas: { 'ax-mae': { resposta: 'sim' } } });
+    await anexar(token, 'ax-doc', 'politica.pdf', arquivo(PDF));
+    const h = (await homologacaoDoToken(env.DB, token))!;
+    await env.DB.prepare(`UPDATE homologacoes SET expira_em = datetime('now', '-1 day') WHERE id = ?`).bind(id).run();
+    expect(await gravarRespostas(env.DB, h, { 'ax-mae': { resposta: 'nao' } }, true)).toBeNull();
+    expect(await env.DB.prepare('SELECT count(*) AS n FROM homologacao_anexos WHERE homologacao_id = ?').bind(id).first<number>('n')).toBe(1);
+  });
+
+  it('nome com quebra de linha e nulo é limpo; nome só de controle é 400', async () => {
+    // direto no serviço: o multipart já codifica a quebra de linha no transporte
+    const { token } = await novoEnvio();
+    const h = (await homologacaoDoToken(env.DB, token))!;
+    const r = await anexarServico(workerEnv(), h, 'ax-solto', { name: 'org\n\u0000ano.pdf', bytes: arquivo(PDF).buffer as ArrayBuffer });
+    expect(r).toMatchObject({ ok: true, file_name: 'organo.pdf' });
+    expect(await anexarServico(workerEnv(), h, 'ax-solto', { name: '\n\u0001', bytes: arquivo(PDF).buffer as ArrayBuffer })).toMatchObject({ ok: false, status: 400 });
   });
 });

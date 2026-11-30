@@ -20,26 +20,41 @@ type Falha = { ok: false; status: 400 | 404; error: string };
 const falha = (status: Falha['status'], error: string): Falha => ({ ok: false, status, error });
 export type AnexoLido = { id: string; pergunta_id: string; file_name: string; file_type: TipoArquivo; file_size: number };
 
+async function limiteEstourado(db: D1Database, homologacaoId: string, perguntaId: string, tamanho: number): Promise<string | null> {
+  const t = await db.prepare(`SELECT count(*) AS arquivos, COALESCE(sum(file_size), 0) AS bytes, COALESCE(sum(pergunta_id = ?2), 0) AS da_pergunta
+     FROM homologacao_anexos WHERE homologacao_id = ?1`).bind(homologacaoId, perguntaId).first<{ arquivos: number; bytes: number; da_pergunta: number }>();
+  if ((t?.da_pergunta ?? 0) >= MAX_POR_PERGUNTA) return `No máximo ${MAX_POR_PERGUNTA} arquivos por pergunta: remova um para enviar outro`;
+  if ((t?.arquivos ?? 0) >= MAX_ARQUIVOS) return `No máximo ${MAX_ARQUIVOS} arquivos por questionário`;
+  if ((t?.bytes ?? 0) + tamanho > MAX_BYTES) return 'O questionário chegou ao limite de 300 MB de anexos';
+  return null;
+}
+
 export async function anexar(env: Env, h: { id: string; project_id: string; perguntas_json: string }, perguntaId: string, arq: { name: string; bytes: ArrayBuffer }):
   Promise<Falha | { ok: true; id: string; file_name: string; file_size: number }> {
   if (arq.bytes.byteLength > MAX_ANEXO_HOMOLOGACAO) return falha(400, 'Máximo de 10 MB por arquivo');
   const pergunta = lerCongelado(h.perguntas_json).perguntas.find((p) => p.id === perguntaId);
   if (!pergunta || (pergunta.forma ?? 'escolha') !== 'documento') return falha(400, 'Esta pergunta não recebe arquivo');
-  const tipo = tipoDoArquivo(arq.name, new Uint8Array(arq.bytes.slice(0, 8)), ACEITOS);
+  // sem caractere de controle (quebra de linha em nome vira cabeçalho torto no download); corta por caractere, nunca no meio de um par substituto
+  const nome = Array.from(arq.name.replace(/\p{Cc}/gu, '').trim()).slice(0, 255).join('');
+  const tipo = nome ? tipoDoArquivo(nome, new Uint8Array(arq.bytes.slice(0, 8)), ACEITOS) : null;
   if (!tipo) return falha(400, 'Envie um arquivo PDF, DOC, DOCX, PNG ou JPG válido');
-  // shortcut: contar e depois inserir deixa dois envios simultâneos passarem um arquivo do teto; trocar por INSERT condicional se isso importar
-  const t = await env.DB.prepare(`SELECT count(*) AS arquivos, COALESCE(sum(file_size), 0) AS bytes, COALESCE(sum(pergunta_id = ?2), 0) AS da_pergunta
-     FROM homologacao_anexos WHERE homologacao_id = ?1`).bind(h.id, perguntaId).first<{ arquivos: number; bytes: number; da_pergunta: number }>();
-  if ((t?.da_pergunta ?? 0) >= MAX_POR_PERGUNTA) return falha(400, `No máximo ${MAX_POR_PERGUNTA} arquivos por pergunta: remova um para enviar outro`);
-  if ((t?.arquivos ?? 0) >= MAX_ARQUIVOS) return falha(400, `No máximo ${MAX_ARQUIVOS} arquivos por questionário`);
-  if ((t?.bytes ?? 0) + arq.bytes.byteLength > MAX_BYTES) return falha(400, 'O questionário chegou ao limite de 300 MB de anexos');
+  // saída antecipada, antes de gravar no R2; a trava de verdade é a condição do INSERT, que vale também sob envios simultâneos
+  const msg = await limiteEstourado(env.DB, h.id, perguntaId, arq.bytes.byteLength);
+  if (msg) return falha(400, msg);
   const id = genId();
   const chave = `homologacoes/${h.project_id}/${h.id}/${id}`;
-  const nome = arq.name.slice(0, 255);
   await env.STORAGE.put(chave, arq.bytes, { httpMetadata: { contentType: MIME_ANEXO[tipo] } });
   try {
-    await env.DB.prepare(`INSERT INTO homologacao_anexos (id, project_id, homologacao_id, pergunta_id, file_name, r2_key, file_hash, file_type, file_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(id, h.project_id, h.id, perguntaId, nome, chave, await sha256Bytes(arq.bytes), tipo, arq.bytes.byteLength).run();
+    const r = await env.DB.prepare(`INSERT INTO homologacao_anexos (id, project_id, homologacao_id, pergunta_id, file_name, r2_key, file_hash, file_type, file_size)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+        WHERE (SELECT count(*) FROM homologacao_anexos WHERE homologacao_id = ?3) < ?10
+          AND (SELECT count(*) FROM homologacao_anexos WHERE homologacao_id = ?3 AND pergunta_id = ?4) < ?11
+          AND (SELECT COALESCE(sum(file_size), 0) FROM homologacao_anexos WHERE homologacao_id = ?3) + ?9 <= ?12`)
+      .bind(id, h.project_id, h.id, perguntaId, nome, chave, await sha256Bytes(arq.bytes), tipo, arq.bytes.byteLength, MAX_ARQUIVOS, MAX_POR_PERGUNTA, MAX_BYTES).run();
+    if (!r.meta.changes) {
+      await env.STORAGE.delete(chave).catch(() => undefined);
+      return falha(400, (await limiteEstourado(env.DB, h.id, perguntaId, arq.bytes.byteLength)) ?? 'O questionário chegou ao limite de anexos');
+    }
   } catch (e) {
     await env.STORAGE.delete(chave).catch(() => undefined);
     // o gatilho recusou: o questionário foi enviado ou cancelado enquanto o arquivo subia
