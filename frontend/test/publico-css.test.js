@@ -66,7 +66,7 @@ describe('as quatro páginas', () => {
       expect(h).toMatch(/<html lang="pt-BR">/);
       expect(h).toMatch(/<title>[^<]+\| n\.360 · ness\.<\/title>/);
       expect(h).not.toMatch(/n\.iso/);
-      expect(h).toContain('<meta name="theme-color" content="#0b1326">');
+      expect(h).toContain('<meta name="theme-color" content="#0e1116">');
       expect(h).toContain('<meta name="robots" content="noindex, nofollow">');
       expect(h).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg">');
       expect(h).toMatch(/fonts\.googleapis\.com\/css2\?family=Montserrat:wght@500;600&family=Inter:[^"]+&family=JetBrains\+Mono/);

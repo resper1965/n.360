@@ -530,7 +530,7 @@ import { montarLista, colunasDe } from '../lista.js';
                     <button class="btn btn-ghost" style="padding:0.25rem 0.5rem; font-size:0.75rem; color:var(--accent); border-color:rgba(0,173,232,0.2)" data-action="editGovernanceMember" data-args='["${m.id}"]'>
                         Editar
                     </button>
-                    <button class="btn btn-ghost" style="padding:0.25rem 0.5rem; font-size:0.75rem; color:var(--danger-ink); border-color:rgba(239,68,68,0.2)" data-action="deleteGovernanceMember" data-args='["${projectId}","${m.id}"]'>
+                    <button class="btn btn-ghost" style="padding:0.25rem 0.5rem; font-size:0.75rem; color:var(--danger-ink); border-color:rgba(248,113,113,0.2)" data-action="deleteGovernanceMember" data-args='["${projectId}","${m.id}"]'>
                         Excluir
                     </button>
                 </div>

@@ -67,7 +67,7 @@ window.__grcCloseExecAudit = function (id) {
 
         const getCellColor = (level) => {
             switch(level) {
-                case 'Critical': return { bg: 'rgba(165, 29, 29, 0.65)', border: 'rgba(239, 68, 68, 0.45)' };
+                case 'Critical': return { bg: 'rgba(165, 29, 29, 0.65)', border: 'rgba(248,113,113, 0.45)' };
                 case 'High':     return { bg: 'rgba(180, 80, 25, 0.55)', border: 'rgba(249, 115, 22, 0.4)' };
                 case 'Medium':   return { bg: 'rgba(145, 110, 25, 0.45)', border: 'rgba(234, 179, 8, 0.45)' };
                 case 'Low': default: return { bg: 'rgba(20, 60, 100, 0.65)', border: 'rgba(0, 173, 232, 0.35)' };
@@ -145,7 +145,7 @@ window.__grcCloseExecAudit = function (id) {
                             <div class="card-label">Distribuição de Riscos</div>
                             <div class="legend-list">
                                 <div class="legend-item">
-                                    <div class="legend-color" style="background: rgba(165, 29, 29, 0.65); border: 1px solid rgba(239, 68, 68, 0.45);"></div>
+                                    <div class="legend-color" style="background: rgba(165, 29, 29, 0.65); border: 1px solid rgba(248,113,113, 0.45);"></div>
                                     <div class="flex-1">Crítico (nota 21-25)</div>
                                     <div class="fw-600 t-perigo">${criticalCount}</div>
                                 </div>
@@ -1775,7 +1775,7 @@ window.__grcCloseExecAudit = function (id) {
             const podeRegistrarAchado = !['consultor', 'consultant', 'consultoria_admin'].includes(S.user?.role);
             
             let html = `
-                <div class="stat-card" style="margin-bottom:2rem;border:1px solid var(--border);background:rgba(229,235,255,0.02)">
+                <div class="stat-card" style="margin-bottom:2rem;border:1px solid var(--border);background:var(--surface)">
                     <div class="f-titulo fw-600 t-xl t-texto mb-15">${escapeHTML(currentAudit.title || 'Auditoria')}</div>
                     <div class="t-base t-dim">
                         <strong>Auditor:</strong> ${escapeHTML(currentAudit.auditor_name || 'TBD')} | 

@@ -819,7 +819,7 @@ import { classeDoControle } from '../classe-controle.js';
             ]);
 
             const faixaBloqueio = travado ? `
-                <div class="soa-block-band" role="alert" style="background:rgba(239,68,68,0.10);border-left:2px solid var(--danger);padding:14px 16px;margin-bottom:1.5rem;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+                <div class="soa-block-band" role="alert" style="background:rgba(248,113,113,0.10);border-left:2px solid var(--danger);padding:14px 16px;margin-bottom:1.5rem;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
                     <span style="flex:1;min-width:240px;font-size:13px;color:var(--text-2);line-height:1.5">
                         ${escapeHTML(motivo)}. A SoA não pode ser produzida enquanto houver exclusão de escopo sem registro.
                     </span>
@@ -833,9 +833,9 @@ import { classeDoControle } from '../classe-controle.js';
                     ${controls.length} controles · j/k navega · x seleciona · a alterna tudo · enter abre · esc fecha · ⌘K busca
                 </div>` : ''}
 
-                <div class="soa-filters fade-in" style="display:flex;flex-wrap:wrap;gap:16px;margin-bottom:2rem;align-items:center;background:rgba(15,20,35,0.4);border:1px solid var(--border);padding:16px;backdrop-filter:var(--glass-blur)">
+                <div class="soa-filters fade-in" style="display:flex;flex-wrap:wrap;gap:16px;margin-bottom:2rem;align-items:center;background:var(--surface);border:1px solid var(--border);padding:16px">
                     <div style="flex:1;min-width:280px;position:relative">
-                        <input type="text" id="soa-search" placeholder="Buscar por ID ou termo..." data-action-input="filterSoATable" style="width:100%;background:rgba(7,11,20,0.5);border:1px solid var(--border);padding:8px 12px 8px 36px;color:var(--text);font-size:0.85rem;outline:none" />
+                        <input type="text" id="soa-search" placeholder="Buscar por ID ou termo..." data-action-input="filterSoATable" style="width:100%;background:var(--bg);border:1px solid var(--border);padding:8px 12px 8px 36px;color:var(--text);font-size:0.85rem;outline:none" />
                         <svg viewBox="0 0 24 24" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--text-dim);fill:none;stroke-width:1.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
@@ -1013,7 +1013,7 @@ import { classeDoControle } from '../classe-controle.js';
                     </p>
                     <button class="btn btn-secondary" data-action="navigate" data-args='["dashboard"]'>Voltar ao início</button>
                 </div>` : `
-                <div style="background:rgba(239,68,68,0.10);border-left:2px solid var(--danger);padding:18px 20px">
+                <div style="background:rgba(248,113,113,0.10);border-left:2px solid var(--danger);padding:18px 20px">
                     <h3 style="font-family:var(--font-head);font-weight:600;font-size:17px;margin:0 0 8px">Não foi possível carregar a SoA</h3>
                     <p style="font-size:13px;color:var(--text-2);line-height:1.5;margin:0 0 6px">
                         ${escapeHTML(e.message)} — <strong>nada foi gravado</strong>. Seus filtros e sua seleção continuam como estavam.
@@ -1326,7 +1326,7 @@ import { classeDoControle } from '../classe-controle.js';
                 let lvlColor = 'var(--success)';
                 let lvlBg = 'rgba(34,197,94,0.1)';
                 if (lvl === 'medium') { lvlColor = 'var(--warning)'; lvlBg = 'rgba(245,158,11,0.1)'; }
-                else if (lvl === 'high' || lvl === 'critical') { lvlColor = 'var(--danger)'; lvlBg = 'rgba(239,68,68,0.1)'; }
+                else if (lvl === 'high' || lvl === 'critical') { lvlColor = 'var(--danger)'; lvlBg = 'rgba(248,113,113,0.1)'; }
                 
                 html += `
                     <tr>

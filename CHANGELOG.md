@@ -12,6 +12,12 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Design system ness. v2, fase 1
+
+Tokens escuros novos (fundo Tinta `#0e1116`, cartão `#16191f`, elevada `#1e232b`, hairline 14%, erro `#f87171`), sem sombra decorativa, telas públicas, tela de autorização OAuth e e-mails alinhados. Tema claro fica para a fase 2.
+
+Acabamento: lista do select com hover visível, vermelho e superfícies azul-marinho antigos trocados nas telas em JS, amostras de e-mail regeneradas.
+
 ### n.ot: correções do roteiro (servidor)
 
 - Acessos, agente e fornecedores só respondem a quem edita o inventário (técnico e leitor tomam 403; `concedido_por` sai do alcance do técnico).
