@@ -106,7 +106,7 @@ async function montarMudancas(c, a, p, { site, sit }) {
 /** Revalidação: a data para todos; a lista de ativos só para quem vê o inventário completo (o técnico e o platform_admin não a pedem). */
 async function montarRevalidacao(c, a, p, { site, sit }) {
     // o prazo é o do servidor (ot-fase.ts: menor verificação + 24 meses); a lista usa o mesmo dia (UTC do registro), sem recalcular fuso
-    const prazo = sit.revalidar_em ? `Revalidar até ${dataBR(sit.revalidar_em)}` : 'Sem prazo de revalidação: nenhum ativo do ARCiber foi verificado ainda';
+    const prazo = sit.revalidar_em ? `Revalidar até ${dataBR(sit.revalidar_em)}` : (sit.ativos === 0 ? 'Sem prazo de revalidação. O site ainda não tem ativos cadastrados' : 'Sem prazo de revalidação: nenhum ativo do ARCiber foi verificado ainda');
     let lista24 = '';
     if (pode('aprovar_lote')) {
         let ativos;

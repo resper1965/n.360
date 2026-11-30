@@ -94,7 +94,24 @@ describe('site em Operação', () => {
         expect(el('c').querySelector('[data-action="otAbrirLevantamento"]')).not.toBeNull();
         expect(texto()).not.toContain('OutroSite');
         expect(acoes()).not.toContain('otNovoLevantamento');
-        expect(el('lev-f-site')).toBeNull();
+        expect(el('c').querySelectorAll('[data-action="otNovoLevantamento"],[data-action="otTrazerDados"],[data-action="otRevNovoLevantamento"]')).toHaveLength(0);
+    });
+
+    it('Mudanças sem rascunhos: só "Registrar mudança", sem "Novo levantamento" duplicado', async () => {
+        servir();
+        await ir('mudancas');
+        expect(texto()).toContain('Nenhum achado para revisar neste site.');
+        expect(acoes()).toContain('otRegistrarMudanca');
+        expect(acoes()).not.toContain('otRevNovoLevantamento');
+    });
+
+    it('Revalidação sem ativos no site: diz que não há ativos cadastrados; com ativos nunca verificados, a mensagem de verificação', async () => {
+        servir({}, { ...SIT, revalidar_em: null, ativos: 0 });
+        await ir('revalidacao');
+        expect(texto()).toContain('O site ainda não tem ativos cadastrados');
+        servir({}, { ...SIT, revalidar_em: null, ativos: 3 });
+        await ir('revalidacao');
+        expect(texto()).toContain('nenhum ativo do ARCiber foi verificado ainda');
     });
 
     it('Mudanças: um lote pedido abre o detalhe dentro de Mudanças', async () => {

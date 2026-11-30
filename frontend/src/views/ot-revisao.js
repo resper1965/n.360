@@ -31,7 +31,7 @@ function desenharFila() {
     const xs = visiveis();
     const alvo = el('ot-rev-fila');
     if (!fila.length) {
-        alvo.innerHTML = `<p class="mb-3">Nenhum achado para revisar neste site.</p>${editar ? `<button class="btn" data-action="otRevNovoLevantamento" data-args='${args(ctx.site)}'>Novo levantamento</button>` : ''}`;
+        alvo.innerHTML = `<p class="mb-3">Nenhum achado para revisar neste site.</p>${editar && !ctx.semLotes ? `<button class="btn" data-action="otRevNovoLevantamento" data-args='${args(ctx.site)}'>Novo levantamento</button>` : ''}`;
         return;
     }
     const n = sel.size;

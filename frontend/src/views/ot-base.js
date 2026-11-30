@@ -18,12 +18,12 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 export function proximoPasso(sit, site, { gestor, editar, criar = editar, semPrimario }) {
     const botao = mkBotao(semPrimario); // com lote ou levantamento aberto, o primário é o da tela de dentro
     switch (sit.proximo_passo) {
-        case 'comecar': return sit.etapa === 1 ? { texto: 'Cadastre as zonas do site', acao: botao('Cadastrar as zonas', 'otSiteAba', 'cadastrar') }
+        case 'comecar': return sit.etapa === 1 ? { texto: 'Cadastre as zonas do site', acao: editar ? botao('Cadastrar as zonas', 'otSiteAba', 'cadastrar') : '' }
             : { texto: 'Comece o levantamento', acao: criar ? botao('Novo levantamento', 'otNovoLevantamentoDoSite', site) : '' };
         case 'revisar': {
             const n = sit.rascunhos || 0;
             return n ? { texto: `Revise ${plural(n, 'achado', 'achados')}`, acao: botao('Revisar', 'otSiteAba', 'revisar') }
-                : { texto: 'Defina as zonas dos níveis 2, 3 e 4', acao: botao('Cadastrar as zonas', 'otSiteAba', 'cadastrar') };
+                : { texto: 'Defina as zonas dos níveis 2, 3 e 4', acao: editar ? botao('Cadastrar as zonas', 'otSiteAba', 'cadastrar') : '' };
         }
         case 'aguardar_lote': return { texto: 'Aguardando o Gestor decidir o lote', acao: sit.lote_em_revisao_id ? botao('Abrir o lote', 'otIrParaLote', site, sit.lote_em_revisao_id) : '' };
         case 'levantar': return { texto: 'Levante os ativos do site', acao: criar ? botao('Novo levantamento', 'otNovoLevantamentoDoSite', site) : '' };
