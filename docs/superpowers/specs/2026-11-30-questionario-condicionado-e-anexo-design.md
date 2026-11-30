@@ -1,7 +1,7 @@
 # Questionário do fornecedor: pergunta condicionada, formas de resposta e anexo
 
-Data: 30/11/2026. Situação: **desenho aprovado pelo dono em 30/11/2026**; nada construído. A tabela das perguntas (seção 9) é
-leitura do agente sobre a planilha e espera a conferência do dono.
+Data: 30/11/2026. Situação: **desenho aprovado e tabela das perguntas (seção 9) conferida pelo dono em 30/11/2026**; nada construído.
+Plano: `docs/superpowers/plans/2026-11-30-questionario-condicionado-e-anexo.md`.
 Base: a planilha "Avaliação de Fornecedores - Sugestão" (aba Questionário, 171 linhas) e a spec
 `2026-11-09-ciclo-avaliacao-fornecedor-design.md` (modelos da consultoria, migration 0106).
 
@@ -59,11 +59,12 @@ CREATE TABLE IF NOT EXISTS homologacao_anexos (
 CREATE INDEX IF NOT EXISTS idx_homologacao_anexos ON homologacao_anexos(homologacao_id, pergunta_id);
 ```
 
-Dois gatilhos, no molde do `homologacao_imutavel`:
+Três gatilhos, no molde do `homologacao_imutavel` (o SQLite pede um por evento):
 
 - `homologacao_anexo_so_aberta`: `BEFORE INSERT` recusa quando a homologação não está `aberta`.
-- `homologacao_anexo_imutavel`: `BEFORE UPDATE` recusa sempre; `BEFORE DELETE` recusa quando a homologação está `respondida`
-  ou `concluida`. Aberta e cancelada deixam apagar (o fornecedor remove; a manutenção purga).
+- `homologacao_anexo_imutavel`: `BEFORE UPDATE` recusa sempre.
+- `homologacao_anexo_fica`: `BEFORE DELETE` recusa quando a homologação está `respondida` ou `concluida`. Aberta e cancelada deixam
+  apagar (o fornecedor remove; a manutenção purga).
 
 `pergunta_id` não tem chave estrangeira: aponta para a pergunta CONGELADA em `perguntas_json`, que pode não existir mais no modelo.
 
