@@ -69,12 +69,12 @@ window.viewEvidence = async function viewEvidence(id) {
                 isLarge = true;
                 const text = await blob.text();
                 const rendered = window.markdownSeguro(text);
-                previewHtml = `<div style="max-height: 450px; overflow: auto; background: rgba(255,255,255,0.03); padding: 1.25rem; border: 1px solid var(--border); font-family: 'Inter', sans-serif; font-size: 0.8rem; line-height: 1.6; color: var(--text); text-align: left; margin-top: 1rem;" class="markdown-body">${rendered}</div>`;
+                previewHtml = `<div style="max-height: 450px; overflow: auto; background: rgb(var(--wash) / 0.03); padding: 1.25rem; border: 1px solid var(--border); font-family: 'Inter', sans-serif; font-size: 0.8rem; line-height: 1.6; color: var(--text); text-align: left; margin-top: 1rem;" class="markdown-body">${rendered}</div>`;
             } else if (fileType.startsWith('text/') || ['txt', 'csv', 'json', 'xml', 'log'].includes(ext)) {
                 const text = await blob.text();
-                previewHtml = `<pre style="max-height: 400px; overflow: auto; background: rgba(0,0,0,0.3); padding: 1rem; border: 1px solid var(--border); font-family: monospace; font-size: 0.75rem; margin-top: 1rem; white-space: pre-wrap; word-break: break-all; color: var(--text); text-align: left;">${escapeHTML(text)}</pre>`;
+                previewHtml = `<pre style="max-height: 400px; overflow: auto; background: rgb(var(--shade) / 0.3); padding: 1rem; border: 1px solid var(--border); font-family: monospace; font-size: 0.75rem; margin-top: 1rem; white-space: pre-wrap; word-break: break-all; color: var(--text); text-align: left;">${escapeHTML(text)}</pre>`;
             } else {
-                previewHtml = `<div style="text-align: center; padding: 2rem; background: rgba(255,255,255,0.02); border: 1px dashed var(--border); margin-top: 1rem; color: var(--text-dim); font-size: 0.8rem;">Visualização direta não suportada para o formato (.${ext}). Use o botão abaixo para baixar.</div>`;
+                previewHtml = `<div style="text-align: center; padding: 2rem; background: rgb(var(--wash) / 0.02); border: 1px dashed var(--border); margin-top: 1rem; color: var(--text-dim); font-size: 0.8rem;">Visualização direta não suportada para o formato (.${ext}). Use o botão abaixo para baixar.</div>`;
             }
             
             let sealHtml = '';
@@ -84,7 +84,7 @@ window.viewEvidence = async function viewEvidence(id) {
                 
                 sealHtml = `
                     <div style="background: rgba(0, 173, 232, 0.02); border: 1px solid rgba(0, 173, 232, 0.15); padding: 1rem; margin-top: 1rem;">
-                        <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.4rem; margin-bottom: 0.5rem;">
+                        <div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgb(var(--wash) / 0.06); padding-bottom: 0.4rem; margin-bottom: 0.5rem;">
                             <div style="width: 6px; height: 6px; background: var(--accent);"></div>
                             <span style="font-family: 'Montserrat', sans-serif; font-size:var(--fs-xs); font-weight:600; color: var(--text); text-transform: uppercase; letter-spacing: 0.05em;">Selo de Assinatura da Evidência</span>
                         </div>
@@ -98,7 +98,7 @@ window.viewEvidence = async function viewEvidence(id) {
 
             const html = `
                 <div style="padding: 1.5rem">
-                    <h2 style="font-family:'Montserrat',sans-serif; font-weight:600; color:var(--accent); font-size:1.2rem; margin-bottom:0.5rem">Detalhes da Evidência</h2>
+                    <h2 style="font-family:'Montserrat',sans-serif; font-weight:600; color:var(--accent-text); font-size:1.2rem; margin-bottom:0.5rem">Detalhes da Evidência</h2>
                     <p style="font-size:0.85rem; margin:0.25rem 0;"><strong>Arquivo:</strong> ${escapeHTML(fileName)}</p>
                     <p style="font-size:0.85rem; margin:0.25rem 0;"><strong>Hash SHA-256:</strong> <code style="word-break: break-all">${escapeHTML(ev.file_hash || ev.sha256_hash || '')}</code></p>
                     <p style="font-size:0.85rem; margin:0.25rem 0;"><strong>Data de Envio:</strong> ${formatarData(ev.created_at, { hora: true })}</p>
@@ -1332,7 +1332,7 @@ window.openProfileModal = function openProfileModal() {
             + '<h3 style="font-family:Montserrat;margin-bottom:1rem">' + escapeHTML(u.name || 'Usuario') + '</h3>'
             + '<p style="color:var(--text-dim);font-size:0.8rem">' + escapeHTML(u.email || '') + '</p>'
             + '<p style="color:var(--text-dim);font-size:0.8rem;margin-top:0.5rem">Role: ' + escapeHTML(u.role || 'consultor') + '</p>'
-            + '<div style="border-top:1px solid var(--border,rgba(255,255,255,0.08));margin:1.25rem 0 1rem"></div>'
+            + '<div style="border-top:1px solid var(--border,rgb(var(--wash) / 0.08));margin:1.25rem 0 1rem"></div>'
             + '<div style="display:flex;justify-content:space-between;align-items:center;gap:1rem">'
             + '<div><div style="font-size:0.8rem">Autenticação em duas etapas</div>'
             + '<div style="font-size:0.7rem;color:var(--muted)">Exige um código do celular ao entrar</div></div>'
@@ -1830,7 +1830,7 @@ window.openScopeChangeModal = async function(projectId, projData) {
             <div class="modal-header"><span class="modal-title">Alteração de Escopo (Cláusula 6.3)</span></div>
             <div class="form-group">
                 <label class="form-label">Escopo Atual do Projeto</label>
-                <textarea class="form-input" readonly rows="2" style="background:rgba(255,255,255,0.02);color:var(--text-dim);resize:none">${escapeHTML(projData.scope || 'Nenhum escopo definido')}</textarea>
+                <textarea class="form-input" readonly rows="2" style="background:rgb(var(--wash) / 0.02);color:var(--text-dim);resize:none">${escapeHTML(projData.scope || 'Nenhum escopo definido')}</textarea>
             </div>
             <div class="form-group">
                 <label class="form-label">Novo Escopo Proposto</label>
@@ -1851,11 +1851,11 @@ window.openScopeChangeModal = async function(projectId, projData) {
             
             <button class="btn btn-primary" style="width:100%;margin-top:1rem" data-action="submitScopeChange" data-args='${escapeHTML(JSON.stringify([projectId, projData.scope || '']))}'>Registrar Alteração</button>
 
-            <div style="margin-top:1.5rem; border-top:1px solid rgba(255,255,255,0.08); padding-top:1rem">
-                <h4 style="font-family:'Montserrat',sans-serif;font-size:0.7rem;color:var(--accent);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.05em">Histórico de Alterações de Escopo</h4>
+            <div style="margin-top:1.5rem; border-top:1px solid rgb(var(--wash) / 0.08); padding-top:1rem">
+                <h4 style="font-family:'Montserrat',sans-serif;font-size:0.7rem;color:var(--accent-text);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.05em">Histórico de Alterações de Escopo</h4>
                 <div style="font-size:var(--fs-xs); color:var(--text-dim); max-height:100px; overflow-y:auto; line-height:1.4">
                     ${history.length ? history.map((c, i) => `
-                        <div style="padding:0.3rem 0; border-bottom:1px dashed rgba(255,255,255,0.03)">
+                        <div style="padding:0.3rem 0; border-bottom:1px dashed rgb(var(--wash) / 0.03)">
                             <strong>${escapeHTML(STATUS_ESCOPO[c.status] || c.status || 'Pendente')}</strong> (${formatarData(c.created_at)}) - Solicitado por: ${escapeHTML(c.requested_by)}<br>
                             <strong>Motivo:</strong> ${escapeHTML(c.reason)}<br>
                             <strong>Impacto de Seg.:</strong> ${escapeHTML(c.impact_analysis)}<br>
@@ -1953,7 +1953,7 @@ window.renderSelfServiceBlock = function renderSelfServiceBlock(c, blocks) {
                 <div class="logo" style="font-size:1.5rem;margin-bottom:0.5rem">n<span style="color:var(--accent)">.</span>iso</div>
                 <div style="font-size:0.75rem;color:var(--muted)">Assessment Self-Service para ${escapeHTML(window._ssData.client_name)}</div>
                 <div style="margin-top:0.5rem;font-size:var(--fs-xs);color:var(--muted)">Bloco ${idx + 1} de ${total}</div>
-                <div style="height:4px;background:rgba(255,255,255,0.1);margin-top:0.75rem">
+                <div style="height:4px;background:rgb(var(--wash) / 0.1);margin-top:0.75rem">
                     <div style="width:100%;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(${((idx + 1) / total).toFixed(3)});transition:transform 0.3s"></div>
                 </div>
             </div>

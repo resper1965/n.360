@@ -59,7 +59,7 @@ import { produtoAtual, modulosVisiveis } from '../produto.js';
         // Add user message to UI immediately
         const msgs = document.getElementById('chat-messages');
         msgs.innerHTML += `<div style="align-self:flex-end;max-width:80%;padding:0.75rem 1rem;border-radius:0;background:rgba(0,173,232,0.15);border:1px solid rgba(0,173,232,0.2);font-size:0.8rem;line-height:1.6">${escapeHTML(message)}</div>`;
-        msgs.innerHTML += `<div id="chat-loading" style="align-self:flex-start;max-width:80%;padding:0.75rem 1rem;border-radius:0;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);font-size:0.8rem;color:var(--muted)">Pensando...</div>`;
+        msgs.innerHTML += `<div id="chat-loading" style="align-self:flex-start;max-width:80%;padding:0.75rem 1rem;border-radius:0;background:rgb(var(--wash) / 0.03);border:1px solid rgb(var(--wash) / 0.08);font-size:0.8rem;color:var(--muted)">Pensando...</div>`;
         msgs.scrollTop = msgs.scrollHeight;
         try {
             const produto = produtoAtual(); // n.360: sem módulo, o servidor escolhe o que o projeto e a pessoa têm

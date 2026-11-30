@@ -24,6 +24,7 @@ import { situacaoDaAtividade, situacaoGravada, transicionar } from '../services/
 import { atividadeDoProjeto } from '../services/ropa-abas/comum';
 import { textosDaColeta, mesmosNomes } from '../services/ropa-abas/derivada';
 import { edicaoCitaNomeOt } from '../services/ot-desvio-acao';
+import { TOKENS_CLAROS } from '../services/documento-claro';
 
 /**
  * A escrita mudou o conteúdo congelado do tratamento: a aprovação direta antiga (assinaturas na linha, `status = 'Approved'`) cai e
@@ -701,8 +702,8 @@ projectRopaApp.get('/report', async (c) => {
       const ciclo = cicloEmTexto(etapasDe(doRegistro(ciclosDoProjeto.results as (Omit<EtapaLida, 'rotulo'> & { ropa_id: string })[], r.id)));
       const falta = naoInformados(r.dados_importados);
       const simNao = (coluna: string) => (falta.includes(coluna) ? 'Não informado (importado, não revisado)' : r[coluna] ? 'Sim' : 'Não');
-      const cisoSig = r.ciso_approved_by ? `<span style="color:#10b981; font-weight:600">✓ Assinado por ${escapeHtml(r.ciso_approved_by)} em ${new Date(r.ciso_approved_at).toLocaleDateString()}</span>` : '<span style="color:#d97706">Aguardando Líder SGSI</span>';
-      const ceoSig = r.ceo_approved_by ? `<span style="color:#10b981; font-weight:600">✓ Assinado por ${escapeHtml(r.ceo_approved_by)} em ${new Date(r.ceo_approved_at).toLocaleDateString()}</span>` : '<span style="color:#d97706">Aguardando Direção Executiva</span>';
+      const cisoSig = r.ciso_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ciso_approved_by)} em ${new Date(r.ciso_approved_at).toLocaleDateString()}</span>` : '<span style="color: var(--warning)">Aguardando Líder SGSI</span>';
+      const ceoSig = r.ceo_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ceo_approved_by)} em ${new Date(r.ceo_approved_at).toLocaleDateString()}</span>` : '<span style="color: var(--warning)">Aguardando Direção Executiva</span>';
       
       rowsHtml += `
         <div class="ropa-card">
@@ -768,25 +769,25 @@ projectRopaApp.get('/report', async (c) => {
         <title>Relatório ROPA - ${escapeHtml(project.client_name || 'Projeto GRC')}</title>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
         <style>
-          body { background-color: #f1f5f9; color: #070b14; font-family: 'Inter', sans-serif; margin: 0; padding: 2rem; line-height: 1.6; }
-          .ropa-card { background: #ffffff; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-          .ropa-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem; margin-bottom: 1rem; }
-          .ropa-card-header h3 { font-family: 'Montserrat', sans-serif; margin: 0; font-size: 1.1rem; color: #0f172a; }
-          .ropa-status { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
-          .status-Approved { background: #d1fae5; color: #065f46; }
-          .status-Draft { background: #feefc3; color: #b45309; }
+          ${TOKENS_CLAROS}
+          .ropa-card { background: var(--bg); border: 1px solid var(--border); padding: 1.5rem; margin-bottom: 1.5rem; break-inside: avoid; }
+          .ropa-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1rem; }
+          .ropa-card-header h3 { margin: 0; font-size: 1.1rem; }
+          .ropa-status { padding: 4px 10px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; border-left: 2px solid currentColor; background: var(--surface); }
+          .status-Approved { color: var(--success); }
+          .status-Draft { color: var(--warning); }
           .ropa-card-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
           .ropa-field { display: flex; flex-direction: column; }
-          .ropa-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; font-weight: 600; margin-bottom: 2px; }
-          .ropa-value { font-size: 0.9rem; color: #334155; }
+          .ropa-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); font-weight: 600; margin-bottom: 2px; }
+          .ropa-value { font-size: 0.9rem; color: var(--text-2); }
           .ropa-field.full-width { grid-column: 1 / -1; }
-          .ropa-card-footer { border-top: 1px dashed #e2e8f0; margin-top: 1rem; padding-top: 1rem; font-size: 0.85rem; color: #475569; }
+          .ropa-card-footer { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 1rem; font-size: 0.85rem; color: var(--text-dim); }
         </style>
       </head>
       <body>
-        <h1 style="font-family: 'Montserrat', sans-serif; color: #0f172a;">Relatório ROPA — ${escapeHtml(project.client_name)}</h1>
-        <p style="color: #64748b;">Registro das Atividades de Tratamento de Dados Pessoais (Art. 37 LGPD / ISO 27701)</p>
-        ${linhaControlador ? `<p style="color: #334155;">${linhaControlador}</p>` : ''}
+        <h1>Relatório ROPA — ${escapeHtml(project.client_name)}</h1>
+        <p style="color: var(--text-dim);">Registro das Atividades de Tratamento de Dados Pessoais (Art. 37 LGPD / ISO 27701)</p>
+        ${linhaControlador ? `<p style="color: var(--text-2);">${linhaControlador}</p>` : ''}
         ${rowsHtml || '<p>Nenhum registro ROPA cadastrado neste projeto.</p>'}
       </body>
       </html>

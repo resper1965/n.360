@@ -120,7 +120,7 @@ export async function montarRelatorio(db: D1Database, projectId: string, ropaId:
 <title>Atividade de tratamento - ${e(titulo)}</title>
 <style>
   body { font-family: Inter, Arial, sans-serif; color: #0f172a; margin: 2rem; line-height: 1.5; }
-  h1 { font-size: 1.4rem; margin: 0 0 .25rem; } h2 { font-size: 1.05rem; border-bottom: 1px solid #cbd5e1; padding-bottom: .25rem; margin-top: 1.5rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; } h2 { font-size: 1.05rem; border-bottom: 1px solid #e2e8f0; padding-bottom: .25rem; margin-top: 1.5rem; }
   .campo { margin-bottom: .5rem; } .rotulo { font-size: .75rem; text-transform: uppercase; color: #475569; font-weight: 600; }
   ul { margin: .25rem 0; padding-left: 1.25rem; } @media print { body { margin: 1rem; } section { break-inside: avoid; } }
 </style>

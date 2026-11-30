@@ -990,7 +990,7 @@ window.__grcCloseExecAudit = function (id) {
                         <button class="btn btn-sm" data-action="downloadEvidenceFile" data-args='["${evId}"]'>Baixar</button>
                     </div>`;
             } else if (r.evidence_file.startsWith('http')) {
-                evidenceHtml = `<a href="${escapeHTML(r.evidence_file)}" target="_blank" class="btn" style="padding:4px 8px; font-size:0.7rem; display:inline-block; border-color:var(--accent); color:var(--accent)">Abrir Link</a>`;
+                evidenceHtml = `<a href="${escapeHTML(r.evidence_file)}" target="_blank" class="btn" style="padding:4px 8px; font-size:0.7rem; display:inline-block; border-color:var(--accent); color:var(--accent-text)">Abrir Link</a>`;
             } else {
                 evidenceHtml = `<span class="valor-campo">${escapeHTML(r.evidence_file)}</span>`;
             }
@@ -1168,7 +1168,7 @@ window.__grcCloseExecAudit = function (id) {
             </p>
             <div class="form-group">
                 <label class="form-label">Payload JSON</label>
-                <textarea class="form-input" id="training-json-payload" style="height:150px;font-family:monospace;font-size:0.7rem;background:rgba(0,0,0,0.2)" placeholder='{
+                <textarea class="form-input" id="training-json-payload" style="height:150px;font-family:monospace;font-size:0.7rem;background:rgb(var(--shade) / 0.2)" placeholder='{
   "records": [
     {
       "employee_name": "Maria Silva",
@@ -1310,7 +1310,7 @@ window.__grcCloseExecAudit = function (id) {
         const ctrlObj = S.controls.find(c => c.id === ca.control_id);
 
         let associationHtml = '';
-        if (audObj) associationHtml += `<div class="mt-1"><span class="ctx-tag" style="color:var(--accent); border-color:var(--accent-glow)">Auditoria: ${escapeHTML(audObj.title)}</span></div>`;
+        if (audObj) associationHtml += `<div class="mt-1"><span class="ctx-tag" style="color:var(--accent-text); border-color:var(--accent-glow)">Auditoria: ${escapeHTML(audObj.title)}</span></div>`;
         if (riskObj) associationHtml += `<div class="mt-1"><span class="ctx-tag" style="color:var(--danger-ink); border-color:var(--danger)">Risco: ${escapeHTML(riskObj.title || riskObj.description)}</span></div>`;
         if (ctrlObj) associationHtml += `<div class="mt-1"><span class="ctx-tag" style="color:var(--success); border-color:var(--success)">Controle: ${ctrlObj.id} - ${escapeHTML(ctrlObj.title)}</span></div>`;
         if (!associationHtml) associationHtml = '<span class="t-dim t-md">Nenhuma associacao</span>';

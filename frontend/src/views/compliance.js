@@ -53,7 +53,7 @@ import { classeDoControle } from '../classe-controle.js';
         }
         c.innerHTML = `<div class="fade-in card" style="padding:0;overflow:hidden">${controls.map(ctrl => `
             <div class="phase-item clicavel" data-action="openControlDetail" data-args='["${ctrl.id}"]'>
-                <div class="phase-num" style="width:3.5rem;color:var(--accent)">${escapeHTML(codigoDoControle(ctrl))}</div>
+                <div class="phase-num" style="width:3.5rem;color:var(--accent-text)">${escapeHTML(codigoDoControle(ctrl))}</div>
                 <div class="flex-1">
                     <div class="phase-title">${escapeHTML(ctrl.title)}</div>
                     <div class="t-xs t-dim" data-cobertura="${escapeHTML(ctrl.id)}"></div>
@@ -92,7 +92,7 @@ import { classeDoControle } from '../classe-controle.js';
                 const itens = porCat[cat] || [];
                 if (!itens.length) return '';
                 return `<h4 style="margin:1rem 0 0.4rem;font-size:0.9rem">${rotuloCat[cat]} (${itens.length})</h4>` + itens.map(a => `
-                    <div style="border-top:2px solid ${cor[a.severidade] || 'var(--muted)'};padding:6px 10px;margin:6px 0;background:rgba(255,255,255,0.03)">
+                    <div style="border-top:2px solid ${cor[a.severidade] || 'var(--muted)'};padding:6px 10px;margin:6px 0;background:rgb(var(--wash) / 0.03)">
                         <div style="font-size:var(--fs-xs);text-transform:uppercase;color:${cor[a.severidade] || 'var(--muted)'}">${escapeHTML(a.severidade)} · ${escapeHTML(a.requisito)} · ${escapeHTML(String(a.referencia))}</div>
                         <div class="t-base mt-05">${escapeHTML(a.descricao)}</div>
                     </div>`).join('');
@@ -102,7 +102,7 @@ import { classeDoControle } from '../classe-controle.js';
             const secaoIA = comIA ? `
                 <h4 style="margin:1.2rem 0 0.4rem;font-size:0.9rem">Assistido por IA <span class="t-sm t-dim caixa-alta">— revisar</span></h4>
                 ${obsIA.length ? obsIA.map(a => `
-                    <div style="border-left:3px dashed ${cor[a.severidade] || 'var(--muted)'};padding:6px 10px;margin:6px 0;background:rgba(255,255,255,0.03)">
+                    <div style="border-left:3px dashed ${cor[a.severidade] || 'var(--muted)'};padding:6px 10px;margin:6px 0;background:rgb(var(--wash) / 0.03)">
                         <div style="font-size:var(--fs-xs);text-transform:uppercase;color:${cor[a.severidade] || 'var(--muted)'}">${escapeHTML(a.severidade)} · ${escapeHTML(a.requisito)} · ${escapeHTML(String(a.referencia))}</div>
                         <div class="t-base mt-05">${escapeHTML(a.descricao)}</div>
                     </div>`).join('') : window.renderEmptyState({ titulo: 'Nenhuma inconsistência de conteúdo apontada pela IA.', compacto: true })}` : '';
@@ -168,7 +168,7 @@ import { classeDoControle } from '../classe-controle.js';
                                 data-action-input="__syncSiblingText"
                                 data-action-change="updateControlMaturity" data-args='["${ctrl.id}"]' data-arg-val
                                 class="flex-1">
-                            <span style="font-weight:600; color:var(--accent); min-width:1rem">${ctrl.maturity || 0}</span>
+                            <span style="font-weight:600; color:var(--accent-text); min-width:1rem">${ctrl.maturity || 0}</span>
                         </div>
                     </div>
                 </div>
@@ -176,7 +176,7 @@ import { classeDoControle } from '../classe-controle.js';
                 <div id="controle-atividades" class="mb-6"></div>
 
                 <div class="ctx-label">Evidências Vinculadas</div>
-                <div id="control-evidence-list" class="card" style="padding:0; margin-bottom: 1.5rem; max-height: 150px; overflow-y: auto; background: rgba(0,0,0,0.2)">
+                <div id="control-evidence-list" class="card" style="padding:0; margin-bottom: 1.5rem; max-height: 150px; overflow-y: auto; background: rgb(var(--shade) / 0.2)">
                     <div class="p-4 t-center t-dim t-sm">Carregando evidências...</div>
                 </div>
                 
@@ -327,7 +327,7 @@ import { classeDoControle } from '../classe-controle.js';
                 return;
             }
             listEl.innerHTML = filtered.map(e => `
-                <div style="padding:0.6rem 1rem; border-bottom:1px solid rgba(255,255,255,0.03); display:flex; justify-content:space-between; align-items:center">
+                <div style="padding:0.6rem 1rem; border-bottom:1px solid rgb(var(--wash) / 0.03); display:flex; justify-content:space-between; align-items:center">
                     <div>
                         <div class="t-md fw-500">${escapeHTML(e.filename)}</div>
                         <div class="t-xs t-dim">${e.evaluation_status || 'pendente'}</div>
@@ -839,7 +839,7 @@ import { classeDoControle } from '../classe-controle.js';
                         <svg viewBox="0 0 24 24" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--text-dim);fill:none;stroke-width:1.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
-                        <button class="btn btn-filter active" data-filter="all" data-action="setSoAFilter" data-args='["all"]' style="font-size:0.75rem;padding:6px 12px;background:rgba(0,173,232,0.15);border-color:var(--accent);color:var(--accent)">Todos</button>
+                        <button class="btn btn-filter active" data-filter="all" data-action="setSoAFilter" data-args='["all"]' style="font-size:0.75rem;padding:6px 12px;background:rgba(0,173,232,0.15);border-color:var(--accent);color:var(--accent-text)">Todos</button>
                         <button class="btn btn-filter t-sm py-15 px-3 bg-surface borda-cor t-texto" data-filter="applicable" data-action="setSoAFilter" data-args='["applicable"]'>Aplicáveis</button>
                         <button class="btn btn-filter t-sm py-15 px-3 bg-surface borda-cor t-texto" data-filter="not_applicable" data-action="setSoAFilter" data-args='["not_applicable"]'>Não Aplicáveis</button>
                         <button class="btn btn-filter t-sm py-15 px-3 bg-surface borda-cor t-texto" data-filter="gaps" data-action="setSoAFilter" data-args='["gaps"]'>Gaps</button>
@@ -935,7 +935,7 @@ import { classeDoControle } from '../classe-controle.js';
                         html += `
                             <tr id="soa-row-${ctrl.id}" class="soa-row" data-standard="${escapeHTML(ctrl.standard || '')}" data-title="${escapeHTML(ctrl.title || '')}" data-status="${escapeHTML(ctrl.status || 'Missing')}">
                                 <td><input type="checkbox" class="soa-check" data-id="${escapeHTML(String(ctrl.id))}" aria-label="Selecionar ${escapeHTML(parsed.code)}" data-action-change="toggleSoASelection" data-args='["${ctrl.id}"]' data-arg-el></td>
-                                <td style="font-weight:600;color:var(--accent);font-size:0.8rem;white-space:nowrap;font-variant-numeric:tabular-nums">${escapeHTML(parsed.code)}</td>
+                                <td style="font-weight:600;color:var(--accent-text);font-size:0.8rem;white-space:nowrap;font-variant-numeric:tabular-nums">${escapeHTML(parsed.code)}</td>
                                 <td style="font-weight:400;font-size:0.8rem;line-height:1.45;word-break:break-word">${escapeHTML(parsed.title)}</td>
                                 <td>
                                     <div class="segmented-control ${isNA ? 'not-applicable' : 'applicable'}" id="seg-toggle-${ctrl.id}">
@@ -948,10 +948,10 @@ import { classeDoControle } from '../classe-controle.js';
                                 </td>
                                 <td>
                                     <div class="d-flex gap-15">
-                                        <span data-action="showControlRisks" data-args='["${ctrl.id}","${escapeHTML(parsed.code)}"]' class="badge-trace" style="cursor:pointer;background:${risksCount > 0 ? 'rgba(0,173,232,0.12)' : 'rgba(255,255,255,0.02)'};color:${risksCount > 0 ? 'var(--accent)' : 'var(--text-dim)'};border:1px solid ${risksCount > 0 ? 'rgba(0,173,232,0.2)' : 'var(--border)'};padding:3px 7px;font-size:0.7rem;font-weight:600;display:flex;align-items:center;gap:4px" title="${risksCount} risco(s) vinculado(s)">
+                                        <span data-action="showControlRisks" data-args='["${ctrl.id}","${escapeHTML(parsed.code)}"]' class="badge-trace" style="cursor:pointer;background:${risksCount > 0 ? 'rgba(0,173,232,0.12)' : 'rgb(var(--wash) / 0.02)'};color:${risksCount > 0 ? 'var(--accent)' : 'var(--text-dim)'};border:1px solid ${risksCount > 0 ? 'rgba(0,173,232,0.2)' : 'var(--border)'};padding:3px 7px;font-size:0.7rem;font-weight:600;display:flex;align-items:center;gap:4px" title="${risksCount} risco(s) vinculado(s)">
                                             R: ${risksCount}
                                         </span>
-                                        <span data-action="showControlEvidence" data-args='["${ctrl.id}","${escapeHTML(parsed.code)}"]' class="badge-trace" style="cursor:pointer;background:${evidenceCount > 0 ? 'rgba(16,185,129,0.08)' : 'rgba(255,255,255,0.02)'};color:${evidenceCount > 0 ? 'var(--success)' : 'var(--text-dim)'};border:1px solid ${evidenceCount > 0 ? 'rgba(16,185,129,0.15)' : 'var(--border)'};padding:3px 7px;font-size:0.7rem;font-weight:600;display:flex;align-items:center;gap:4px" title="${evidenceCount} evidência(s) vinculada(s)">
+                                        <span data-action="showControlEvidence" data-args='["${ctrl.id}","${escapeHTML(parsed.code)}"]' class="badge-trace" style="cursor:pointer;background:${evidenceCount > 0 ? 'rgba(16,185,129,0.08)' : 'rgb(var(--wash) / 0.02)'};color:${evidenceCount > 0 ? 'var(--success)' : 'var(--text-dim)'};border:1px solid ${evidenceCount > 0 ? 'rgba(16,185,129,0.15)' : 'var(--border)'};padding:3px 7px;font-size:0.7rem;font-weight:600;display:flex;align-items:center;gap:4px" title="${evidenceCount} evidência(s) vinculada(s)">
                                             E: ${evidenceCount}
                                         </span>
                                     </div>
@@ -1817,7 +1817,7 @@ import { classeDoControle } from '../classe-controle.js';
                 <tr>
                     <td class="fw-500">${escapeHTML(a.user_name)}</td>
                     <td class="t-dim t-sm">${escapeHTML(a.user_email)}</td>
-                    <td><span class="ctx-tag" style="color:var(--accent); border-color:var(--accent-glow)">${escapeHTML(policyTitle)}</span></td>
+                    <td><span class="ctx-tag" style="color:var(--accent-text); border-color:var(--accent-glow)">${escapeHTML(policyTitle)}</span></td>
                     <td class="t-sm t-dim">${dateStr}</td>
                     <td class="t-xs f-mono t-dim">${escapeHTML(a.ip_address || 'N/A')}</td>
                 </tr>

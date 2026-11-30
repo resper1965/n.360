@@ -1,4 +1,6 @@
 import './style.css';
+import { aplicarTemaPedido } from './tema.js';
+aplicarTemaPedido(location.search);
 import { S } from './state.js';
 import { api } from './api.js';
 import './ui.js';

@@ -527,7 +527,7 @@ import { montarLista, colunasDe } from '../lista.js';
                     ${m.email ? `<div class="t-sm t-dim">${escapeHTML(m.email)}</div>` : ''}
                 </div>
                 <div style="display:flex; gap:8px; ${m.role_category === 'consultor' && !podeDesignarConsultor() ? 'visibility:hidden' : ''}">
-                    <button class="btn btn-ghost" style="padding:0.25rem 0.5rem; font-size:0.75rem; color:var(--accent); border-color:rgba(0,173,232,0.2)" data-action="editGovernanceMember" data-args='["${m.id}"]'>
+                    <button class="btn btn-ghost" style="padding:0.25rem 0.5rem; font-size:0.75rem; color:var(--accent-text); border-color:rgba(0,173,232,0.2)" data-action="editGovernanceMember" data-args='["${m.id}"]'>
                         Editar
                     </button>
                     <button class="btn btn-ghost" style="padding:0.25rem 0.5rem; font-size:0.75rem; color:var(--danger-ink); border-color:rgba(248,113,113,0.2)" data-action="deleteGovernanceMember" data-args='["${projectId}","${m.id}"]'>
@@ -1117,13 +1117,13 @@ import { montarLista, colunasDe } from '../lista.js';
                     const name = match[1].trim();
                     const role = match[2] ? match[2].trim() : '';
                     return `
-                        <span style="display: inline-flex; align-items: center; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border); padding: 3px 8px; font-size: 0.75rem; color: var(--text); line-height: 1;">
+                        <span style="display: inline-flex; align-items: center; background: rgb(var(--wash) / 0.02); border: 1px solid var(--border); padding: 3px 8px; font-size: 0.75rem; color: var(--text); line-height: 1;">
                             <span class="fw-400 mr-1">${escapeHTML(name)}</span>
                             ${role ? `<span class="t-accent t-sm fw-500">(${escapeHTML(role)})</span>` : ''}
                         </span>
                     `;
                 }
-                return `<span style="display: inline-flex; align-items: center; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border); padding: 3px 8px; font-size: 0.75rem; color: var(--text); line-height: 1;">${escapeHTML(part)}</span>`;
+                return `<span style="display: inline-flex; align-items: center; background: rgb(var(--wash) / 0.02); border: 1px solid var(--border); padding: 3px 8px; font-size: 0.75rem; color: var(--text); line-height: 1;">${escapeHTML(part)}</span>`;
             }).join('') + 
         `</div>`;
     }
@@ -1235,7 +1235,7 @@ import { montarLista, colunasDe } from '../lista.js';
             console.error("Erro ao analisar agenda_json", e);
         }
         
-        let agendaHtml = `<div style="max-height:250px;overflow-y:auto;background:rgba(255,255,255,0.01);border:1px solid var(--border);padding:12px;margin-bottom:16px">`;
+        let agendaHtml = `<div style="max-height:250px;overflow-y:auto;background:rgb(var(--wash) / 0.01);border:1px solid var(--border);padding:12px;margin-bottom:16px">`;
         (agenda.items || []).forEach(item => {
             let topicName = '';
             let dataStr = '';
@@ -1256,7 +1256,7 @@ import { montarLista, colunasDe } from '../lista.js';
             }
             
             agendaHtml += `
-                <div style="margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.05);padding-bottom:8px">
+                <div style="margin-bottom:12px;border-bottom:1px solid rgb(var(--wash) / 0.05);padding-bottom:8px">
                     <div class="fw-600 t-accent t-base">${escapeHTML(topicName)}</div>
                     ${dataStr ? `<div class="t-md t-dim mt-05"><strong>Dados consolidados:</strong> ${escapeHTML(dataStr)}</div>` : ''}
                 </div>

@@ -165,7 +165,7 @@ window.__cmToggleChip = function (key) { window.toggleWizardChip(this, key); };
             // já fazia essa consulta no enrich, e assim o IP de quem digita não
             // vai para fora.
             const d = await api('GET', '/api/v1/leads/consulta-cnpj/' + raw);
-            el.innerHTML = '<span style="color:var(--accent)">'+escapeHTML(d.razao_social||'')+'</span> — '+escapeHTML(d.municipio||'')+'/'+escapeHTML(d.uf||'')+' — '+escapeHTML(d.descricao_situacao_cadastral||'');
+            el.innerHTML = '<span style="color:var(--accent-text)">'+escapeHTML(d.razao_social||'')+'</span> — '+escapeHTML(d.municipio||'')+'/'+escapeHTML(d.uf||'')+' — '+escapeHTML(d.descricao_situacao_cadastral||'');
             // auto-fill company name if empty
             const cn = document.getElementById('lead-company');
             if (!cn.value) cn.value = d.razao_social || d.nome_fantasia || '';

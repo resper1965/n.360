@@ -158,14 +158,14 @@ import { BASES_ART7, BASES_ART11, ART11, BASES_LEGADO, normaliza, rotuloBase, ca
     const assinaturasDiretas = (r, projectId) => `
                 <h4 style="font-family:'Montserrat',sans-serif; font-size:0.7rem; color:var(--text-dim); margin-bottom:0.75rem; text-transform:uppercase; letter-spacing:0.05em">Assinaturas do RoPA</h4>
                 <div style="display:flex; flex-direction:column; gap:0.75rem">
-                    <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.02); padding:0.5rem; font-size:0.75rem">
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:rgb(var(--wash) / 0.02); padding:0.5rem; font-size:0.75rem">
                         <div>
                             <strong>Líder SGSI:</strong> 
                             ${r.ciso_approved_by ? `<span style="color:var(--success)">Aprovado por ${escapeHTML(r.ciso_approved_by)} em ${formatarData(r.ciso_approved_at)}</span>` : `<span style="color:var(--text-dim)">Aguardando assinatura</span>`}
                         </div>
                         ${!r.ciso_approved_by ? `<button class="btn" style="padding:0.2rem 0.6rem; font-size:0.75rem" data-action="approveROPA" data-args='["${projectId}","${r.id}","ciso"]'>Assinar</button>` : podeRevogar() ? `<button class="btn-secondary" style="padding:0.2rem 0.6rem; font-size:0.75rem" data-action="revogarROPA" data-args='["${projectId}","${r.id}","ciso"]'>Revogar</button>` : ''}
                     </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.02); padding:0.5rem; font-size:0.75rem">
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:rgb(var(--wash) / 0.02); padding:0.5rem; font-size:0.75rem">
                         <div>
                             <strong>Direção Executiva:</strong> 
                             ${r.ceo_approved_by ? `<span style="color:var(--success)">Aprovado por ${escapeHTML(r.ceo_approved_by)} em ${formatarData(r.ceo_approved_at)}</span>` : `<span style="color:var(--text-dim)">Aguardando assinatura</span>`}
@@ -196,7 +196,7 @@ import { BASES_ART7, BASES_ART11, ART11, BASES_LEGADO, normaliza, rotuloBase, ca
                     ${escapeHTML(r.processing_purpose || '')}
                 </div>
                 
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; background:rgba(255,255,255,0.02); border:1px solid var(--border); padding:16px">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; background:rgb(var(--wash) / 0.02); border:1px solid var(--border); padding:16px">
                     <div>
                         <div style="font-size:0.75rem; color:var(--text-dim); text-transform:uppercase; font-weight:500; margin-bottom:4px">Base Legal</div>
                         <div style="font-size:0.85rem; font-weight:600; color:var(--text)">${escapeHTML(rotuloBase(r.legal_basis) || 'N/A')}</div>
@@ -227,7 +227,7 @@ import { BASES_ART7, BASES_ART11, ART11, BASES_LEGADO, normaliza, rotuloBase, ca
                     </div>
                     <div>
                         <div style="font-size:0.75rem; color:var(--text-dim); text-transform:uppercase; font-weight:500; margin-bottom:4px">Exige RIPD</div>
-                        <span class="ctx-tag" style="background:${r.dpia_required ? 'rgba(234,179,8,0.12)' : 'rgba(255,255,255,0.05)'}; color:${r.dpia_required ? 'var(--warning)' : 'var(--text-dim)'}; font-weight:600">${r.dpia_required ? 'Sim' : 'Não'}</span>
+                        <span class="ctx-tag" style="background:${r.dpia_required ? 'rgba(234,179,8,0.12)' : 'rgb(var(--wash) / 0.05)'}; color:${r.dpia_required ? 'var(--warning)' : 'var(--text-dim)'}; font-weight:600">${r.dpia_required ? 'Sim' : 'Não'}</span>
                     </div>
                     ${r.international_transfers ? `
                     <div style="grid-column:span 2">
@@ -238,8 +238,8 @@ import { BASES_ART7, BASES_ART11, ART11, BASES_LEGADO, normaliza, rotuloBase, ca
                     </div>` : ''}
                 </div>
             </div>
-            <div style="border-top:1px solid rgba(255,255,255,0.08); padding-top:1rem; margin-top:16px">${aprovacao}</div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px; border-top:1px solid rgba(255,255,255,0.08); padding-top:12px">
+            <div style="border-top:1px solid rgb(var(--wash) / 0.08); padding-top:1rem; margin-top:16px">${aprovacao}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px; border-top:1px solid rgb(var(--wash) / 0.08); padding-top:12px">
                 <button class="btn btn-secondary" data-action="openROPAReport" data-args='["${projectId}"]'>Exportar RoPA (PDF)</button>
                 <div>
                     <button class="btn" data-action="forceCloseModal">Fechar</button>
@@ -438,7 +438,7 @@ import { BASES_ART7, BASES_ART11, ART11, BASES_LEGADO, normaliza, rotuloBase, ca
             // Selo "mudou na origem" (F3): só aviso; a aprovação do RIPD não muda por isso.
             window.renderStatusBadge(dp.status || 'Draft', statusType) + (dp.origem_mudou ? ` ${window.renderStatusBadge('RoPA mudou depois deste RIPD: revise', 'warning')}` : ''),
             `<button class="btn btn-ghost btn-sm" data-action="abrirRipd" data-args='["${projectId}","${dp.id}"]'>Abrir</button>
-             <button class="btn btn-ghost btn-sm" style="color:var(--accent)" data-action="openDPIAReport" data-args='["${projectId}","${dp.id}"]' data-stop>PDF</button>
+             <button class="btn btn-ghost btn-sm" style="color:var(--accent-text)" data-action="openDPIAReport" data-args='["${projectId}","${dp.id}"]' data-stop>PDF</button>
              <button class="btn btn-ghost btn-sm" data-action="baixarWordRipd" data-args='["${projectId}","${dp.id}"]' data-stop>Word</button>`
         ];
     };
