@@ -1,0 +1,24 @@
+import { escapeHTML } from './ui.js';
+
+// Editor da condição de uma pergunta do questionário de fornecedor (migration 0123), comum aos modelos da consultoria
+// (prefixo `mf`) e às perguntas do projeto (prefixo `qf`).
+export const ABRE_COM = [['positiva', 'Resposta positiva (sim ou parcial)'], ['negativa', 'Resposta negativa (não)']];
+const curto = (t) => (t.length > 60 ? `${t.slice(0, 60)}…` : t);
+/** Seletores "Depende de" e "Abre com" de uma pergunta. Só pergunta de escolha pode ser mãe, e nunca a própria. */
+export function camposDaCondicao(prefixo, p, todas) {
+    const maes = todas.filter((x) => x.id !== p.id && x.forma === 'escolha');
+    return `<td><select class="form-input" id="${prefixo}-mae-${escapeHTML(p.id)}" aria-label="${escapeHTML(`Depende de: ${p.texto}`)}">
+            <option value="">Nenhuma</option>${maes.map((x) => `<option value="${escapeHTML(x.id)}"${x.id === p.depende_de ? ' selected' : ''}>${escapeHTML(curto(x.texto))}</option>`).join('')}</select></td>
+        <td><select class="form-input" id="${prefixo}-abre-${escapeHTML(p.id)}" aria-label="${escapeHTML(`Abre com: ${p.texto}`)}">
+            ${ABRE_COM.map(([v, r]) => `<option value="${v}"${v === (p.abre_com || 'positiva') ? ' selected' : ''}>${r}</option>`).join('')}</select></td>`;
+}
+/** O que o seletor diz: sem mãe, os dois nulos; com mãe, a mãe e a resposta que abre. */
+export function condicaoLida(prefixo, id) {
+    const mae = document.getElementById(`${prefixo}-mae-${id}`);
+    if (!mae) return {};
+    return mae.value ? { depende_de: mae.value, abre_com: document.getElementById(`${prefixo}-abre-${id}`).value } : { depende_de: null, abre_com: null };
+}
+export const textoDaCondicao = (p, todas) => {
+    const mae = todas.find((x) => x.id === p.depende_de);
+    return mae ? `Abre com ${p.abre_com === 'negativa' ? 'não' : 'sim ou parcial'} em: ${curto(mae.texto)}` : '';
+};

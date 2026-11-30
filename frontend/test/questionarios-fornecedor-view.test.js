@@ -65,7 +65,7 @@ describe('Modelos de avaliação de fornecedor (Conta e acessos)', () => {
         expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico', { prazo_meses: 18 });
         el('mf-ativa-c1').checked = false;
         await window.salvarPerguntaModelo('critico', 'c1');
-        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/c1', { tema: 'Segurança', texto: 'Há <b>política</b> c1?', ativa: false, ordem: 10 });
+        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/c1', { tema: 'Segurança', texto: 'Há <b>política</b> c1?', ativa: false, ordem: 10, depende_de: null, abre_com: null });
         // reordenar: a ordem vai no mesmo PUT; o botão diz qual pergunta salva
         el('mf-ordem-c1').value = '5';
         await window.salvarPerguntaModelo('critico', 'c1');
@@ -149,5 +149,75 @@ describe('Questionários do projeto (n.privacy)', () => {
         expect(SECOES_PRIVACY.find(([t]) => t === 'Fornecedores')[1]).toContain('nav-questionarios-fornecedor');
         expect(SO_PRIVACY).toContain('nav-questionarios-fornecedor');
         expect(TELAS_DA_CONTA['modelos-fornecedor']).toBe('nav-modelos-fornecedor');
+    });
+});
+
+describe('pergunta condicionada no editor (migration 0123)', () => {
+    const p = (id, texto, extra = {}) => ({ id, tema: 'T', texto, ordem: 10, ativa: 1, origem: 'consultoria', forma: 'escolha', depende_de: null, abre_com: null, ...extra });
+    const COM_CONDICAO = { pode_editar: true, modelos: [
+        { tipo: 'critico', prazo_meses: 12, origem: 'consultoria', a_validar: false, perguntas: [
+            p('m', 'Tem política?'), p('f', 'Envie a política', { depende_de: 'm', abre_com: 'positiva' }), p('t', 'Quais algoritmos?', { forma: 'texto' }),
+        ] },
+        { tipo: 'medio', prazo_meses: 24, origem: 'padrao', a_validar: true, perguntas: [] },
+        { tipo: 'pequeno', prazo_meses: 36, origem: 'padrao', a_validar: true, perguntas: [] },
+        { tipo: 'grande_provedor', prazo_meses: 12, origem: 'padrao', a_validar: true, perguntas: [p('r', 'Conferir certificações')] },
+    ] };
+    const DO_PROJETO = { prazo_meses: 24, a_validar: false, perguntas: [
+        { ...p('m', 'Tem política?'), fonte: 'modelo', usada: true, tipo: 'medio' },
+        { ...p('f', 'Envie a política', { depende_de: 'm', abre_com: 'positiva' }), fonte: 'modelo', usada: true, tipo: 'medio' },
+        { ...p('q1', 'Usa nuvem?'), fonte: 'projeto', usada: true, tipo: null, origem: 'projeto' },
+        { ...p('q2', 'Qual provedor?', { depende_de: 'q1', abre_com: 'negativa' }), fonte: 'projeto', usada: true, tipo: null, origem: 'projeto' },
+    ] };
+    beforeEach(() => {
+        apiMock.mockImplementation(async (metodo, caminho) => {
+            if (metodo === 'GET' && caminho === '/api/v1/fornecedor-modelos') return COM_CONDICAO;
+            if (metodo === 'GET' && caminho.startsWith('/api/v1/projects/p1/homologacoes/perguntas?tipo=')) return DO_PROJETO;
+            return { ok: true };
+        });
+    });
+
+    it('modelo: o seletor vem com a mãe escolhida e só oferece pergunta de escolha, nunca ela mesma', async () => {
+        await window.renderModelosFornecedor(...tela());
+        window.modelosFornecedorAba(null, 'critico');
+        expect(el('mf-mae-f').value).toBe('m');
+        expect([...el('mf-mae-f').options].map((o) => o.value)).toEqual(['', 'm']);
+        expect(el('mf-abre-f').value).toBe('positiva');
+        expect([...el('mf-mae-m').options].map((o) => o.value)).toEqual(['', 'f']);
+    });
+
+    it('modelo: salvar manda a condição; "Nenhuma" manda os dois nulos; o roteiro não tem os campos', async () => {
+        await window.renderModelosFornecedor(...tela());
+        window.modelosFornecedorAba(null, 'critico');
+        el('mf-mae-f').value = '';
+        await window.salvarPerguntaModelo('critico', 'f');
+        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/f', expect.objectContaining({ depende_de: null, abre_com: null }));
+        el('mf-mae-t').value = 'm';
+        el('mf-abre-t').value = 'negativa';
+        await window.salvarPerguntaModelo('critico', 't');
+        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/t', expect.objectContaining({ depende_de: 'm', abre_com: 'negativa' }));
+        window.modelosFornecedorAba(null, 'grande_provedor');
+        expect(el('mf-mae-r')).toBeNull();
+    });
+
+    it('projeto: a filha do modelo diz de quem depende; a própria do projeto tem os seletores e salva a condição', async () => {
+        await window.renderQuestionariosFornecedor(...tela());
+        expect(el('qf-modelo').textContent).toContain('Abre com sim ou parcial em: Tem política?');
+        expect(el('qf-mae-q2').value).toBe('q1');
+        expect(el('qf-abre-q2').value).toBe('negativa');
+        await window.salvarPerguntaProjeto('q2');
+        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/projects/p1/homologacoes/perguntas/q2', expect.objectContaining({ depende_de: 'q1', abre_com: 'negativa' }));
+    });
+
+    it('projeto: desligar uma mãe pede confirmação com o número de filhas; recusar mantém a caixa marcada e não chama a API', async () => {
+        await window.renderQuestionariosFornecedor(...tela());
+        window.confirmar = vi.fn(async () => false);
+        const caixa = el('qf-usar-m');
+        expect(JSON.parse(caixa.dataset.args)).toEqual(['m', 1]);
+        caixa.checked = false;
+        apiMock.mockClear();
+        await window.usarPerguntaModelo('m', 1);
+        expect(window.confirmar).toHaveBeenCalledWith(expect.stringContaining('Uma pergunta depende'), expect.anything());
+        expect(caixa.checked).toBe(true);
+        expect(apiMock).not.toHaveBeenCalled();
     });
 });
