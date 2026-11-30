@@ -6,7 +6,7 @@ arquivado em [`docs/arquivo/reconciliacao-migrations-2026-08.md`](../docs/arquiv
 
 ## Estado
 
-- Última migration no repositório: **0122** (`ls migrations/*.sql | tail -1`). São 123 arquivos
+- Última migration no repositório: **0123** (`ls migrations/*.sql | tail -1`). São 124 arquivos
   `.sql` (`ls migrations/*.sql | wc -l`): não existe 0001, há três 0002 de antes da numeração
   estável, **não existem 0031 a 0033** (eram da camada MSP, que entrou por engano no #204 e
   saiu no #206) e há **duas 0096** (`0096_ot_agente_coleta.sql` e `0096_titular_portal.sql`)
@@ -48,6 +48,10 @@ cliente. O arquivo fica porque `d1_migrations` guarda o nome.
 ---
 
 Seções por número, da mais nova para a mais antiga (as anteriores à 0035 não têm seção). Migration nova entra no topo.
+
+## 0123 — questionário do fornecedor: condição, forma e anexo (2026-11-30)
+
+Aditiva. `forma`, `depende_de` e `abre_com` em `fornecedor_modelo_perguntas` e `homologacao_perguntas`; `fornecedor_modelos.catalogo_versao`; tabela `homologacao_anexos` com um índice e três gatilhos (`homologacao_anexo_so_aberta`, `homologacao_anexo_imutavel`, `homologacao_anexo_fica`). Nenhuma linha existente muda. **Antes de aplicar**: `npm run db:backup`. **Depois**: `PRAGMA table_info(homologacao_anexos)` lista 10 colunas e `SELECT count(*) FROM fornecedor_modelo_perguntas WHERE forma <> 'escolha' OR depende_de IS NOT NULL` devolve 0. O código da fatia 1 lê as colunas novas em toda leitura de modelo: sem a migration, Fornecedores e o envio do questionário dão 500, então aplique antes de publicar. **Status: NÃO aplicada.**
 
 ## 0122 — evidência do tratamento ligada ao risco (2026-11-26)
 
