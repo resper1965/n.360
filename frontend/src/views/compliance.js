@@ -812,7 +812,7 @@ import { classeDoControle } from '../classe-controle.js';
             });
 
             const statsHtml = window.renderStatCards([
-                { label: 'Controles Aplicáveis', value: `${totalApplicable} / ${controls.length}`, color: 'var(--accent)', subtext: `${controls.length > 0 ? ((totalApplicable / controls.length) * 100).toFixed(0) : 0}% de cobertura` },
+                { label: 'Controles Aplicáveis', value: `${totalApplicable} / ${controls.length}`, color: 'var(--accent-text)', subtext: `${controls.length > 0 ? ((totalApplicable / controls.length) * 100).toFixed(0) : 0}% de cobertura` },
                 { label: 'Controles Não Aplicáveis', value: totalNA, color: 'var(--text-dim)', subtext: 'Exclusões de escopo' },
                 // Sem exclusão não há o que justificar: "0 / 1 Conforme" em verde era contradição.
                 { label: 'Justificativas de Exclusão', value: totalNA ? `${totalJustified} / ${totalNA}` : '—', color: travado ? 'var(--danger)' : totalNA ? 'var(--success)' : 'var(--text-dim)', subtext: travado ? 'Pendente' : totalNA ? 'Todas justificadas' : 'Nenhum controle excluído' }
@@ -1239,7 +1239,7 @@ import { classeDoControle } from '../classe-controle.js';
             if (isMatch) {
                 btn.style.background = 'rgba(0,173,232,0.15)';
                 btn.style.borderColor = 'var(--accent)';
-                btn.style.color = 'var(--accent)';
+                btn.style.color = 'var(--accent-text)';
             } else {
                 btn.style.background = 'var(--surface)';
                 btn.style.borderColor = 'var(--border)';
@@ -1713,7 +1713,7 @@ import { classeDoControle } from '../classe-controle.js';
             const r = await fetch(API_BASE + `/api/v1/projects/${projectId}/evidence/upload`, { method: 'POST', headers, body: formData });
             const data = await r.json();
             if (!r.ok) throw new Error(data.error || 'Erro');
-            msg.style.color = 'var(--accent)';
+            msg.style.color = 'var(--accent-text)';
             msg.textContent = `Evidência enviada: ${arquivo.name} (SHA-256: ${data.sha256.substring(0,16)}...)`;
             btn.textContent = 'Enviar outra';
             btn.disabled = false;

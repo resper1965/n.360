@@ -37,4 +37,20 @@ describe('tema claro', () => {
     const imp = APP.slice(APP.lastIndexOf('@media print'));
     expect(imp).not.toMatch(/#0[0-9a-f]{5}|#1[0-9a-f]{5}|#000|box-shadow:(?!\s*none)/i);
   });
+  // Catraca: ciano puro como TEXTO reprova no claro e na impressão (2,5:1). Texto usa --accent-text. Exceção única: o ponto da marca.
+  it('nenhuma view, folha ou HTML usa var(--accent) / #00ade8 como cor de texto, salvo o ponto da marca', () => {
+    const fontes = {
+      ...import.meta.glob('../src/**/*.js', { query: '?raw', import: 'default', eager: true }),
+      ...import.meta.glob('../src/style.css', { query: '?raw', import: 'default', eager: true }),
+      ...import.meta.glob('../public/*.css', { query: '?raw', import: 'default', eager: true }),
+      ...import.meta.glob('../login.html', { query: '?raw', import: 'default', eager: true }),
+    };
+    const PONTO = /entry-mark|entry-dot|login-brand-logo span|sign-house span|pn-ponto|\.dot \{|>\.<\/span>/; // ponto da marca: sempre BlueDot
+    const texto = /(?<![-\w])color\s*[:=]\s*['"]?(var\(--accent\)|#00ade8)(?![-\w])|['"]var\(--accent\)['"]\s*[:)?,;]/i;
+    const achados = [];
+    for (const [arq, bruto] of Object.entries(fontes)) {
+      bruto.split('\n').forEach((ln, i) => { if (texto.test(ln) && !PONTO.test(ln) && !/border|stroke|fill|background/i.test(ln.replace(/(?<![-\w])color\s*[:=]\s*['"]?var\(--accent\)/i, ''))) achados.push(`${arq}:${i + 1} ${ln.trim().slice(0, 90)}`); });
+    }
+    expect(achados).toEqual([]);
+  });
 });

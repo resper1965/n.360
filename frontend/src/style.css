@@ -107,7 +107,7 @@
    Por isso o foco no claro é #006a8f (6,1:1 sobre o fundo) e o #00ade8 fica só como preenchimento, barra e ponto da marca.
    Rampa ordinal da cobertura (um matiz só), validada no claro sobre o card #f8fafc:
      feito #1e293b 14,0 · andamento #5b6b82 5,2 · falta #9aa9bc 2,3; entre vizinhos feito/andamento 2,7:1 e
-     andamento/falta 2,3:1; o trilho #eef2f7 fica a 1,1:1 da barra de falta, então o estado vai sempre escrito. */
+     andamento/falta 2,3:1; o trilho #eef2f7 fica a 2,1:1 da barra de falta (e a 1,1:1 do cartão); o estado vai sempre escrito. */
 :root[data-theme="light"] {
     --accent-hover: #008ebf;
     --accent-dim: rgba(0, 173, 232, 0.12);
@@ -449,6 +449,7 @@
         .form-select { width: 100%; padding: 0.7rem 1rem; background: rgb(var(--wash) / 0.03); border: 1px solid var(--border); border-radius: 0; color: var(--text); font-size: 0.85rem; outline: none; font-family: 'Inter', sans-serif; appearance: none; cursor: pointer; }
         textarea.form-input { resize: vertical; min-height: 80px; }
         select.form-input, select.form-select, select { color-scheme: dark; }
+        :root[data-theme="light"] select.form-input, :root[data-theme="light"] select.form-select, :root[data-theme="light"] select { color-scheme: light; }
         select option, select optgroup { background-color: var(--bg) !important; color: var(--text) !important; }
         select optgroup { color: var(--accent-text) !important; font-style: normal; font-weight: 600; }
 
@@ -1040,7 +1041,7 @@
         }
         .soa-accordion.active .soa-accordion-chevron {
             transform: rotate(180deg);
-            stroke: var(--accent);
+            stroke: var(--accent-text);
         }
         .soa-accordion-content {
             border-top: 1px solid rgb(var(--wash) / 0.05);
@@ -2356,3 +2357,4 @@ ul.at-ajuda { padding-left: 1.25em; }
     a { color: var(--accent-text-strong); }
 }
 :root[data-theme="light"] .data-table th { color: var(--text-2); }
+@media print { select.form-input, select.form-select, select { color-scheme: light; } }

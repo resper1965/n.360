@@ -16,6 +16,8 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 Bloco `[data-theme="light"]` (fundo `#ffffff`, cartão `#f8fafc`, elevada `#eef2f7`, linha `#e2e8f0`, texto `#0f172a`, accent como texto `#006a8f`, estados `#065f46`/`#92400e`/`#b91c1c`, foco `#006a8f`, rampa do Painel revalidada) em `style.css` e `publico.css`, com os contrastes calculados no comentário; `@media print` usa o claro sem depender do atributo; o relatório de conformidade do n.ot imprime pelos tokens; as telas HTML de RIPD e ROPA ficam quadradas, sem sombra e claras; lavagens e cavidades fixas viram `--wash`/`--shade`; `?tema=claro` mostra o claro sem guardar preferência.
 
+Acabamento: ciano puro como texto (cartões de número, filtros da SoA, níveis e status do GRC, classificação, seta do acordeão) passa a `--accent-text`, com catraca que reprova a volta; `color-scheme` dos selects segue o tema.
+
 ### Design system ness. v2, fase 1
 
 Tokens escuros novos (fundo Tinta `#0e1116`, cartão `#16191f`, elevada `#1e232b`, hairline 14%, erro `#f87171`), sem sombra decorativa, telas públicas, tela de autorização OAuth e e-mails alinhados. Tema claro fica para a fase 2.

@@ -413,7 +413,7 @@ window.__grcCloseExecAudit = function (id) {
     window.openRiskDetailsModal = function(id) {
         const r = S.risks.find(x => x.id === id) || {};
         const canCrud = S.user && (S.user.role === 'platform_admin' || S.user.role === 'consultant' || S.user.role === 'consultor');
-        const levelColor = l => l === 'Critical' ? 'var(--danger)' : l === 'High' ? 'var(--warning)' : l === 'Medium' ? 'var(--warning)' : 'var(--accent)';
+        const levelColor = l => l === 'Critical' ? 'var(--danger)' : l === 'High' ? 'var(--warning)' : l === 'Medium' ? 'var(--warning)' : 'var(--accent-text)';
         const score = r.risk_score || (r.impact * r.probability);
         
         openModal(`
@@ -978,7 +978,7 @@ window.__grcCloseExecAudit = function (id) {
     window.openTrainingDetailsModal = function(id) {
         const r = S.training.find(x => x.id === id) || {};
         const canCrud = S.user && (S.user.role === 'platform_admin' || S.user.role === 'consultant' || S.user.role === 'consultor');
-        const statusColor = s => s === 'Completed' ? 'var(--accent)' : s === 'Expired' ? 'var(--danger)' : 'var(--warning)';
+        const statusColor = s => s === 'Completed' ? 'var(--accent-text)' : s === 'Expired' ? 'var(--danger)' : 'var(--warning)';
         
         let evidenceHtml = '<span class="t-dim t-base">Nenhuma evidência anexada</span>';
         if (r.evidence_file) {
@@ -1296,8 +1296,8 @@ window.__grcCloseExecAudit = function (id) {
         const ca = S.capa.find(x => x.id === id) || {};
         const projectId = S.activeProject ? S.activeProject.id : '';
         const canCrud = S.user && (S.user.role === 'platform_admin' || S.user.role === 'consultant' || S.user.role === 'consultor');
-        const sevColor = s => s === 'Critical' ? 'var(--danger)' : s === 'High' ? 'var(--warning)' : s === 'Medium' ? 'var(--warning)' : 'var(--accent)';
-        const statusColor = s => s === 'Closed' ? 'var(--accent)' : s === 'In Progress' ? 'var(--warning)' : 'var(--muted)';
+        const sevColor = s => s === 'Critical' ? 'var(--danger)' : s === 'High' ? 'var(--warning)' : s === 'Medium' ? 'var(--warning)' : 'var(--accent-text)';
+        const statusColor = s => s === 'Closed' ? 'var(--accent-text)' : s === 'In Progress' ? 'var(--warning)' : 'var(--muted)';
         
         let risks = [];
         let audits = [];
@@ -1619,7 +1619,7 @@ window.__grcCloseExecAudit = function (id) {
     window.openAuditDetailsModal = function(id) {
         const au = S.audits.find(x => x.id === id) || {};
         const canCrud = S.user && (S.user.role === 'platform_admin' || S.user.role === 'consultant' || S.user.role === 'consultor');
-        const statusColor = s => s === 'Completed' ? 'var(--accent)' : s === 'In Progress' ? 'var(--warning)' : 'var(--muted)';
+        const statusColor = s => s === 'Completed' ? 'var(--accent-text)' : s === 'In Progress' ? 'var(--warning)' : 'var(--muted)';
         
         openModal(`
             <div class="modal-header">

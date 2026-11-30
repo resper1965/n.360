@@ -138,9 +138,9 @@ describe('renderStatCards()', () => {
         expect(renderStatCards([{ label: 'Leads', value: 0 }])).toContain('>0<');
     });
 
-    it('usa a cor informada e cai no accent quando nao ha', () => {
+    it('usa a cor informada e cai no accent-text quando nao ha', () => {
         expect(renderStatCards([{ label: 'x', value: 1, color: '#ff0000' }])).toContain('#ff0000');
-        expect(renderStatCards([{ label: 'x', value: 1 }])).toContain('var(--accent)');
+        expect(renderStatCards([{ label: 'x', value: 1 }])).toContain('var(--accent-text)');
     });
 
     it('omite o subtext quando nao existe', () => {
