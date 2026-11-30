@@ -414,9 +414,24 @@ describe('saídas', () => {
         expect(t).not.toMatch(/conform[ea]\b/i);
     });
 
+    it('exporta sem segundo fator ativo: avisa e leva ao perfil antes de pedir a justificativa', async () => {
+        servirOt({ ...SAIDAS, 'GET /api/v1/auth/mfa/status': { ativo: false } });
+        await abrir('saidas');
+        el('ot-exp-site').value = 's1';
+        window.openSecurityModal = vi.fn();
+        const p = window.otExportar('csv');
+        await pausa();
+        expect(document.querySelector('.confirmar').textContent).toContain('ainda não o tem');
+        expect(document.querySelector('.confirmar input')).toBeNull(); // sem campo de justificativa
+        document.querySelector('[data-confirmar="sim"]').click();
+        await p;
+        expect(window.openSecurityModal).toHaveBeenCalled();
+        expect(chamadas.some((x) => x.k.includes('/exportacao'))).toBe(false);
+    });
+
     it('exporta CSV por site com justificativa no corpo (POST) e o token no cabeçalho, nunca no endereço', async () => {
         servirOt(SAIDAS);
-        const fetchExport = vi.fn(async () => ({ ok: true, status: 200, headers: { get: (h) => (h === 'content-disposition' ? 'attachment; filename="inventario-ot-2026-10-30.csv"' : null) }, blob: async () => new Blob(['a']) }));
+        const fetchExport = vi.fn(async (u) => (String(u).includes('/auth/mfa/status') ? resposta({ ativo: true }) : { ok: true, status: 200, headers: { get: (h) => (h === 'content-disposition' ? 'attachment; filename="inventario-ot-2026-10-30.csv"' : null) }, blob: async () => new Blob(['a']) }));
         await abrir('saidas');
         vi.stubGlobal('fetch', fetchExport);
         URL.createObjectURL = vi.fn(() => 'blob:x');
@@ -427,13 +442,13 @@ describe('saídas', () => {
         document.querySelector('.confirmar input').value = 'curto';
         document.querySelector('[data-confirmar="sim"]').click();
         await curto;
-        expect(fetchExport).not.toHaveBeenCalled();
+        expect(fetchExport.mock.calls.some(([x]) => String(x).includes('/exportacao'))).toBe(false);
         const p = window.otExportar('csv');
         await pausa();
         document.querySelector('.confirmar input').value = 'Entrega do inventário ao ONS';
         document.querySelector('[data-confirmar="sim"]').click();
         await p;
-        const [url, opts] = fetchExport.mock.calls[0];
+        const [url, opts] = fetchExport.mock.calls.find(([x]) => String(x).includes('/exportacao'));
         const u = new URL(url, 'http://localhost');
         expect(u.pathname).toBe(`${B}/exportacao`);
         expect(u.search).toBe('');

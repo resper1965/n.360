@@ -1,5 +1,5 @@
 import { S } from './state.js';
-import { escapeHTML, pedirTexto } from './ui.js';
+import { escapeHTML, pedirTexto, confirmar } from './ui.js';
 import { api } from './api.js';
 
 // Peças comuns das abas do n.ot (views/ot.js, ot-coleta.js, ot-saidas.js). Os papéis aqui vêm do servidor (GET /ot/permissoes) e só
@@ -191,6 +191,19 @@ export async function comStepUp(fazer) {
         }
     }
     return fazer();
+}
+
+/**
+ * Antes de pedir a justificativa de Exportar: conta sem segundo fator não conclui (o servidor recusa depois), então avisa já e leva
+ * ao perfil (openSecurityModal). Devolve false se parou aqui. Se o estado do MFA não puder ser lido, segue: o servidor decide.
+ */
+export async function mfaAtivoOuAvisa() {
+    let st = null;
+    try { st = await api('GET', '/api/v1/auth/mfa/status'); } catch { return true; }
+    if (!st || st.ativo !== false) return true;
+    if (await confirmar('Esta ação exige o segundo fator (autenticador com código de 6 dígitos), e a sua conta ainda não o tem. Ative-o no seu perfil e volte aqui.',
+        { titulo: 'Ative o segundo fator', rotulo: 'Abrir o perfil' })) window.openSecurityModal?.();
+    return false;
 }
 
 /** Um envio por vez (aplicar não é idempotente; cada leitura gasta o teto por hora): os botões da ação ficam desabilitados até a resposta. */

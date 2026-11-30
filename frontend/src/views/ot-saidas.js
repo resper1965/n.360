@@ -1,6 +1,6 @@
 import { api, baixarArquivo } from '../api.js';
 import { escapeHTML, renderDataTable, renderStatCards, renderStatusBadge, falhaDeCarga, showToast, formatarData, pedirTexto } from '../ui.js';
-import { podeEditarOt, pode, mensagemDeErro, comStepUp, lista, opcoes, nomeDe, SITUACAO } from '../ot-comum.js';
+import { podeEditarOt, pode, mensagemDeErro, comStepUp, mfaAtivoOuAvisa, lista, opcoes, nomeDe, SITUACAO } from '../ot-comum.js';
 import { S } from '../state.js';
 import { montarRelatorio } from './ot-relatorio.js';
 
@@ -73,6 +73,7 @@ window.otExportar = async (formato) => {
     const site = el('ot-exp-site')?.value;
     if (!site || !['csv', 'xlsx'].includes(formato)) return;
     const nome = el('ot-exp-site').selectedOptions?.[0]?.textContent || 'o site';
+    if (!(await mfaAtivoOuAvisa())) return;
     const justificativa = await pedirTexto('Por que exportar o inventário deste site? IP e MAC saem como o seu papel os vê. O motivo vai para a trilha de auditoria e para o aviso ao Gestor ARCiber (mínimo de 10 caracteres, sem IP nem MAC).',
         { titulo: `Exportar ${nome} (${formato.toUpperCase()})`, rotulo: 'Exportar' });
     if (justificativa === null) return;

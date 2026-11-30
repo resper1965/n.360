@@ -72,6 +72,14 @@ describe('site em Operação', () => {
         expect(texto()).toContain('o Gestor decide');
     });
 
+    it('Saúde da coleta: o técnico (sem ver_sondas) lê o motivo, sem painel em branco e sem pedir /sensores', async () => {
+        servir();
+        S.user = { id: 'u-tec', email: 't@cliente.teste', role: 'org_user' };
+        await ir('saude');
+        expect(texto()).toContain('Sua função não vê a saúde da coleta');
+        expect(chamadas.some((x) => x.k.includes('/sensores'))).toBe(false);
+    });
+
     it('Inventário: leitor não vê Propor; técnico vê', async () => {
         servir({ [`GET ${B}/ativos`]: { ativos: [ativo('a1', 'RTU-01')] } });
         S.otPermissoes = { ...S.otPermissoes, editar: false, criar_lote: false, leitor: true };

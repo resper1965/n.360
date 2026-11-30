@@ -552,6 +552,31 @@ test('painel: o gestor vê o lote de aprovação de outra pessoa e o botão abre
   await expect(conteudo).toContainText('Em revisão'); // o lote l1 do mock, na lista da aba
 });
 
+// Painel a 1280px: a tabela "Por site" é larga; o botão Abrir tem de ser clicável (antes ficava sob o quadro de Conformidade).
+test('painel: "Por site" a 1280px não estoura o quadro e o botão Abrir é clicável', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
+  const saude = { tom: 'ok', rotulo: 'Em dia', frase: 'Nada vencido.', apoio: '' };
+  await page.route('**/api/v1/projects/proj-e2e/painel*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+    gerado_em: new Date().toISOString(), visao: 'equipe', modulos_pedidos: ['ot'], empresa: null, encarregados: [], saude,
+    programa: { estado: 'operacao', desde: null, rotulo: 'Em operação', etapas: {} },
+    modulos: { ot: { saude, comecando: false, numeros: [['1 de 1', 'sites em operação']], fazer: [], passos: [],
+      por_site: [{ id: 's1', nome: 'SE Norte', fase: 'em_levantamento', area: 'implantacao', etapa: 4, proximo: 'Aguardando o Gestor aprovar a base do site e liberar a operação', desvios_abertos: 3, sonda: 'em_dia', revalidar_em: '2027-01-15', obra_ate: '2027-02-20' }],
+      conformidade: { resumo: { atende: 0, parcial: 0, nao_atende: 2, nao_se_aplica: 0, nao_avaliado: 23, a_confirmar: 0, revisar: 0 } } } } }) }));
+  await page.route(`**${B}/**`, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === `${B}/sites/s1/situacao`) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SITUACAO_OP) });
+    if (path in ABAS_OT) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ABAS_OT[path]) });
+    return route.fallback();
+  });
+  await entrar(page);
+  await abrirOt(page);
+  const quadro = page.locator('#pn-ot-sites').locator('xpath=ancestor::section');
+  await expect(quadro).toBeVisible();
+  await page.getByRole('button', { name: 'Abrir SE Norte' }).click(); // o clique falha se outro quadro cobrir o botão
+  await expect(page.locator('#content').getByRole('heading', { name: 'SE Norte', exact: true })).toBeVisible();
+});
+
 // Deep link /ot/desvios/<id>: abre o site do desvio, em Operação, na aba Desvios, com a linha marcada; recarregar mantém a aba.
 test('deep link: /ot/desvios/<id> abre o site, em operação, nos Desvios, com a linha marcada', async ({ page }) => {
   await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');

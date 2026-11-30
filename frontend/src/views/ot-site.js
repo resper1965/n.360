@@ -182,8 +182,10 @@ export async function montarSite(c, a, p, { site, sub, desvio } = {}) {
     } else if (sub === 'revalidacao') await montarRevalidacao(painel, a, p, { site, sit });
     else if (sub === 'desvios') await montarDesvios(painel, a, p, { ...o, destacar: desvio });
     else {
-        painel.innerHTML = `<div id="ot-cartoes-slot"></div>${await areaSondas(p, [s])}`;
-        await preencherCartoes(p, [s], { soSaude: true });
+        // a saúde das sondas é de quem vê o inventário completo (ver_sondas); sem isso, ou com 403 da API, a aba explica em vez de ficar em branco
+        const sondas = pode('ver_sondas') ? await areaSondas(p, [s]) : '';
+        painel.innerHTML = sondas ? `<div id="ot-cartoes-slot"></div>${sondas}` : '<p class="org-dica" role="status">Sua função não vê a saúde da coleta. Quem administra o n.ot neste projeto acompanha as sondas e avisa se algo precisar de você.</p>';
+        if (sondas) await preencherCartoes(p, [s], { soSaude: true });
     }
 }
 

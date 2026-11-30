@@ -210,11 +210,11 @@ function quadroPorSite(linhas, meus = false) {
     const titulo = meus ? 'Meus sites' : 'Por site';
     if (!linhas.length) return quadro('pn-ot-sites', titulo, '<p class="pn-vazio-tx">Nenhum site neste painel. O inventário do n.ot começa pelo site, na aba Sites.</p>');
     const comSonda = linhas.some((l) => 'sonda' in l);
-    const cab = ['Site', 'Área', 'Próximo passo', 'Desvios abertos', ...(comSonda ? ['Sonda'] : []), 'Revalidar até', 'Obra até', 'Abrir'];
-    const corpo = linhas.map((l) => [e(l.nome), e(rotuloDaArea(l.area ?? areaDaFase(l.fase), l.etapa)), e(l.proximo), e(l.desvios_abertos), ...(comSonda ? [e(SONDA[l.sonda] || '—')] : []),
-        e(dataBr(l.revalidar_em)), e(dataBr(l.obra_ate)),
-        `<button type="button" class="btn btn-sm" data-action="otTela" data-args='${args('site', l.id, null)}' aria-label="${e(`Abrir ${l.nome}`)}">Abrir</button>`]);
-    return quadro('pn-ot-sites', titulo, renderDataTable(cab, corpo));
+    const cab = ['Site', 'Área', 'Próximo passo', 'Desvios abertos', ...(comSonda ? ['Sonda'] : []), 'Revalidar até', 'Obra até'];
+    // "Abrir" fica na primeira coluna: a tabela é larga e a rolagem horizontal não pode esconder a ação
+    const corpo = linhas.map((l) => [`<strong>${e(l.nome)}</strong><div><button type="button" class="btn btn-sm" data-action="otTela" data-args='${args('site', l.id, null)}' aria-label="${e(`Abrir ${l.nome}`)}">Abrir</button></div>`, e(rotuloDaArea(l.area ?? areaDaFase(l.fase), l.etapa)), e(l.proximo), e(l.desvios_abertos), ...(comSonda ? [e(SONDA[l.sonda] || '—')] : []),
+        e(dataBr(l.revalidar_em)), e(dataBr(l.obra_ate))]);
+    return quadro('pn-ot-sites', titulo, `<div class="rola-x">${renderDataTable(cab, corpo)}</div>`);
 }
 
 const RESUMO_ROCB = [['atende', 'Atende'], ['parcial', 'Parcial'], ['nao_atende', 'Não atende'], ['nao_se_aplica', 'Não se aplica'], ['nao_avaliado', 'Não avaliado']];
