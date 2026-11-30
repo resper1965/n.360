@@ -55,13 +55,13 @@ function pagina(titulo: string, corpo: string, status = 200): Response {
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(titulo)} · n.iso</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1326;color:#f1f5f9;font:16px/1.6 Inter,system-ui,sans-serif}
-main{width:min(440px,100% - 32px);background:#162244;border:1px solid rgba(255,255,255,.1);padding:32px}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e1116;color:#f1f5f9;font:16px/1.6 Inter,system-ui,sans-serif}
+main{width:min(440px,100% - 32px);background:#16191f;border:1px solid rgba(255,255,255,.14);padding:32px}
 h1{font:600 22px Montserrat,system-ui,sans-serif;margin:0 0 8px}.marca{font:500 24px Montserrat,system-ui,sans-serif;margin-bottom:24px}
 .marca span{color:#00ade8}label{display:block;font-size:13px;color:#cbd5e1;margin:16px 0 6px}
-input[type=email],input[type=password],input[type=text]{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#f1f5f9;font:inherit}
-button{margin-top:24px;width:100%;padding:12px;border:0;border-radius:10px;background:#00ade8;color:#04121c;font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
-.op{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+input[type=email],input[type=password],input[type=text]{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:0;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);color:#f1f5f9;font:inherit}
+button{margin-top:24px;width:100%;padding:12px;border:0;border-radius:0;background:#00ade8;color:#04121c;font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
+.op{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.14)}
 .erro{color:#fca5a5}.nota{font-size:13px;color:#94a3b8}
 h2{font:600 17px Montserrat,system-ui,sans-serif;margin:24px 0 0}
 </style></head><body><main><div class="marca">n<span>.</span>iso</div>${corpo}</main></body></html>`;
@@ -247,6 +247,6 @@ oauthAutorizacao.post('/authorize/confirmar', async (c) => {
   // Página com meta refresh, e não 302: o CSP `form-action 'self'` barra o
   // redirecionamento pós-formulário para o callback local do cliente MCP.
   const url = escapeHtml(redirectTo);
-  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${url}"><title>Conectado · n.iso</title></head><body style="background:#0b1326;color:#f1f5f9;font:16px Inter,system-ui,sans-serif;padding:32px">Agente conectado a ${escapeHtml(alvo.client_name)}. <a style="color:#00ade8" href="${url}">Voltar ao cliente MCP</a>.</body></html>`,
+  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${url}"><title>Conectado · n.iso</title></head><body style="background:#0e1116;color:#f1f5f9;font:16px Inter,system-ui,sans-serif;padding:32px">Agente conectado a ${escapeHtml(alvo.client_name)}. <a style="color:#00ade8" href="${url}">Voltar ao cliente MCP</a>.</body></html>`,
     { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 });
