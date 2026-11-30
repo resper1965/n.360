@@ -235,3 +235,38 @@ describe('fila de revisão do site e envio de vários levantamentos', () => {
     }
   });
 });
+
+describe('achado: o mesmo erro do registro recusa na aprovação', () => {
+  it('ativo do ARCiber incompleto volta com o erro 4.3.1 e impede_aprovar', async () => {
+    const lev = await criar(cons, 'levantamentos', { site_id: ids.s1, tipo: 'visita', realizado_em: '2026-11-01' });
+    const r = await chamar(cons, 'POST', `${P}/levantamentos/${lev}/achados`, { dados: { nome: 'CLP X', no_arciber: true }, evidencia: 'visto' });
+    const corpo = await r.json<{ erros: { campo: string }[]; impede_aprovar: boolean }>();
+    expect(corpo.erros.map((e) => e.campo)).toContain('4.3.1');
+    expect(corpo.impede_aprovar).toBe(true);
+  });
+
+  it('achado completo: impede_aprovar false; PII em campo que não é o nome não impede; PUT devolve o campo e mantém IP cifrado', async () => {
+    const lev = await criar(cons, 'levantamentos', { site_id: ids.s1, tipo: 'visita', realizado_em: '2026-11-01' });
+    const r = await chamar(cons, 'POST', `${P}/levantamentos/${lev}/achados`, { dados: { nome: 'CLP Y', ip: '10.9.9.9' }, evidencia: 'visto' });
+    const { id } = await r.json<{ id: string }>();
+    expect((await chamar(cons, 'POST', `${P}/levantamentos/${lev}/achados`, { dados: { nome: 'CLP Z' }, evidencia: 'visto' }).then((x) => x.json<{ impede_aprovar: boolean }>())).impede_aprovar).toBe(false);
+    const pii = await chamar(cons, 'POST', `${P}/levantamentos/${lev}/achados`, { dados: { nome: 'CLP W', funcao: 'ligar para joao@x.com' }, evidencia: 'visto' });
+    expect(await pii.json()).toMatchObject({ impede_aprovar: false });
+    const piiNome = await chamar(cons, 'POST', `${P}/levantamentos/${lev}/achados`, { dados: { nome: 'joao@x.com' }, evidencia: 'visto' });
+    expect(await piiNome.json()).toMatchObject({ impede_aprovar: true });
+    const soMac = await chamar(cons, 'POST', `${P}/levantamentos/${lev}/achados`, { dados: { nome: 'CLP M', ip: '10.9.9.8', mac: 'aa:bb:cc:dd:ee:01' }, evidencia: 'visto' });
+    const { id: idM } = await soMac.json<{ id: string }>();
+    await chamar(cons, 'PUT', `${P}/levantamentos/${lev}/achados/${idM}`, { dados: { nome: 'CLP M', mac: 'aa:bb:cc:dd:ee:02' } });
+    const dM = JSON.parse((await env.DB.prepare('SELECT dados FROM ot_achados WHERE id = ?').bind(idM).first<{ dados: string }>())!.dados);
+    expect(dM.ip_cifrado).toMatch(/^ot1:/); // só o MAC veio: o IP fica
+    await chamar(cons, 'PUT', `${P}/levantamentos/${lev}/achados/${idM}`, { dados: { nome: 'CLP M', ip: '10.9.9.7' } });
+    const dI = JSON.parse((await env.DB.prepare('SELECT dados FROM ot_achados WHERE id = ?').bind(idM).first<{ dados: string }>())!.dados);
+    expect(dI.mac_cifrado).toMatch(/^ot1:/); // só o IP veio: o MAC (o novo, do PUT anterior) fica
+    const put = await chamar(cons, 'PUT', `${P}/levantamentos/${lev}/achados/${id}`, { dados: { nome: 'CLP Y2' } });
+    expect(await put.json()).toMatchObject({ ok: true, impede_aprovar: false });
+    const linha = await env.DB.prepare('SELECT dados FROM ot_achados WHERE id = ?').bind(id).first<{ dados: string }>();
+    const d = JSON.parse(linha!.dados);
+    expect(d.nome).toBe('CLP Y2');
+    expect(d.ip_cifrado).toMatch(/^ot1:/);
+  });
+});

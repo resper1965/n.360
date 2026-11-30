@@ -18,12 +18,12 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 export function proximoPasso(sit, site, { gestor, editar, criar = editar, semPrimario }) {
     const botao = mkBotao(semPrimario); // com lote ou levantamento aberto, o primário é o da tela de dentro
     switch (sit.proximo_passo) {
-        case 'comecar': return sit.etapa === 1 ? { texto: 'Cadastre as zonas do site', acao: botao('Cadastrar as zonas', 'otSiteAba', 'cadastrar') }
+        case 'comecar': return sit.etapa === 1 ? { texto: 'Cadastre as zonas do site', acao: editar ? botao('Cadastrar as zonas', 'otSiteAba', 'cadastrar') : '' }
             : { texto: 'Comece o levantamento', acao: criar ? botao('Novo levantamento', 'otNovoLevantamentoDoSite', site) : '' };
         case 'revisar': {
             const n = sit.rascunhos || 0;
             return n ? { texto: `Revise ${plural(n, 'achado', 'achados')}`, acao: botao('Revisar', 'otSiteAba', 'revisar') }
-                : { texto: 'Defina as zonas dos níveis 2, 3 e 4', acao: botao('Cadastrar as zonas', 'otSiteAba', 'cadastrar') };
+                : { texto: 'Defina as zonas dos níveis 2, 3 e 4', acao: editar ? botao('Cadastrar as zonas', 'otSiteAba', 'cadastrar') : '' };
         }
         case 'aguardar_lote': return { texto: 'Aguardando o Gestor decidir o lote', acao: sit.lote_em_revisao_id ? botao('Abrir o lote', 'otIrParaLote', site, sit.lote_em_revisao_id) : '' };
         case 'levantar': return { texto: 'Levante os ativos do site', acao: criar ? botao('Novo levantamento', 'otNovoLevantamentoDoSite', site) : '' };
@@ -51,7 +51,10 @@ export function cabecalhoDoSite(sit, site, papeis = { gestor: ehGestor(), editar
         : `<ol class="ot-regua" aria-label="${area === 'obra' ? 'Etapas da obra' : 'Etapas da implantação'}">${ETAPAS_IMPLANTACAO.map((e, i) => (i + 1 === sit.etapa
             ? `<li aria-current="step"><strong>${i + 1}. ${e}</strong></li>` : `<li>${i + 1}. ${e}</li>`)).join('')}</ol>`;
     const corpo = falta.length ? `<ul>${falta.map((f) => `<li>${escapeHTML(f)}</li>`).join('')}</ul>` : `<span>${escapeHTML(texto)}</span>`;
-    return `<section class="card mb-4">${topo}
+    // o servidor guarda por que a base foi devolvida; o campo pode faltar (servidor antigo) ou vir nulo fora do estado
+    const devolvida = sit.base_devolvida_em && area !== 'operacao'
+        ? `<p class="org-dica mb-2" role="status">Base devolvida em ${escapeHTML(formatarData(dataDoSqlite(sit.base_devolvida_em)))}${sit.base_devolvida_motivo ? `: ${escapeHTML(sit.base_devolvida_motivo)}` : ''}</p>` : '';
+    return `<section class="card mb-4">${topo}${devolvida}
         <h3 class="mb-2">${area === 'operacao' ? 'Operação' : 'Para avançar'}</h3><div class="d-flex gap-4 items-center flex-wrap">${obra}${corpo}${acao}${btnObra}</div></section>`;
 }
 

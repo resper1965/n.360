@@ -2239,3 +2239,18 @@ ul.at-ajuda { padding-left: 1.25em; }
 .tc-dica { color: var(--text-dim); font-size: 0.85rem; }
 .tc-leitura dt { font-weight: 600; margin-top: 8px; }
 .tc-leitura dd { margin: 0; }
+
+/* Celular (até 640px): o menu lateral nasce recolhido (trilha de ícones) e o botão « / » o abre por cima do conteúdo, como gaveta;
+   o conteúdo ganha a largura toda menos a trilha. Acima de 640px nada muda. */
+@media (max-width: 640px) {
+    body { padding-left: var(--side-w-rail); }
+    .sidebar { position: fixed; top: 0; left: 0; flex: none; width: var(--side-w-rail); }
+    .sidebar:not(.collapsed) { width: var(--side-w); box-shadow: var(--shadow-lg); }
+    .header { height: auto; min-height: var(--hdr-h); padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
+    .header-left { gap: 8px; flex-wrap: wrap; flex-basis: 100%; }
+    .header-actions { flex-wrap: wrap; }
+    .header-title { font-size: 18px; overflow-wrap: normal; word-break: normal; }
+    #content.content { padding: 16px 12px !important; }
+    .ot-regua { gap: 0.25rem 1rem; }
+    .ot-regua li { overflow-wrap: normal; word-break: normal; }
+}

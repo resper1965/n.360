@@ -57,7 +57,7 @@ function listaDeVerificacao(passos) {
     const acoes = passos.map(acaoDoPasso);
     const primeiro = passos.findIndex((x, i) => x.estado === 'falta' && acoes[i].primario);
     return `<h3 class="mb-3">Lista de verificação do projeto</h3><ol class="ot-verificacao" aria-label="Lista de verificação do projeto">${passos.map((x, i) => `
-        <li><strong>${escapeHTML(x.texto)}</strong> <span class="org-dica">${escapeHTML(ESTADO[x.estado] || x.estado)}</span> <span>${escapeHTML(x.detalhe)}</span>
+        <li><strong>${escapeHTML(x.texto)}</strong> <span class="org-dica">${escapeHTML(ESTADO[x.estado] || x.estado)}</span>${String(x.detalhe).trim().toLowerCase() === String(ESTADO[x.estado] || '').toLowerCase() ? '' : ` <span>${escapeHTML(x.detalhe)}</span>`}
         ${acoes[i].html || `<button type="button" class="btn btn-sm${i === primeiro ? ' btn-primary' : ''}" data-action="otIrPasso" data-args='${args(x.link)}' aria-label="${escapeHTML(`Abrir: ${x.texto}`)}">Abrir</button>`}</li>`).join('')}</ol>`;
 }
 

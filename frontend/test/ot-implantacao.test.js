@@ -46,6 +46,7 @@ describe('tela Implantação', () => {
         expect(c.querySelectorAll('.btn-primary')).toHaveLength(1);
         expect(itens[1].querySelector('.btn-primary')).not.toBeNull();
         expect(itens[0].querySelector('button').dataset.action).toBe('otIrPasso');
+        expect(itens[5].textContent.match(/Opcional/g)).toHaveLength(1); // detalhe igual ao estado não se repete
         expect(JSON.parse(itens[8].querySelector('button').dataset.args)).toEqual([{ tela: 'site', site: 's1' }]);
     });
     it('sites em implantação: só os que não estão em Operação', async () => {

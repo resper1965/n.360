@@ -57,8 +57,9 @@ export async function resolverDesvio(p, desvioId) {
 
 // Base = inventário + fluxos. Os dois escrevem nas ações do cabeçalho; fica o botão de cada um, só o último sem destaque.
 async function montarBase(c, a, p, o) {
-    o = { ...o, somenteLeitura: true }; // ativo e fluxo só entram por achado e lote
-    c.innerHTML = '<div id="ot-base-inv"></div><h3 class="mt-6 mb-3">Fluxos</h3><div id="ot-base-fluxos"></div>';
+    o = { ...o, somenteLeitura: true, propor: true }; // ativo e fluxo só entram por achado e lote; alterar e remover um existente também (propor)
+    const dica = podeCriarLote() ? `<p class="org-dica mb-3">Para mudar ou tirar um ativo ou fluxo, use Propor alteração ou Propor remoção na linha: isso vira um achado${o.viaMudancas ? ' na aba Mudanças' : ''}, depois um lote, e o Gestor decide.</p>` : '';
+    c.innerHTML = dica + '<div id="ot-base-inv"></div><h3 class="mt-6 mb-3">Fluxos</h3><div id="ot-base-fluxos"></div>';
     const af = document.createElement('div');
     await montarInventario(c.querySelector('#ot-base-inv'), a, p, o);
     await montarFluxos(c.querySelector('#ot-base-fluxos'), af, p, o);
@@ -106,7 +107,7 @@ async function montarMudancas(c, a, p, { site, sit }) {
 /** Revalidação: a data para todos; a lista de ativos só para quem vê o inventário completo (o técnico e o platform_admin não a pedem). */
 async function montarRevalidacao(c, a, p, { site, sit }) {
     // o prazo é o do servidor (ot-fase.ts: menor verificação + 24 meses); a lista usa o mesmo dia (UTC do registro), sem recalcular fuso
-    const prazo = sit.revalidar_em ? `Revalidar até ${dataBR(sit.revalidar_em)}` : 'Sem prazo de revalidação: nenhum ativo do ARCiber foi verificado ainda';
+    const prazo = sit.revalidar_em ? `Revalidar até ${dataBR(sit.revalidar_em)}` : (sit.ativos === 0 ? 'Sem prazo de revalidação. O site ainda não tem ativos cadastrados' : 'Sem prazo de revalidação: nenhum ativo do ARCiber foi verificado ainda');
     let lista24 = '';
     if (pode('aprovar_lote')) {
         let ativos;
@@ -173,7 +174,7 @@ export async function montarSite(c, a, p, { site, sub, desvio } = {}) {
     else if (sub === 'levantar') await montarLevantamento(painel, a, p, o);
     else if (sub === 'revisar') await montarRevisao(painel, a, p, o);
     else if (sub === 'base') await montarBase(painel, a, p, o);
-    else if (sub === 'inventario') await montarBase(painel, a, p, o); // em Operação o inventário e os fluxos só se leem; mudar é por Mudança
+    else if (sub === 'inventario') await montarBase(painel, a, p, { ...o, viaMudancas: true }); // em Operação o inventário e os fluxos só se leem; mudar é por Mudança
     else if (sub === 'mudancas') {
         if (S.otLote) await montarColeta(painel, a, p, o);
         else if (S.otLevantamento || listaLevantamentos) await montarLevantamento(painel, a, p, o);
@@ -181,8 +182,10 @@ export async function montarSite(c, a, p, { site, sub, desvio } = {}) {
     } else if (sub === 'revalidacao') await montarRevalidacao(painel, a, p, { site, sit });
     else if (sub === 'desvios') await montarDesvios(painel, a, p, { ...o, destacar: desvio });
     else {
-        painel.innerHTML = `<div id="ot-cartoes-slot"></div>${await areaSondas(p, [s])}`;
-        await preencherCartoes(p, [s], { soSaude: true });
+        // a saúde das sondas é de quem vê o inventário completo (ver_sondas); sem isso, ou com 403 da API, a aba explica em vez de ficar em branco
+        const sondas = pode('ver_sondas') ? await areaSondas(p, [s]) : '';
+        painel.innerHTML = sondas ? `<div id="ot-cartoes-slot"></div>${sondas}` : '<p class="org-dica" role="status">Sua função não vê a saúde da coleta. Quem administra o n.ot neste projeto acompanha as sondas e avisa se algo precisar de você.</p>';
+        if (sondas) await preencherCartoes(p, [s], { soSaude: true });
     }
 }
 

@@ -46,7 +46,7 @@ export async function montarColeta(c, a, p, { siteFixo, semPrimario } = {}) {
         escapeHTML(formatarData(l.created_at, { hora: true })), escapeHTML(nomeDe(sites, l.site_id)), escapeHTML(FONTE[l.fonte] || l.fonte), selo(STATUS, l.status),
         escapeHTML(String(l.itens ?? 0)), escapeHTML(String(l.com_erro ?? 0)), escapeHTML(String(l.gravados ?? 0)),
         `<button class="btn btn-sm" data-action="otAbrirLote" data-args='${args(l.id)}' aria-label="${escapeHTML(`Revisar lote de ${formatarData(l.created_at, { hora: true })}`)}">Revisar</button>`,
-    ]), { emptyMessage: 'Nenhum lote de aprovação.', emptyHint: criar ? 'Traga dados pela aba Levantamento ou registre ativos pela entrada manual.' : 'Os lotes aparecem aqui quando alguém envia ativos de um site.' })}`;
+    ]), { emptyMessage: 'Nenhum lote de aprovação.', emptyHint: criar ? 'Levante os dados pela aba Levantar ou registre ativos pela entrada manual.' : 'Os lotes aparecem aqui quando alguém envia ativos de um site.' })}`;
 }
 
 window.otAbrirLote = (id) => { S.otLote = id; window.render(); };

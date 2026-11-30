@@ -112,6 +112,26 @@ describe('Registrar ativo: o levantamento aberto na tela ou um de visita novo', 
         expect(chamadas.some((x) => x.k.includes('/l-ent'))).toBe(false);
         expect(document.body.textContent).toContain('Achado registrado: envie para revisão em Revisar');
     });
+    it('impede_aprovar true: avisa rascunho com erro e lista os erros; false mantém o aviso; campo ausente = antes', async () => {
+        const erros = [{ campo: 'ip', motivo: 'IP inválido' }];
+        const k = `POST ${B}/levantamentos/lv-novo/achados`;
+        const antes = ROTAS[k];
+        try {
+            ROTAS[k] = { id: 'ach1', erros, impede_aprovar: true };
+            await registrar();
+            expect(document.body.textContent).toContain('RASCUNHO COM ERRO');
+            expect(document.body.textContent).toContain('IP inválido');
+            document.querySelectorAll('.toast').forEach((x) => x.remove());
+            ROTAS[k] = { id: 'ach1', erros, impede_aprovar: false };
+            await registrar();
+            expect(document.body.textContent).toContain('Achado registrado com 1 aviso(s)');
+            expect(document.body.textContent).not.toContain('COM ERRO');
+            document.querySelectorAll('.toast').forEach((x) => x.remove());
+            ROTAS[k] = { id: 'ach1', erros };
+            await registrar();
+            expect(document.body.textContent).toContain('Achado registrado com 1 aviso(s)');
+        } finally { ROTAS[k] = antes; }
+    });
     it('vários achados pelo inventário vão à mesma visita que ele criou; fora da tela do site, outra', async () => {
         await registrar();
         await registrar();
@@ -163,6 +183,17 @@ describe('Propor alteração e remoção', () => {
         await window.otSalvarAchado();
         expect(corpoDe(`POST ${B}/levantamentos/lv-novo/achados`).dados).toEqual({ modelo: 'X2', alvo_id: 'a1' });
         expect(JSON.stringify(chamadas)).not.toContain('•');
+    });
+    it('em Operação (viaMudancas): depois do achado a tela vai para a aba Mudanças, com o levantamento aberto', async () => {
+        await montarInventario(el('c'), el('a'), S.activeProject, { siteFixo: 's1', somenteLeitura: true, propor: true, viaMudancas: true });
+        expect(acoes(el('c'))).toEqual(expect.arrayContaining(['otProporAlteracao']));
+        await window.otProporAlteracao('a1');
+        el('lev-evidencia').value = 'Placa trocada';
+        el('ot-f-modelo').value = 'X2';
+        await window.otSalvarAchado();
+        expect(S.otTela).toBe('site');
+        expect(S.otSub).toBe('mudancas');
+        expect(S.otLevantamento).toBe('lv-novo');
     });
     it('nada mudou: não grava', async () => {
         await window.otProporAlteracao('a1');
@@ -249,11 +280,20 @@ describe('Registrar fluxo e mudança', () => {
         await window.otSalvarAchado();
         expect(corpoDe(`POST ${B}/levantamentos/lv-novo/achados`)).toMatchObject({ entidade: 'fluxo', dados: { origem_ativo_id: 'a1', destino_zona_id: 'z3', protocolo: 'DNP3' } });
     });
-    it('otRegistrarMudanca abre sempre um levantamento de visita novo', async () => {
+    it('otRegistrarMudanca cria uma visita; com uma visita aberta e vazia do site, reaproveita (sem POST)', async () => {
         const tela = vi.spyOn(window, 'otTela').mockResolvedValue();
         await window.otRegistrarMudanca('s1');
         expect(corpoDe(`POST ${B}/levantamentos`)).toMatchObject({ site_id: 's1', tipo: 'visita' });
         expect(tela).toHaveBeenCalledWith('site', 's1', 'levantar', { otLevantamento: 'lv-novo' });
+        ROTAS[`GET ${B}/levantamentos`] = { levantamentos: [{ id: 'lv-outro', site_id: 's1', tipo: 'visita', situacao: 'aberto', achados: 0, criado_por: 'u-outra' }] };
+        chamadas.length = 0;
+        await window.otRegistrarMudanca('s1'); // a visita vazia de outra pessoa não é reaproveitada
+        expect(chamadas.some((x) => x.k === `POST ${B}/levantamentos`)).toBe(true);
+        ROTAS[`GET ${B}/levantamentos`] = { levantamentos: [{ id: 'lv-vazio', site_id: 's1', tipo: 'visita', situacao: 'aberto', achados: 0, criado_por: 'u-consultor' }] };
+        chamadas.length = 0;
+        await window.otRegistrarMudanca('s1');
+        expect(chamadas.some((x) => x.k === `POST ${B}/levantamentos`)).toBe(false);
+        expect(tela).toHaveBeenLastCalledWith('site', 's1', 'levantar', { otLevantamento: 'lv-vazio' });
         tela.mockRestore();
     });
 });

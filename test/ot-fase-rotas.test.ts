@@ -57,6 +57,24 @@ describe('rotas da base do site', () => {
     expect((await trilhas('ot.site.base_pedida'))[0].details).toContain('s1');
   });
 
+  it('devolver: situacao expõe o motivo até pedir de novo; técnico e fora do estado ficam nulos', async () => {
+    await prepararBase();
+    const sit = async () => (await chamar(gestor, 'GET', `${P}/sites/s1/situacao`)).json<Record<string, unknown>>();
+    expect(await sit()).toMatchObject({ base_devolvida_em: null, base_devolvida_motivo: null, ativos: 1 });
+    await chamar(cons, 'POST', `${P}/sites/s1/base/pedir`);
+    expect((await chamar(gestor, 'POST', `${P}/sites/s1/base/devolver`, { motivo: 'Falta o ativo da subestação' })).status).toBe(200);
+    expect(await sit()).toMatchObject({ fase: 'em_levantamento', base_devolvida_motivo: 'Falta o ativo da subestação', base_devolvida_em: expect.any(String) });
+    await chamar(cons, 'POST', `${P}/sites/s1/base/pedir`);
+    expect(await sit()).toMatchObject({ fase: 'base_em_aprovacao', base_devolvida_em: null, base_devolvida_motivo: null });
+  });
+
+  it('devolvida em fase fora de em_levantamento/em_obra: base_devolvida_* nulos', async () => {
+    await prepararBase(); await chamar(cons, 'POST', `${P}/sites/s1/base/pedir`);
+    await chamar(gestor, 'POST', `${P}/sites/s1/base/devolver`, { motivo: 'Falta o ativo' });
+    await run(`UPDATE ot_sites SET fase = 'em_operacao' WHERE id = 's1'`);
+    expect(await (await chamar(gestor, 'GET', `${P}/sites/s1/situacao`)).json()).toMatchObject({ base_devolvida_em: null, base_devolvida_motivo: null });
+  });
+
   it('pedir sem as zonas: 409', async () => {
     expect((await chamar(cons, 'POST', `${P}/sites/s1/base/pedir`)).status).toBe(409);
   });
@@ -76,6 +94,6 @@ describe('rotas da base do site', () => {
     expect((await chamar(gestor, 'POST', `${P}/sites/s1/base/devolver`, { motivo: 'ver 10.0.0.5 de novo' })).status).toBe(400);
     expect((await chamar(gestor, 'POST', `${P}/sites/s1/base/devolver`, { motivo: 'faltou revisar' })).status).toBe(200);
     expect(await fase()).toBe('em_levantamento');
-    expect((await trilhas('ot.site.base_devolvida'))[0].justification).toBe('faltou revisar');
+    expect((await trilhas('ot.site.base_devolvida')).map((t: { justification: string }) => t.justification)).toContain('faltou revisar');
   });
 });

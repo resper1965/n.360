@@ -37,6 +37,11 @@ beforeEach(() => { S.token = 'tok'; window.render = vi.fn(); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/'); });
 
 describe('menu do n.ot em três grupos (PR5)', () => {
+    it('o item da tela atual leva aria-current="page" e só ele', async () => {
+        await abrirOt(EDITA);
+        const atuais = [...document.querySelectorAll('.sidebar-nav[aria-current="page"]')].map((n) => n.id);
+        expect(atuais).toEqual(['nav-ot-painel']);
+    });
     it('três grupos, na ordem, com os itens certos para quem edita', async () => {
         await abrirOt(EDITA);
         expect(grupos()).toEqual(['Operação', 'Implantação', 'Configuração']);

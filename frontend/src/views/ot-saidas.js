@@ -1,6 +1,6 @@
 import { api, baixarArquivo } from '../api.js';
 import { escapeHTML, renderDataTable, renderStatCards, renderStatusBadge, falhaDeCarga, showToast, formatarData, pedirTexto } from '../ui.js';
-import { podeEditarOt, pode, mensagemDeErro, comStepUp, lista, opcoes, nomeDe, SITUACAO } from '../ot-comum.js';
+import { podeEditarOt, pode, mensagemDeErro, comStepUp, mfaAtivoOuAvisa, lista, opcoes, nomeDe, SITUACAO } from '../ot-comum.js';
 import { S } from '../state.js';
 import { montarRelatorio } from './ot-relatorio.js';
 
@@ -54,7 +54,7 @@ export async function montarSaidas(c, a, p) {
         <h3 class="mt-6 mb-3">Ativos por zona e nível Purdue</h3>
         ${renderDataTable(['Nível Purdue', 'Zona', 'Site', 'Ativos'], porZona.map((z) => [escapeHTML(String(z.nivel_purdue)), escapeHTML(z.nome), escapeHTML(nomeDe(sites, z.site_id)),
         irBase(z.site_id, z.zona_id, String(z.ativos), `Ativos da zona ${z.nome}`)]),
-        { emptyMessage: 'Nenhuma zona registrada.', emptyHint: 'Cadastre as zonas de cada site em Sites.' })}
+        { emptyMessage: 'Nenhuma zona registrada.', emptyHint: podeEditarOt() ? 'Cadastre as zonas de cada site em Sites.' : 'As zonas de cada site são cadastradas por quem administra o n.ot.' })}
         <h3 class="mt-6 mb-3">RO-CB.BR.01 por item, pelo inventário</h3>
         <p class="org-header-intro">Não atende: ${escapeHTML(String(resumo.nao_atende ?? 0))} · Evidência no inventário: ${escapeHTML(String(resumo.evidencia_no_inventario ?? 0))} · Sem evidência: ${escapeHTML(String(resumo.sem_evidencia ?? 0))}.
             O inventário mostra a falta do que ele registra e a evidência que ele guarda; ausência de falta não prova o item.</p>
@@ -73,6 +73,7 @@ window.otExportar = async (formato) => {
     const site = el('ot-exp-site')?.value;
     if (!site || !['csv', 'xlsx'].includes(formato)) return;
     const nome = el('ot-exp-site').selectedOptions?.[0]?.textContent || 'o site';
+    if (!(await mfaAtivoOuAvisa())) return;
     const justificativa = await pedirTexto('Por que exportar o inventário deste site? IP e MAC saem como o seu papel os vê. O motivo vai para a trilha de auditoria e para o aviso ao Gestor ARCiber (mínimo de 10 caracteres, sem IP nem MAC).',
         { titulo: `Exportar ${nome} (${formato.toUpperCase()})`, rotulo: 'Exportar' });
     if (justificativa === null) return;

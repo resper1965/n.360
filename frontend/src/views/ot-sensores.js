@@ -60,7 +60,7 @@ export async function areaSondas(p, sites) {
     if (!lidas) return '';
     const { por, falhas } = lidas;
     return `<section class="card mt-6" id="ot-sondas" aria-labelledby="ot-sondas-titulo">
-        <h3 id="ot-sondas-titulo">Sondas</h3>
+        <h3 id="ot-sondas-titulo">Sondas por site</h3>
         <p class="org-header-intro">Uma sonda de rede envia o resumo do tráfego sozinha, todo dia. Os pontos novos entram como rascunho no Levantamento, e nada vai ao inventário sem revisão.</p>
         ${falhas ? '<p class="org-dica" role="alert">Não foi possível carregar as sondas de alguns sites. Tente de novo em instantes.</p>' : ''}
         ${por.map(({ site, sensores }) => `<div class="d-flex gap-2 items-center mt-3"><h4>${escapeHTML(site.nome)}</h4>

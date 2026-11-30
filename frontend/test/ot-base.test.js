@@ -26,6 +26,25 @@ describe('cabeçalho do site', () => {
         expect(proximoPasso(sit, 's1', { gestor: false, editar: false, criar: false }).acao).toBe('');
     });
 
+    it('"Cadastrar as zonas" só aparece para quem edita; os demais veem o texto sem botão', () => {
+        const casos = [{ proximo_passo: 'comecar', etapa: 1 }, { proximo_passo: 'revisar', rascunhos: 0 }];
+        for (const c of casos) {
+            expect(proximoPasso(c, 's1', { gestor: false, editar: true }).acao).toContain('Cadastrar as zonas');
+            const sem = proximoPasso(c, 's1', { gestor: false, editar: false, criar: true });
+            expect(sem.acao).toBe('');
+            expect(sem.texto).toMatch(/zonas/);
+        }
+    });
+
+    it('base devolvida: mostra a data e o motivo (escapado); nulos ou campos ausentes não quebram', () => {
+        const c = render(sit('pedir_base', { etapa: 4, base_devolvida_em: '2026-11-20 10:00:00', base_devolvida_motivo: 'Falta a zona <b id="x">DMZ</b>' }), EQ);
+        expect(c.textContent).toContain('Base devolvida em 20/11/2026: Falta a zona <b id="x">DMZ</b>');
+        expect(c.querySelector('#x')).toBeNull();
+        expect(render(sit('pedir_base', { etapa: 4, base_devolvida_em: null, base_devolvida_motivo: null }), EQ).textContent).not.toContain('Base devolvida');
+        expect(render(sit('pedir_base', { etapa: 4 }), EQ).textContent).not.toContain('Base devolvida');
+        expect(render(sit('pedir_base', { etapa: 4, base_devolvida_em: '2026-11-20 10:00:00' }), EQ).textContent).toContain('Base devolvida em 20/11/2026\n');
+    });
+
     it('aguardar_base: quem pediu a base (eu_pedi_a_base) não vê Aprovar, vê a nota; Devolver fica', () => {
         const c = render(sit('aguardar_base', { eu_pedi_a_base: true }), GE);
         expect(c.querySelector('[data-action="otAprovarBase"]')).toBeNull();

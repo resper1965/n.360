@@ -26,7 +26,11 @@ export function desfechoDe(a: LinhaAchado, completo: boolean) {
   return { desfecho: null };
 }
 
-/** Valida e cifra. O "nome obrigatório" e a falta do 4.3.1 ficam em `erros` como aviso: achado é rascunho e pode estar incompleto. */
+export const MOTIVO_PII = 'Não informe CPF, e-mail nem telefone';
+/** O que recusa o item na aprovação: erro de PII em campo que não é o nome só apaga o campo (o envio já leva o bruto sem ele), então não impede. */
+export const impedeAprovar = (erros: { campo: string; motivo: string }[]) => erros.some((e) => e.motivo !== MOTIVO_PII || e.campo === 'nome');
+
+/** Valida e cifra. O "nome obrigatório" e a falta do 4.3.1 ficam em `erros`: o achado entra como rascunho com o erro explicado, e é o mesmo erro que recusa o item na aprovação do lote. */
 export async function prepararAchado(chaves: ChavesOt, projectId: string, _siteId: string, achadoId: string, dados: Record<string, unknown>,
   zonas: Map<string, string> = new Map(), entidade = 'ativo', pontas?: { ativos: Set<string>; zonas: Set<string> }) {
   if (entidade === 'fluxo') return prepararFluxo(dados, pontas!);
@@ -35,7 +39,7 @@ export async function prepararAchado(chaves: ChavesOt, projectId: string, _siteI
   for (const [campo, v] of Object.entries(r.dados)) {
     if (typeof v === 'string' && !campo.endsWith('_cifrado') && !campo.endsWith('_hash') && temPii(v)) {
       delete r.dados[campo];
-      r.erros.push({ campo, motivo: 'Não informe CPF, e-mail nem telefone' });
+      r.erros.push({ campo, motivo: MOTIVO_PII });
     }
   }
   return r;

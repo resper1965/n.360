@@ -99,10 +99,53 @@ describe('montarRevisao', () => {
         document.querySelector('[data-confirmar="nao"]').click();
         await env;
     });
+    it('achado com erros mostra o selo "Com erro"', async () => {
+        rotas[`GET ${B}/achados`] = { achados: [ach('a1', { erros: [{ campo: 'ip', motivo: 'IP inválido' }] }), ach('a2')] };
+        await montar();
+        expect(el('c').textContent.match(/Com erro/g)).toHaveLength(1);
+    });
     it('achado recusado mostra o selo e o motivo', async () => {
         await montar();
         expect(el('c').textContent).toContain('Recusado');
         expect(el('c').textContent).toContain('IP errado');
+    });
+    it('achado recusado: "Corrigir e enviar de novo" abre o formulário preenchido e grava a correção por PUT, sem POST', async () => {
+        rotas[`PUT ${B}/levantamentos/v2/achados/a3`] = { ok: true };
+        await montar();
+        expect(el('c').querySelectorAll('[data-action="otRevCorrigir"]')).toHaveLength(1); // só o recusado
+        await window.otRevCorrigir('v2', 'a3');
+        expect(el('ot-f-nome').value).toBe('Ativo a3');
+        expect(el('lev-evidencia').value).toBe('ev-a3');
+        expect(document.getElementById('modal-content').textContent).toContain('Corrigir achado');
+        expect(document.querySelector('input[name="ach-entidade"]')).toBeNull();
+        el('ot-f-nome').value = 'Ativo a3 corrigido';
+        el('ot-f-ip').value = '10.0.0.9';
+        await window.otSalvarAchado();
+        const put = chamadas.find((x) => x.k === `PUT ${B}/levantamentos/v2/achados/a3`);
+        expect(JSON.parse(put.opts.body)).toMatchObject({ dados: { nome: 'Ativo a3 corrigido', ip: '10.0.0.9' }, evidencia: 'ev-a3' });
+        expect(chamadas.some((x) => x.k.startsWith('POST'))).toBe(false);
+    });
+    // o achado como a API o serializa: tudo que a alteração não mexia vem com o padrão (false, null, [])
+    const SERIALIZADO = { alvo_id: 'at1', nome: null, no_arciber: false, firmware_nao_aplicavel: false, ip: null, mac: null, protocolos_portas: [], mascarado: false, fabricante: 'ACME' };
+    const corrigirAlteracao = async (dados, mexer) => {
+        rotas[`GET ${B}/achados`] = { achados: [ach('a3', { desfecho: 'recusado', motivo: 'x', dados, evidencia: 'trocado' })] };
+        rotas[`PUT ${B}/levantamentos/v2/achados/a3`] = { ok: true };
+        await montar();
+        await window.otRevCorrigir('v2', 'a3');
+        mexer();
+        await window.otSalvarAchado();
+        return JSON.parse(chamadas.find((x) => x.k === `PUT ${B}/levantamentos/v2/achados/a3`).opts.body).dados;
+    };
+    it('corrigir uma alteração recusada (achado serializado): o PUT sai só com o que tem valor, sem no_arciber/firmware_nao_aplicavel falsos', async () => {
+        expect(await corrigirAlteracao(SERIALIZADO, () => { el('ot-f-fabricante').value = 'ACME 2'; })).toEqual({ fabricante: 'ACME 2', alvo_id: 'at1' });
+    });
+    it('corrigir alteração de ativo no_arciber true sem tocar na caixa: continua true', async () => {
+        const d = await corrigirAlteracao({ ...SERIALIZADO, no_arciber: true }, () => { el('ot-f-fabricante').value = 'ACME 2'; });
+        expect(d).toEqual({ fabricante: 'ACME 2', no_arciber: true, alvo_id: 'at1' });
+    });
+    it('corrigir alteração de ativo no_arciber true desmarcando a caixa de propósito: o PUT leva no_arciber false', async () => {
+        const d = await corrigirAlteracao({ ...SERIALIZADO, no_arciber: true }, () => { el('ot-f-arciber').checked = false; });
+        expect(d.no_arciber).toBe(false);
     });
     it('fila vazia: texto e botão Novo levantamento, sem primário', async () => {
         rotas[`GET ${B}/achados`] = { achados: [] };

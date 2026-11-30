@@ -72,3 +72,7 @@ initDelegation();
 
 // n.360, n.iso, n.privacy ou n.ot, pelo caminho: marca, título e menu antes do primeiro desenho.
 aplicarCasca();
+
+import { iniciarGaveta } from './gaveta.js';
+// Celular: o menu nasce recolhido e abre como gaveta (Esc, clique fora e escolher um item a fecham).
+iniciarGaveta();

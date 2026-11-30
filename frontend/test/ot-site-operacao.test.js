@@ -61,13 +61,33 @@ describe('site em Operação', () => {
         expect(S.otSub).toBe('desvios');
     });
 
-    it('Inventário só leitura: ativos e fluxos, sem Registrar, Propor nem Remover', async () => {
+    it('Inventário só leitura: ativos e fluxos, sem Registrar nem Remover; só Propor alteração/remoção, que levam à aba Mudanças', async () => {
         servir({ [`GET ${B}/ativos`]: { ativos: [ativo('a1', 'RTU-01')] } });
         await ir('inventario');
         expect(texto()).toContain('RTU-01');
         expect(texto()).toContain('Fluxos');
-        for (const a of ['otRegistrarAtivo', 'otRegistrarFluxo', 'otProporAlteracao', 'otProporRemocao', 'otRemover', 'otNovaZona', 'otEditarZona', 'otRascunhoIa']) expect(acoes()).not.toContain(a);
-        expect(texto()).not.toContain('Propor');
+        for (const a of ['otRegistrarAtivo', 'otRegistrarFluxo', 'otRemover', 'otNovaZona', 'otEditarZona', 'otRascunhoIa']) expect(acoes()).not.toContain(a);
+        expect(acoes()).toEqual(expect.arrayContaining(['otProporAlteracao', 'otProporRemocao']));
+        expect(texto()).toContain('na aba Mudanças');
+        expect(texto()).toContain('o Gestor decide');
+    });
+
+    it('Saúde da coleta: o técnico (sem ver_sondas) lê o motivo, sem painel em branco e sem pedir /sensores', async () => {
+        servir();
+        S.user = { id: 'u-tec', email: 't@cliente.teste', role: 'org_user' };
+        await ir('saude');
+        expect(texto()).toContain('Sua função não vê a saúde da coleta');
+        expect(chamadas.some((x) => x.k.includes('/sensores'))).toBe(false);
+    });
+
+    it('Inventário: leitor não vê Propor; técnico vê', async () => {
+        servir({ [`GET ${B}/ativos`]: { ativos: [ativo('a1', 'RTU-01')] } });
+        S.otPermissoes = { ...S.otPermissoes, editar: false, criar_lote: false, leitor: true };
+        await ir('inventario');
+        expect(acoes()).not.toContain('otProporAlteracao');
+        S.otPermissoes = { ...S.otPermissoes, leitor: false, tecnico: true, criar_lote: true };
+        await ir('inventario');
+        expect(acoes()).toContain('otProporAlteracao');
     });
 
     it('Mudanças: só do site e depois da base, abertas, concluídas e recusadas (7 dias); uma consulta de lotes; Registrar mudança', async () => {
@@ -94,7 +114,24 @@ describe('site em Operação', () => {
         expect(el('c').querySelector('[data-action="otAbrirLevantamento"]')).not.toBeNull();
         expect(texto()).not.toContain('OutroSite');
         expect(acoes()).not.toContain('otNovoLevantamento');
-        expect(el('lev-f-site')).toBeNull();
+        expect(el('c').querySelectorAll('[data-action="otNovoLevantamento"],[data-action="otTrazerDados"],[data-action="otRevNovoLevantamento"]')).toHaveLength(0);
+    });
+
+    it('Mudanças sem rascunhos: só "Registrar mudança", sem "Novo levantamento" duplicado', async () => {
+        servir();
+        await ir('mudancas');
+        expect(texto()).toContain('Nenhum achado para revisar neste site.');
+        expect(acoes()).toContain('otRegistrarMudanca');
+        expect(acoes()).not.toContain('otRevNovoLevantamento');
+    });
+
+    it('Revalidação sem ativos no site: diz que não há ativos cadastrados; com ativos nunca verificados, a mensagem de verificação', async () => {
+        servir({}, { ...SIT, revalidar_em: null, ativos: 0 });
+        await ir('revalidacao');
+        expect(texto()).toContain('O site ainda não tem ativos cadastrados');
+        servir({}, { ...SIT, revalidar_em: null, ativos: 3 });
+        await ir('revalidacao');
+        expect(texto()).toContain('nenhum ativo do ARCiber foi verificado ainda');
     });
 
     it('Mudanças: um lote pedido abre o detalhe dentro de Mudanças', async () => {

@@ -99,6 +99,8 @@ function saude(s, geradoEm) {
  * Lista "O que fazer", em grupos de prazo; cada item tem um botão com nome acessível único (a ação e o texto). Só o
  * primeiro item (o mais urgente) é primário: uma ação principal por tela (DESIGN.md).
  */
+// o servidor escreve "Abrir os sites"; quando o item aponta um site só, o botão leva a esse site
+const rotuloAbrir = (i) => (i.site && i.acao === 'Abrir os sites' ? 'Abrir o site' : i.acao);
 function listaFazer(itens, comModulo) {
     const lista = Array.isArray(itens) ? itens : [];
     if (!lista.length) return '<p class="pn-vazio-tx">Nenhuma pendência calculada a partir do que está cadastrado.</p>';
@@ -109,7 +111,7 @@ function listaFazer(itens, comModulo) {
         if (!doGrupo.length) return '';
         return `<p class="pn-gt">${estado(g, ROTULO_ESTADO[g])}<span class="pn-num">${doGrupo.length}</span></p><ul class="pn-grupo">${doGrupo.map((i) => `
             <li><span class="pn-meta">${e(i.quando)}</span><div><div class="pn-tx">${comModulo && i.modulo ? `<span class="pn-tag">${e(NOME[i.modulo] || i.modulo)}</span>` : ''}${e(i.texto)}</div>${i.contexto ? `<div class="pn-cx">${e(i.contexto)}</div>` : ''}</div>
-            <button type="button" class="btn btn-sm${i === primeiro ? ' btn-primary' : ''}" data-action="painelAbrir" data-args='${args(i.tela, i.aba || null, i.filtro || null, ...(i.site ? [i.site] : []))}' aria-label="${e(`${i.acao}: ${i.texto}${comModulo && i.modulo ? ` (${NOME[i.modulo] || i.modulo})` : ''}`)}">${e(i.acao)}</button></li>`).join('')}</ul>`;
+            <button type="button" class="btn btn-sm${i === primeiro ? ' btn-primary' : ''}" data-action="painelAbrir" data-args='${args(i.tela, i.aba || null, i.filtro || null, ...(i.site ? [i.site] : []))}' aria-label="${e(`${rotuloAbrir(i)}: ${i.texto}${comModulo && i.modulo ? ` (${NOME[i.modulo] || i.modulo})` : ''}`)}">${e(rotuloAbrir(i))}</button></li>`).join('')}</ul>`;
     }).join('');
 }
 
@@ -210,11 +212,11 @@ function quadroPorSite(linhas, meus = false) {
     const titulo = meus ? 'Meus sites' : 'Por site';
     if (!linhas.length) return quadro('pn-ot-sites', titulo, '<p class="pn-vazio-tx">Nenhum site neste painel. O inventário do n.ot começa pelo site, na aba Sites.</p>');
     const comSonda = linhas.some((l) => 'sonda' in l);
-    const cab = ['Site', 'Área', 'Próximo passo', 'Desvios abertos', ...(comSonda ? ['Sonda'] : []), 'Revalidar até', 'Obra até', 'Abrir'];
-    const corpo = linhas.map((l) => [e(l.nome), e(rotuloDaArea(l.area ?? areaDaFase(l.fase), l.etapa)), e(l.proximo), e(l.desvios_abertos), ...(comSonda ? [e(SONDA[l.sonda] || '—')] : []),
-        e(dataBr(l.revalidar_em)), e(dataBr(l.obra_ate)),
-        `<button type="button" class="btn btn-sm" data-action="otTela" data-args='${args('site', l.id, null)}' aria-label="${e(`Abrir ${l.nome}`)}">Abrir</button>`]);
-    return quadro('pn-ot-sites', titulo, renderDataTable(cab, corpo));
+    const cab = ['Site', 'Área', 'Próximo passo', 'Desvios abertos', ...(comSonda ? ['Sonda'] : []), 'Revalidar até', 'Obra até'];
+    // "Abrir" fica na primeira coluna: a tabela é larga e a rolagem horizontal não pode esconder a ação
+    const corpo = linhas.map((l) => [`<strong>${e(l.nome)}</strong><div><button type="button" class="btn btn-sm" data-action="otTela" data-args='${args('site', l.id, null)}' aria-label="${e(`Abrir ${l.nome}`)}">Abrir</button></div>`, e(rotuloDaArea(l.area ?? areaDaFase(l.fase), l.etapa)), e(l.proximo), e(l.desvios_abertos), ...(comSonda ? [e(SONDA[l.sonda] || '—')] : []),
+        e(dataBr(l.revalidar_em)), e(dataBr(l.obra_ate))]);
+    return quadro('pn-ot-sites', titulo, `<div class="rola-x">${renderDataTable(cab, corpo)}</div>`);
 }
 
 const RESUMO_ROCB = [['atende', 'Atende'], ['parcial', 'Parcial'], ['nao_atende', 'Não atende'], ['nao_se_aplica', 'Não se aplica'], ['nao_avaliado', 'Não avaliado']];
