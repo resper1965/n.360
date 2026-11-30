@@ -63,7 +63,22 @@ describe('recusaDaCondicao', () => {
   it('mãe de outra pergunta não deixa de ser escolha (409 com a contagem)', () => {
     const r = recusaDaCondicao(irmas, 'a', { forma: 'documento' });
     expect(r?.status).toBe(409);
-    expect(r?.error).toContain('1');
+    expect(r?.error).toMatch(/abre 1 outra/);
     expect(recusaDaCondicao(irmas, 'c', { forma: 'documento' })).toBeNull();
+  });
+  const cadeia = (n: number) => Array.from({ length: n + 1 }, (_, i) => l(`n${i}`, i ? { depende_de: `n${i - 1}`, abre_com: 'positiva' } : {}));
+  it('limite de níveis ao criar: 5 ancestrais passa, 6 é recusado', () => {
+    expect(recusaDaCondicao(cadeia(4), null, { depende_de: 'n4', abre_com: 'positiva' })).toBeNull(); // mãe com 4 ancestrais
+    const r = recusaDaCondicao(cadeia(5), null, { depende_de: 'n5', abre_com: 'positiva' }); // mãe com 5 ancestrais
+    expect(r?.status).toBe(400);
+    expect(r?.error).toMatch(/níveis/);
+  });
+  it('a subárvore também conta ao dar mãe a uma pergunta que já tem filhas', () => {
+    const sub = [l('R'), l('d1', { depende_de: 'R', abre_com: 'positiva' }), l('d2', { depende_de: 'd1', abre_com: 'positiva' }), l('d3', { depende_de: 'd2', abre_com: 'positiva' }),
+      l('x0'), l('x1', { depende_de: 'x0', abre_com: 'positiva' }), l('x2', { depende_de: 'x1', abre_com: 'positiva' })];
+    expect(recusaDaCondicao(sub, 'R', { depende_de: 'x1', abre_com: 'positiva' })).toBeNull(); // 2 + 3 = 5
+    const r = recusaDaCondicao(sub, 'R', { depende_de: 'x2', abre_com: 'positiva' }); // 3 + 3 = 6
+    expect(r?.status).toBe(400);
+    expect(r?.error).toMatch(/níveis/);
   });
 });

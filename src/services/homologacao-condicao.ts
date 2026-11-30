@@ -67,12 +67,19 @@ export function recusaDaCondicao(irmas: LinhaCondicao[], id: string | null, d: M
     const linhaMae = porId.get(mae);
     if (!linhaMae) return recusa(400, 'A pergunta-mãe precisa ser do mesmo questionário');
     if (linhaMae.forma !== 'escolha') return recusa(400, 'Só pergunta de escolha (sim, não, parcial) pode ser mãe');
-    let acima: LinhaCondicao | undefined = linhaMae;
-    for (let nivel = 1; acima?.depende_de; nivel++) {
+    // ancestrais da mãe (a mãe não conta); a pergunta terá um a mais. Passo limitado: dado estragado nunca prende o laço.
+    let ancestrais = 0;
+    for (let acima = linhaMae; acima.depende_de && ancestrais <= MAX_NIVEIS; ancestrais++) {
       if (acima.depende_de === id) return recusa(400, 'Esta condição fecha um ciclo: a pergunta-mãe já depende desta pergunta');
-      if (nivel >= MAX_NIVEIS) return recusa(400, `A cadeia de perguntas condicionadas passa de ${MAX_NIVEIS} níveis`);
-      acima = porId.get(acima.depende_de);
+      const prox = porId.get(acima.depende_de);
+      if (!prox) { ancestrais++; break; }
+      acima = prox;
     }
+    // altura do que já pende desta pergunta (0 sem filhas), também limitada
+    const filhasDe = (pais: string[]) => irmas.filter((p) => p.depende_de && pais.includes(p.depende_de)).map((p) => p.id);
+    let altura = 0;
+    for (let nivel = id ? filhasDe([id]) : []; nivel.length && altura <= MAX_NIVEIS; nivel = filhasDe(nivel)) altura++;
+    if (ancestrais + 1 + altura > MAX_NIVEIS) return recusa(400, `A cadeia de perguntas condicionadas passa de ${MAX_NIVEIS} níveis`);
   }
   if (id && forma !== 'escolha') {
     const filhas = irmas.filter((p) => p.depende_de === id).length;
