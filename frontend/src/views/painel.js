@@ -66,7 +66,7 @@ function cnpj(v) {
     return d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` : String(v || '');
 }
 
-function identidade(d, proj) {
+export function identidade(d, proj) {
     const emp = d.empresa || {};
     const razao = emp.razao_social || proj.client_name || proj.project_name || 'Empresa sem cadastro';
     const campo = (rotulo, valor, falta = 'Não informado') => `<div><dt>${rotulo}</dt><dd>${valor ? e(valor) : `<span class="pn-falta">${falta}</span>`}</dd></div>`;

@@ -25,10 +25,10 @@ window.__setFilter = function (field, value) { S[field] = value; render(); };
 window.__syncSiblingText = function () { if (this.nextElementSibling) this.nextElementSibling.textContent = this.value; };
 // __saveSoAJustification: substitui o onblur composto (salva a justificativa e
 // marca/desmarca visualmente o campo obrigatório vazio quando o controle é aplicável).
-window.__saveSoAJustification = function (id, isNA, el) {
+window.__saveSoAJustification = async function (id, isNA, el) {
     if (el.value === el.defaultValue) return; // CL-glob-03: sair do campo sem mudar não grava (e não dá 403 ao leitor)
-    el.defaultValue = el.value;
-    window.saveSoAJustification(id, el.value);
+    const valor = el.value;
+    if (await window.saveSoAJustification(id, valor) === true) el.defaultValue = valor; // após erro, sair do campo tenta de novo
     if (el.value.trim() !== '') el.classList.remove('required-missing');
     else if (isNA) el.classList.add('required-missing');
 };

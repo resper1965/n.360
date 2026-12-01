@@ -897,7 +897,7 @@ import { classeDoControle } from '../classe-controle.js';
                                     <table class="data-table" style="width:100%; table-layout:fixed">
                                         <thead>
                                             <tr>
-                                                <th style="width:34px"><input type="checkbox" class="soa-check-all" aria-label="Selecionar todos os controles desta seção" data-action-change="toggleSoASectionSelection" data-arg-el></th>
+                                                ${leitor ? '<th></th>' : `<th style="width:34px"><input type="checkbox" class="soa-check-all" aria-label="Selecionar todos os controles desta seção" data-action-change="toggleSoASectionSelection" data-arg-el></th>`}
                                                 <th style="width:75px">ID</th>
                                                 <th style="width:220px">Controle</th>
                                                 <th style="width:105px">Aplicável?</th>
@@ -936,13 +936,13 @@ import { classeDoControle } from '../classe-controle.js';
 
                         html += `
                             <tr id="soa-row-${ctrl.id}" class="soa-row" data-standard="${escapeHTML(ctrl.standard || '')}" data-title="${escapeHTML(ctrl.title || '')}" data-status="${escapeHTML(ctrl.status || 'Missing')}">
-                                <td><input type="checkbox" class="soa-check" data-id="${escapeHTML(String(ctrl.id))}" aria-label="Selecionar ${escapeHTML(parsed.code)}" data-action-change="toggleSoASelection" data-args='["${ctrl.id}"]' data-arg-el></td>
+                                ${leitor ? '<td></td>' : `<td><input type="checkbox" class="soa-check" data-id="${escapeHTML(String(ctrl.id))}" aria-label="Selecionar ${escapeHTML(parsed.code)}" data-action-change="toggleSoASelection" data-args='["${ctrl.id}"]' data-arg-el></td>`}
                                 <td style="font-weight:600;color:var(--accent-text);font-size:0.8rem;white-space:nowrap;font-variant-numeric:tabular-nums">${escapeHTML(parsed.code)}</td>
                                 <td style="font-weight:400;font-size:0.8rem;line-height:1.45;word-break:break-word">${escapeHTML(parsed.title)}</td>
                                 <td>
                                     <div class="segmented-control ${isNA ? 'not-applicable' : 'applicable'}" id="seg-toggle-${ctrl.id}">
-                                        <button type="button" class="seg-btn ${!isNA ? 'active' : ''}" ${!isNA ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Applicable"]'`}>Sim</button>
-                                        <button type="button" class="seg-btn ${isNA ? 'active' : ''}" ${isNA ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Not Applicable"]'`}>Não</button>
+                                        <button type="button" class="seg-btn ${!isNA ? 'active' : ''}" ${!isNA || leitor ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Applicable"]'`}>Sim</button>
+                                        <button type="button" class="seg-btn ${isNA ? 'active' : ''}" ${isNA || leitor ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Not Applicable"]'`}>Não</button>
                                     </div>
                                 </td>
                                 <td>
@@ -1535,21 +1535,23 @@ import { classeDoControle } from '../classe-controle.js';
     };
 
     window.saveSoAJustification = async function(ctrlId, value) {
-        if (somenteLeitura(S.user)) return;
+        if (somenteLeitura(S.user)) return false;
         const ctrl = (window.currentSoAControls || []).find(x => String(x.id) === String(ctrlId));
         // Apagar a justificativa de um controle N/A é desfazer o registro da
         // exclusão pela porta dos fundos. O campo volta ao valor gravado.
         if (ctrl && isControlNA(ctrl) && !value.trim()) {
             showToast('Controle N/A não pode ficar sem justificativa', 'error');
             render();
-            return;
+            return false;
         }
         try {
             await api('PUT', `/api/v1/controls/${ctrlId}`, { description: value });
             if (ctrl) ctrl.description = value;
             showToast('Justificativa salva');
+            return true;
         } catch(e) {
             showToast('Erro ao salvar justificativa', 'error');
+            return false;
         }
     };
 

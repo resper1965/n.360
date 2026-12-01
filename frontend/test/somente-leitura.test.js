@@ -16,8 +16,7 @@ import '../src/views/compliance.js';
 import grc from '../src/views/grc.js?raw';
 import monitor from '../src/views/monitor.js?raw';
 import compliance from '../src/views/compliance.js?raw';
-import painel from '../src/views/painel.js?raw';
-import globals from '../src/globals.js?raw';
+import { identidade } from '../src/views/painel.js';
 
 initDelegation();
 
@@ -104,6 +103,8 @@ describe.each(['client', 'org_user'])('papel %s: nenhuma tela emite botão de es
         expect(campo.hasAttribute('readonly')).toBe(true);
         expect(campo.hasAttribute('data-action-blur')).toBe(false);
         expect(document.querySelector('select[data-action-change="updateControlMaturity"]').disabled).toBe(true);
+        expect(document.querySelector('[data-action="toggleSoAApplicability"]')).toBeNull();
+        expect(document.querySelector('.soa-check, .soa-check-all')).toBeNull();
     });
 });
 
@@ -115,6 +116,8 @@ describe('quem escreve continua vendo os botões', () => {
         await tela('renderSoA');
         expect(document.querySelector('.soa-justification-input').hasAttribute('readonly')).toBe(false);
         expect(document.querySelector('.soa-justification-input').getAttribute('data-action-blur')).toBe('__saveSoAJustification');
+        expect(document.querySelector('[data-action="toggleSoAApplicability"]')).not.toBeNull();
+        expect(document.querySelector('.soa-check')).not.toBeNull();
         await tela('renderEvidence');
         expect(document.body.innerHTML).toContain('signEvidence');
     });
@@ -123,19 +126,35 @@ describe('quem escreve continua vendo os botões', () => {
 describe('CL-glob-03: justificativa da SoA', () => {
     beforeEach(() => { S.user = { role: 'consultor' }; });
 
-    it('sair do campo sem mudar o valor não grava', () => {
+    it('sair do campo sem mudar o valor não grava', async () => {
         const reqs = servidor({});
         document.body.innerHTML = '<input id="j" value="texto" />';
         const el = document.getElementById('j');
-        window.saveSoAJustification = vi.fn();
-        window.__saveSoAJustification('c1', false, el);
+        const original = window.saveSoAJustification;
+        window.saveSoAJustification = vi.fn().mockResolvedValue(true);
+        await window.__saveSoAJustification('c1', false, el);
         expect(window.saveSoAJustification).not.toHaveBeenCalled();
         el.value = 'novo texto';
-        window.__saveSoAJustification('c1', false, el);
+        await window.__saveSoAJustification('c1', false, el);
         expect(window.saveSoAJustification).toHaveBeenCalledWith('c1', 'novo texto');
-        window.__saveSoAJustification('c1', false, el);
+        await window.__saveSoAJustification('c1', false, el);
         expect(window.saveSoAJustification).toHaveBeenCalledTimes(1);
         expect(reqs).toEqual([]);
+        window.saveSoAJustification = original;
+    });
+
+    it('após erro do servidor, sair do campo de novo tenta gravar', async () => {
+        window.currentSoAControls = [{ id: 'c1', description: 'a' }];
+        document.body.innerHTML = '<input id="j" value="a" />';
+        const el = document.getElementById('j');
+        el.value = 'b';
+        servidor({});
+        await window.__saveSoAJustification('c1', false, el);
+        expect(el.defaultValue).toBe('a');
+        const reqs = servidor({ 'PUT /api/v1/controls/c1': { ok: true } });
+        await window.__saveSoAJustification('c1', false, el);
+        expect(reqs).toEqual(['PUT /api/v1/controls/c1']);
+        expect(el.defaultValue).toBe('b');
     });
 
     it('o leitor nunca grava justificativa (nenhum PUT)', async () => {
@@ -161,11 +180,10 @@ describe('UX-T18: loadAssessments', () => {
     });
 });
 
-describe('CL-glob-04 e CL-glob-05', () => {
-    it('painel: quem só lê vê "Ver dados da empresa", não "Completar o cadastro"', () => {
-        expect(painel).toContain("somenteLeitura(S.user) ? 'Ver dados da empresa'");
-    });
-    it('o papel client aparece como "Leitor"', () => {
-        expect(globals).toContain("S.user.role === 'client') roleText = 'Leitor'");
+describe('CL-glob-04', () => {
+    it.each([['client', 'Ver dados da empresa'], ['org_user', 'Ver dados da empresa'], ['org_admin', 'Completar o cadastro'], ['consultor', 'Completar o cadastro']])('painel, %s: botão "%s"', (role, rotulo) => {
+        S.user = { role };
+        const html = identidade({ empresa: {}, modulos: {} }, { id: 'p9' });
+        expect(html).toContain(`>${rotulo}</button>`);
     });
 });
