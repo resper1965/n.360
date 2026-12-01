@@ -643,7 +643,17 @@
 
         /* Hover de linha em CSS: era onmouseenter/onmouseleave inline em cada
            uma das 19 tabelas. A última linha não leva régua. */
-        .table-container { overflow: visible; }
+        .table-container {
+            overflow-x: auto; border: 1px solid var(--border);
+            /* dica de rolagem sem JS: a sombra só aparece do lado em que ainda há coluna escondida (local cobre, scroll mostra) */
+            background:
+                linear-gradient(to right, var(--bg) 30%, transparent) left center / 24px 100% no-repeat local,
+                linear-gradient(to left, var(--bg) 30%, transparent) right center / 24px 100% no-repeat local,
+                linear-gradient(to right, rgb(var(--shade) / 0.3), transparent) left center / 10px 100% no-repeat scroll,
+                linear-gradient(to left, rgb(var(--shade) / 0.3), transparent) right center / 10px 100% no-repeat scroll;
+        }
+        .table-container:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+        .table-container table { width: 100%; border-collapse: collapse; text-align: left; }
         .table-container tbody tr { transition: background var(--fast); }
         .table-container tbody tr:hover { background: rgb(var(--wash) / 0.02); }
         .table-container tbody tr:last-child td { border-bottom: 0; }
@@ -2363,3 +2373,10 @@ ul.at-ajuda { padding-left: 1.25em; }
 }
 :root[data-theme="light"] .data-table th { color: var(--text-2); }
 @media print { select.form-input, select.form-select, select { color-scheme: light; } }
+
+/* Tabelas: a primeira coluna (o nome da linha) fica à vista enquanto se rola até a coluna de ações. No celular ela comeria a metade dos 302 px. */
+@media (min-width: 641px) {
+    .table-container tbody td:first-child, .table-container th:first-child { position: sticky; left: 0; background: var(--bg); }
+    .table-container tbody td:first-child { z-index: 2; }
+    .table-container th:first-child { z-index: 4 !important; }
+}

@@ -504,8 +504,8 @@ export function renderDataTable(columns, rows, options = {}) {
     }).join('');
 
     return `
-        <div class="table-container" style="border:1px solid var(--border);">
-            <table style="width:100%; border-collapse:collapse; text-align:left;">
+        <div class="table-container" role="region" tabindex="0" aria-label="${escapeHTML(options.rotulo || 'Tabela de dados')}">
+            <table>
                 <thead><tr>${ths}</tr></thead>
                 <tbody>${trs}</tbody>
             </table>

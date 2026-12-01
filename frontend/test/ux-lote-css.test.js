@@ -1,0 +1,35 @@
+// Lote de CSS e atributos da auditoria de UX/UI (PR-03 e PR-04 do plano + quick wins): o que cada correção promete, lido do arquivo-fonte.
+import { describe, it, expect } from 'vitest';
+import { renderDataTable } from '../src/ui.js';
+
+// import.meta.glob (não readFileSync + URL): o ambiente do Vitest não serve import.meta.url como file://.
+const fonte = (g) => Object.values(g)[0];
+const CSS = fonte(import.meta.glob('../src/style.css', { query: '?raw', import: 'default', eager: true })).replace(/\/\*[\s\S]*?\*\//g, '');
+// Regra cujo seletor contém `seletor` (primeira ocorrência), até a chave de fechamento.
+const bloco = (seletor, css = CSS) => { const i = css.indexOf(seletor); if (i < 0) return ''; return css.slice(i, css.indexOf('}', i) + 1); };
+// Corpo do último `@media <cond>` (até o fim do arquivo, basta para o bloco do celular).
+const media = (cond) => { const i = CSS.lastIndexOf(`@media ${cond}`); return i < 0 ? '' : CSS.slice(i); };
+
+describe('tabelas (PR-03)', () => {
+    it('o contêiner rola na horizontal e leva a borda, sem overflow:visible', () => {
+        const r = bloco('.table-container {');
+        expect(r).toMatch(/overflow-x:\s*auto/);
+        expect(r).not.toMatch(/overflow:\s*visible/);
+        expect(r).toMatch(/border:\s*1px solid var\(--border\)/);
+    });
+    it('a primeira coluna fica fixa à esquerda acima de 640 px, com fundo opaco', () => {
+        const m = media('(min-width: 641px)');
+        expect(m).toMatch(/\.table-container (tbody td|th):first-child[^{]*\{[^}]*position:\s*sticky[^}]*left:\s*0/);
+        expect(m).toMatch(/background:\s*var\(--bg\)/);
+    });
+    it('renderDataTable marca a região rolável: foco, nome e sem estilo inline no contêiner', () => {
+        const html = renderDataTable(['A', 'B'], [['1', '2']], { rotulo: 'Evidências' });
+        const abre = html.match(/<div class="table-container"[^>]*>/)[0];
+        expect(abre).toContain('role="region"');
+        expect(abre).toContain('tabindex="0"');
+        expect(abre).toContain('aria-label="Evidências"');
+        expect(abre).not.toContain('style=');
+        expect(html).toMatch(/<table>/);
+        expect(renderDataTable(['A'], [['1']])).toContain('aria-label="Tabela de dados"');
+    });
+});
