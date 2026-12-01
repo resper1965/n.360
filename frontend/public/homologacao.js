@@ -28,6 +28,9 @@
     const MAX_ARQUIVO = 10 * 1024 * 1024;
     const TIPOS_ACEITOS = '.pdf,.doc,.docx,.png,.jpg,.jpeg';
     let anexosDoEnvio = {};
+    // o que o servidor guarda de justificativa por pergunta (de /ver e do último salvar): só assim se sabe que apagar é mudar
+    let guardadas = {};
+    let enviando = 0;
     const tamanho = (n) => (n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
     const listaDeAnexos = (id) => (anexosDoEnvio[id] || []).map((a) => `<li>${esc(a.file_name)} <span class="hq-anexo-tam">(${esc(tamanho(a.file_size))})</span>
         <button type="button" class="pub-link" data-remover="${esc(a.id)}" aria-label="${esc(`Remover ${a.file_name}`)}">Remover</button></li>`).join('');
@@ -149,6 +152,8 @@
     function mostrar(d) {
         perguntasDoEnvio = d.perguntas || [];
         anexosDoEnvio = d.anexos || {};
+        guardadas = {};
+        for (const [id, r] of Object.entries(d.respostas || {})) guardadas[id] = (r && r.justificativa) || '';
         cliente = d.cliente || '';
         $('hq-org').textContent = cliente || 'Questionário de homologação';
         if (cliente) document.title = `Questionário de homologação · ${cliente} | n.360 · ness.`;
@@ -167,13 +172,14 @@
         $('hq-conteudo').hidden = false;
     }
 
-    /** Escolha: só as marcadas. Texto e documento: só a justificativa, quando escrita. As em branco ficam como estavam no servidor. */
+    /** Escolha: só as marcadas. Texto e documento: só a justificativa, quando escrita ou apagada (em branco, para o servidor esquecer). As nunca respondidas não vão. */
     function respostas() {
         const out = {};
         for (const f of document.querySelectorAll('fieldset[data-pergunta]')) {
             const just = f.querySelector('textarea').value.trim();
             if (f.dataset.forma === 'texto' || f.dataset.forma === 'documento') {
-                if (just) out[f.dataset.pergunta] = { justificativa: just };
+                // apagado: manda em branco para o servidor esquecer o texto antigo; nunca respondida não vai
+                if (just || guardadas[f.dataset.pergunta]) out[f.dataset.pergunta] = { justificativa: just };
                 continue;
             }
             const marcada = f.querySelector('input[type="radio"]:checked');
@@ -194,12 +200,14 @@
         $('hq-msg').textContent = '';
         botao.disabled = true;
         try {
-            const r = await chamar('/api/v1/public/homologacao/salvar', { respostas: respostas() });
+            const enviadas = respostas();
+            const r = await chamar('/api/v1/public/homologacao/salvar', { respostas: enviadas });
             if (!r || r.status !== 200) {
                 if (r && r.status === 404) return falhou(r);
                 $('hq-aviso').textContent = 'Não foi possível salvar. Confira as respostas e tente de novo.';
                 return;
             }
+            for (const [id, v] of Object.entries(enviadas)) guardadas[id] = v.justificativa || '';
             mostrarPercentual(await lerJson(r));
             $('hq-msg').textContent = 'Rascunho salvo.';
         } finally {
@@ -242,6 +250,12 @@
         f.querySelector('input, textarea')?.focus({ preventScroll: true });
     }
 
+    /** Enquanto houver arquivo subindo, salvar e enviar esperam: o envio contaria uma lista de anexos incompleta. */
+    function travarEnvio(delta) {
+        enviando += delta;
+        for (const id of ['hq-salvar', 'hq-enviar', 'hq-confirma-enviar']) $(id).disabled = enviando > 0;
+    }
+
     function redesenharAnexos(f) {
         f.querySelector('.hq-anexos').innerHTML = listaDeAnexos(f.dataset.pergunta);
         mudou(false);
@@ -258,18 +272,24 @@
         corpo.append('pergunta_id', f.dataset.pergunta);
         corpo.append('arquivo', arquivo);
         entrada.disabled = true;
+        travarEnvio(1);
         $('hq-msg').textContent = 'Enviando arquivo…';
+        let ok = false;
         try {
             const r = await chamar('/api/v1/public/homologacao/anexar', corpo);
             if (r && r.status === 404) return falhou(r);
             const d = r ? await lerJson(r) : {};
             if (!r || r.status !== 201) { erro.textContent = d.error || 'Não foi possível enviar o arquivo. Tente de novo.'; return; }
-            (anexosDoEnvio[f.dataset.pergunta] ||= []).push({ id: d.id, file_name: d.file_name, file_size: d.file_size });
+            anexosDoEnvio[f.dataset.pergunta] = (anexosDoEnvio[f.dataset.pergunta] || []).concat([{ id: d.id, file_name: d.file_name, file_size: d.file_size }]);
             redesenharAnexos(f);
+            ok = true;
         } finally {
             entrada.disabled = false;
             entrada.value = '';
-            $('hq-msg').textContent = '';
+            travarEnvio(-1);
+            $('hq-msg').textContent = ok ? 'Arquivo anexado.' : '';
+            // o navegador tira o foco do campo desabilitado; se a página virou "link inválido", não há para onde voltar
+            if (!$('hq-conteudo').hidden) entrada.focus();
         }
     }
 
@@ -277,14 +297,17 @@
         const f = botao.closest('fieldset[data-pergunta]');
         const erro = f.querySelector('.hq-anexo-erro');
         erro.textContent = '';
-        botao.disabled = true;
+        // uma remoção por vez na pergunta: dois cliques seguidos não mandam duas requisições
+        const botoes = [...f.querySelectorAll('button[data-remover]')];
+        for (const b of botoes) b.disabled = true;
         const r = await chamar('/api/v1/public/homologacao/anexo/remover', { anexo_id: botao.dataset.remover });
         if (r && r.status === 404) return falhou(r);
-        if (!r || r.status !== 200) { erro.textContent = 'Não foi possível remover o arquivo. Tente de novo.'; botao.disabled = false; return; }
+        if (!r || r.status !== 200) { erro.textContent = 'Não foi possível remover o arquivo. Tente de novo.'; for (const b of botoes) b.disabled = false; return; }
         anexosDoEnvio[f.dataset.pergunta] = (anexosDoEnvio[f.dataset.pergunta] || []).filter((a) => a.id !== botao.dataset.remover);
         redesenharAnexos(f);
         // o botão clicado saiu da página: o foco iria para o corpo
         f.querySelector('input[type="file"]').focus();
+        $('hq-msg').textContent = 'Arquivo removido.';
     }
 
     async function enviar(botao) {
