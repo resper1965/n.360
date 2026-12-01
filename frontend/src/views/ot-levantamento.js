@@ -552,7 +552,7 @@ async function enviarArquivo(enviar) {
         r = await enviar();
         corpo = await r.json().catch(() => ({}));
     } catch { throw new Error('Não foi possível enviar o arquivo. Verifique a conexão e tente de novo.'); }
-    if (r.status === 401) throw sessaoTerminada(corpo, '401 no de-para do n.ot');
+    if (r.status === 401) throw await sessaoTerminada(corpo, '401 no de-para do n.ot');
     if (r.status === 429) throw new Error('Limite por hora do de-para atingido; tente mais tarde.');
     if (r.status === 422) throw new Error(`${String(corpo.error || 'A IA não respondeu').replace(/\.$/, '')}. Registre os achados à mão.`);
     if (!r.ok) throw Object.assign(new Error(corpo.error || ''), { status: r.status, body: corpo });

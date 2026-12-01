@@ -223,6 +223,53 @@ describe('api()', () => {
             expect(window.doLogout).toHaveBeenCalledTimes(1);
         });
 
+        it('401 de rota comum com sessão viva em /auth/me: não desloga e registra a rota sem a query', async () => {
+            window.doLogout = vi.fn();
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            fetchMock.mockImplementation(async (url) => (String(url).endsWith('/auth/me')
+                ? resposta({ ok: true, user: { id: 'u1' } }) : resposta({ error: 'Unauthorized' }, { status: 401 })));
+            await expect(api('GET', '/api/v1/projects?x=1')).rejects.toMatchObject({ status: 401, codigo: 'rota' });
+            expect(window.doLogout).not.toHaveBeenCalled();
+            expect(warn).toHaveBeenCalledWith(expect.stringContaining('/api/v1/projects'));
+            expect(warn.mock.calls[0][0]).not.toContain('x=1');
+        });
+
+        it('401 confirmado em /auth/me: desloga como forçado, uma vez só mesmo com chamadas em paralelo', async () => {
+            window.doLogout = vi.fn();
+            fetchMock.mockResolvedValue(resposta({ error: 'Unauthorized' }, { status: 401 }));
+            await Promise.allSettled([api('GET', '/api/v1/a'), api('GET', '/api/v1/b')]);
+            expect(window.doLogout).toHaveBeenCalledTimes(1);
+            expect(window.doLogout).toHaveBeenCalledWith({ forcado: true });
+        });
+
+        it('confirmação sem rede: não desloga (rede caída não é fim de sessão)', async () => {
+            window.doLogout = vi.fn();
+            fetchMock.mockImplementation(async (url) => {
+                if (String(url).endsWith('/auth/me')) throw new TypeError('offline');
+                return resposta({ error: 'Unauthorized' }, { status: 401 });
+            });
+            await expect(api('GET', '/api/v1/projects')).rejects.toMatchObject({ codigo: 'rota' });
+            expect(window.doLogout).not.toHaveBeenCalled();
+        });
+
+        it('401 do próprio /auth/me desloga sem pedir confirmação de novo', async () => {
+            window.doLogout = vi.fn();
+            fetchMock.mockResolvedValue(resposta({ error: 'Unauthorized' }, { status: 401 }));
+            await expect(api('GET', '/api/v1/auth/me')).rejects.toMatchObject({ codigo: 'sessao' });
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(window.doLogout).toHaveBeenCalledWith({ forcado: true });
+        });
+
+        it('confirmação que devolve inatividade reautentica no lugar', async () => {
+            window.doLogout = vi.fn();
+            window.pedirReautenticacao = vi.fn();
+            fetchMock.mockImplementation(async (url) => (String(url).endsWith('/auth/me')
+                ? resposta({ error: 'x', expired: 'inactivity' }, { status: 401 }) : resposta({ error: 'Unauthorized' }, { status: 401 })));
+            await expect(api('GET', '/api/v1/projects')).rejects.toThrow();
+            expect(window.pedirReautenticacao).toHaveBeenCalledTimes(1);
+            expect(window.doLogout).not.toHaveBeenCalled();
+        });
+
         it('nao desloga em 401 do proprio login', async () => {
             window.doLogout = vi.fn();
             fetchMock.mockResolvedValue(resposta({ error: 'Credenciais invalidas' }, { status: 401 }));
