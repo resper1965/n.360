@@ -48,7 +48,7 @@ const PURGA_RATE_LIMIT_SEG = 7 * 24 * 60 * 60;
  */
 const CARENCIA_TOKEN_AUDITOR_DIAS = 90;
 
-/** Anexo de questionário cancelado ou vencido sem resposta: 30 dias de carência (a equipe pode prorrogar o vencido nesse prazo). */
+/** Anexo de questionário NUNCA enviado, cancelado ou vencido sem resposta (o enviado é evidência e fica): 30 dias de carência (a equipe pode prorrogar o vencido nesse prazo). */
 const CARENCIA_ANEXO_HOMOLOGACAO_DIAS = 30;
 
 /**
@@ -211,8 +211,8 @@ export async function manutencaoDiaria(env: Bindings): Promise<ResultadoManutenc
   try {
     // O respondido e o concluído guardam os anexos (são a evidência da avaliação; o gatilho nem deixa apagar). 500 por noite basta e limita a rodada.
     const { results } = await env.DB.prepare(`SELECT a.id, a.r2_key FROM homologacao_anexos a JOIN homologacoes h ON h.id = a.homologacao_id
-       WHERE (h.status = 'cancelada' AND datetime(h.updated_at) <= datetime('now', ?1))
-          OR (h.status = 'aberta' AND datetime(h.expira_em) <= datetime('now', ?1)) LIMIT 500`)
+       WHERE (h.status = 'cancelada' AND h.enviada_em IS NULL AND datetime(h.updated_at) <= datetime('now', ?1))
+          OR (h.status = 'aberta' AND h.enviada_em IS NULL AND datetime(h.expira_em) <= datetime('now', ?1)) LIMIT 500`)
       .bind(`-${CARENCIA_ANEXO_HOMOLOGACAO_DIAS} days`).all<{ id: string; r2_key: string }>();
     let apagados = 0;
     for (const a of results) {

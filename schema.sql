@@ -2199,10 +2199,10 @@ BEFORE UPDATE ON homologacao_anexos
 BEGIN
     SELECT RAISE(ABORT, 'homologacao: anexo nao se altera');
 END;
--- Depois do envio o anexo é evidência: não se apaga. Aberta (o fornecedor remove) e cancelada (a manutenção purga) deixam apagar.
+-- Depois do envio o anexo é evidência: não se apaga, nem se o questionário for cancelado depois (enviada_em fica). Aberta (o fornecedor remove) e cancelada sem envio (a manutenção purga) deixam apagar.
 CREATE TRIGGER IF NOT EXISTS homologacao_anexo_fica
 BEFORE DELETE ON homologacao_anexos
-WHEN EXISTS (SELECT 1 FROM homologacoes h WHERE h.id = OLD.homologacao_id AND h.status IN ('respondida', 'concluida'))
+WHEN EXISTS (SELECT 1 FROM homologacoes h WHERE h.id = OLD.homologacao_id AND (h.enviada_em IS NOT NULL OR h.status IN ('respondida', 'concluida')))
 BEGIN
     SELECT RAISE(ABORT, 'homologacao: anexo de questionario enviado nao se apaga');
 END;

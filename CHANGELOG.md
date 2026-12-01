@@ -16,7 +16,7 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 - Consultoria: cada pergunta tem forma (escolha, texto ou documento); só a de escolha pode ser mãe de outra. Na ficha da avaliação aparecem o texto e os anexos, e a pergunta que o fornecedor não viu fica marcada como não exibida. Baixar o anexo é só da equipe, com trilha.
 - Fornecedor: responde por texto ou anexa PDF, Word, PNG ou JPG (10 MB por arquivo, 3 por pergunta, 100 arquivos e 300 MB por questionário). Depois do envio nada entra nem sai.
-- Servidor: o corpo do upload é lido com teto e os três limites valem dentro do `INSERT`, mesmo com envios simultâneos; no envio, o anexo de pergunta escondida é apagado junto com o fechamento. A manutenção apaga os anexos do questionário cancelado ou vencido sem resposta 30 dias depois; questionário respondido e depois cancelado também os perde 30 dias após o cancelamento. Sem antivírus.
+- Servidor: o corpo do upload é lido com teto e os três limites valem dentro do `INSERT`, mesmo com envios simultâneos; no envio, o anexo de pergunta escondida é apagado junto com o fechamento. A manutenção apaga os anexos do questionário nunca enviado (cancelado antes do envio, ou vencido sem resposta) 30 dias depois; o anexo de questionário enviado não é purgado, mesmo se cancelado depois (decisão do dono, 01/12/2026; gatilho `homologacao_anexo_fica` e condição da purga por `enviada_em`). Sem antivírus.
 - Sem migration nova: a tabela `homologacao_anexos` veio na 0123 (ainda NÃO aplicada em produção).
 
 ### Questionário do fornecedor: pergunta condicionada (fatia 1 de 3; migration 0123)

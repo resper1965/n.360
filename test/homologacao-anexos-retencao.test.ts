@@ -35,7 +35,11 @@ beforeAll(async () => {
   await homologacaoComAnexo('rt-vencida-31', '-31 days', '-60 days');
   // venceu há muito, mas o prazo foi prorrogado: expira_em está no futuro
   await homologacaoComAnexo('rt-prorrogada', '+5 days', '-60 days');
+  // enviada pelo fornecedor e cancelada depois, há mais de 30 dias: é evidência, fica (decisão do dono, 01/12/2026)
+  await homologacaoComAnexo('rt-enviada-cancelada', '+5 days', '-60 days');
   await env.DB.batch([
+    env.DB.prepare(`UPDATE homologacoes SET status = 'respondida', enviada_em = datetime('now', '-50 days') WHERE id = 'rt-enviada-cancelada'`),
+    env.DB.prepare(`UPDATE homologacoes SET status = 'cancelada', updated_at = datetime('now', '-40 days') WHERE id = 'rt-enviada-cancelada'`),
     env.DB.prepare(`UPDATE homologacoes SET status = 'cancelada', updated_at = datetime('now', '-40 days') WHERE id = 'rt-cancelada-velha'`),
     env.DB.prepare(`UPDATE homologacoes SET status = 'cancelada', updated_at = datetime('now', '-2 days') WHERE id = 'rt-cancelada-nova'`),
     env.DB.prepare(`UPDATE homologacoes SET status = 'cancelada', updated_at = datetime('now', '-29 days') WHERE id = 'rt-cancelada-29'`),
@@ -45,16 +49,17 @@ beforeAll(async () => {
 });
 
 describe('retenção dos anexos do questionário', () => {
-  it('purga linha e objeto da cancelada e da vencida há mais de 30 dias; guarda o resto', async () => {
+  it('purga linha e objeto da cancelada e da vencida há mais de 30 dias; guarda o resto (inclusive o enviado e cancelado depois)', async () => {
     const r = await manutencaoDiaria(workerEnv() as unknown as Bindings);
     expect(r.retencao.homologacao_anexos).toBe(4);
     const restam = (await env.DB.prepare('SELECT homologacao_id FROM homologacao_anexos ORDER BY homologacao_id').all<{ homologacao_id: string }>()).results.map((l) => l.homologacao_id);
-    expect(restam).toEqual(['rt-cancelada-29', 'rt-cancelada-nova', 'rt-prorrogada', 'rt-respondida', 'rt-vencida-29', 'rt-vencida-nova']);
+    expect(restam).toEqual(['rt-cancelada-29', 'rt-cancelada-nova', 'rt-enviada-cancelada', 'rt-prorrogada', 'rt-respondida', 'rt-vencida-29', 'rt-vencida-nova']);
     expect(await env.STORAGE.head(`homologacoes/${P}/rt-cancelada-velha/a`)).toBeNull();
     expect(await env.STORAGE.head(`homologacoes/${P}/rt-vencida-velha/a`)).toBeNull();
     expect(await env.STORAGE.head(`homologacoes/${P}/rt-cancelada-31/a`)).toBeNull();
     expect(await env.STORAGE.head(`homologacoes/${P}/rt-vencida-31/a`)).toBeNull();
     expect(await env.STORAGE.head(`homologacoes/${P}/rt-respondida/a`)).not.toBeNull();
+    expect(await env.STORAGE.head(`homologacoes/${P}/rt-enviada-cancelada/a`)).not.toBeNull();
   });
 
   it('um objeto que falha vira uma entrada em falhas, os outros saem e a contagem é a dos apagados', async () => {

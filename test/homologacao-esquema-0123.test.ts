@@ -50,5 +50,8 @@ describe('migration 0123', () => {
     await env.DB.prepare(`DELETE FROM homologacao_anexos WHERE id IN ('e123-a3', 'e123-a4')`).run();
     await env.DB.prepare(`UPDATE homologacoes SET status = 'respondida', enviada_em = CURRENT_TIMESTAMP WHERE id = 'e123-aberta'`).run();
     await expect(env.DB.prepare(`DELETE FROM homologacao_anexos WHERE id = 'e123-a1'`).run()).rejects.toThrow(/anexo/);
+    // enviado e cancelado depois: continua evidência
+    await env.DB.prepare(`UPDATE homologacoes SET status = 'cancelada' WHERE id = 'e123-aberta'`).run();
+    await expect(env.DB.prepare(`DELETE FROM homologacao_anexos WHERE id = 'e123-a1'`).run()).rejects.toThrow(/anexo/);
   });
 });

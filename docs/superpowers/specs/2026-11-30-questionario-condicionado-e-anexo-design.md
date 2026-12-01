@@ -63,8 +63,8 @@ Três gatilhos, no molde do `homologacao_imutavel` (o SQLite pede um por evento)
 
 - `homologacao_anexo_so_aberta`: `BEFORE INSERT` recusa quando a homologação não está `aberta`.
 - `homologacao_anexo_imutavel`: `BEFORE UPDATE` recusa sempre.
-- `homologacao_anexo_fica`: `BEFORE DELETE` recusa quando a homologação está `respondida` ou `concluida`. Aberta e cancelada deixam
-  apagar (o fornecedor remove; a manutenção purga).
+- `homologacao_anexo_fica`: `BEFORE DELETE` recusa quando a homologação foi enviada (`enviada_em` preenchido) ou está `respondida` ou `concluida`. Aberta e
+  cancelada sem envio deixam apagar (o fornecedor remove; a manutenção purga).
 
 `pergunta_id` não tem chave estrangeira: aponta para a pergunta CONGELADA em `perguntas_json`, que pode não existir mais no modelo.
 
@@ -157,8 +157,10 @@ Lado da equipe, em `src/routes/homologacoes.ts` (faixa `privacy`, quem já lê a
 - `GET /projects/:id/homologacoes/:hid/anexos/:anexoId` baixa: `Content-Disposition: attachment`, `nosniff`, `no-store`, nome
   codificado (o molde de `baixarAnexo`). Em `FORA_DO_AGENTE`, como os outros anexos. Trilha `homologacao.anexo_baixado` só com ids.
 
-**Retenção** (`src/manutencao.ts`): apaga linha e objeto dos anexos de homologação `cancelada` há mais de 30 dias e de
-homologação `aberta` vencida há mais de 30 dias. `respondida` e `concluida` guardam os anexos: são a evidência da avaliação.
+**Retenção** (`src/manutencao.ts`): apaga linha e objeto dos anexos de homologação `cancelada` (sem `enviada_em`) há mais de 30 dias e de
+homologação `aberta` vencida há mais de 30 dias. Questionário enviado (`respondida`, `concluida`, ou `cancelada` depois do envio) guarda os anexos: são a evidência da avaliação.
+
+Decisão do dono (01/12/2026): anexo de questionário enviado não é purgado, mesmo se cancelado depois.
 
 **Exportação de portabilidade:** `homologacao_anexos` tem `project_id` e sai como as outras tabelas (chave, hash e tamanho); o
 arquivo não vai, como já acontece com a evidência (`src/portabilidade.ts`).
