@@ -22,3 +22,19 @@ describe('busca da SoA', () => {
     expect(CSS).toMatch(/\.form-input:focus-visible/);
   });
 });
+
+describe('alvos e cabeçalho no celular', () => {
+  it('o link de login e o botão de contexto têm 44 px de alvo', () => {
+    expect(bloco('.login-link {')).toMatch(/min-height:\s*44px/);
+    expect(bloco('.toggle-context {')).toMatch(/min-height:\s*44px/);
+  });
+  it('o resumo "Ver como tabela" tem pelo menos 24 px', () => {
+    expect(bloco('.pn-equiv summary')).toMatch(/min-height:\s*24px/);
+  });
+  it('até 640 px o cabeçalho quebra linha e o painel do sino não estoura', () => {
+    const i = CSS.lastIndexOf('@media (max-width: 640px)');
+    const m = CSS.slice(i);
+    expect(m).toMatch(/\.header-right\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(m).toMatch(/\.notif-dropdown\s*\{[^}]*position:\s*fixed/);
+  });
+});
