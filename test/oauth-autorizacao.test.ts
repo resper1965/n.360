@@ -310,6 +310,11 @@ describe('Autorização OAuth do agente', () => {
     expect(html).toContain('name="projeto"');
     expect(html).not.toMatch(/<input[^>]*name="projeto"[^>]*checked/);
     expect(html).toMatch(/<input[^>]*name="projeto"[^>]*required/);
+    // 375 px sem rolagem horizontal (box-sizing) e rádios agrupados e legíveis por leitor de tela
+    expect(html).toContain('*{box-sizing:border-box}');
+    expect(html).toContain('accent-color:#00ade8');
+    expect(html).toMatch(/<fieldset><legend>Cliente<\/legend>/);
+    expect(html).toMatch(/<fieldset><legend>Com qual papel\?<\/legend>/);
   });
 
   it('rotas antigas seguem fora do OAuthProvider', async () => {
