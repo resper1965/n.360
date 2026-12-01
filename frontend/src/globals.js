@@ -1662,6 +1662,9 @@ window.initApp = async function initApp() {
         if (noInicio) { S.activeProject = null; S.currentProject = null; }
         // Stakeholder não alcança leads, projetos nem controles (403 em todos): não os pede.
         if (!ehStakeholder) await loadAll();
+        // A sessão caiu durante o carregamento (um 401 confirmado fez o logout forçado e o loader engoliu o erro): nada de consumir o
+        // retorno guardado nem de iniciar o poll; o retorno fica para o próximo login.
+        if (!S.token || !S.user) return;
 
         const isClient = S.user && (S.user.role === 'org_admin' || S.user.role === 'org_user' || S.user.role === 'client');
         if (isClient && S.user.client_project_id) {

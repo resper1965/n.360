@@ -245,6 +245,20 @@ describe('initApp depois de sessão que terminou à força: volta à mesma tela 
         expect(navigate).toHaveBeenCalledWith('inicio');
         expect(S.activeProject).toBeNull();
     });
+    it('sessão que cai DURANTE o loadAll: para antes de consumir o retorno e de iniciar o poll, e o retorno fica para o próximo login', async () => {
+        guarda({});
+        apiMock.mockImplementation(async (m, url) => {
+            if (url === '/api/v1/auth/me') return { user: { id: 'u1', email: 'a@b.c', role: 'consultor' } };
+            if (url === '/api/v1/legal/pending') return { pendentes: [], bloqueia: false, avisa: false };
+            if (url === '/api/v1/projects') { window.doLogout({ forcado: true }); throw new Error('401'); }
+            return [];
+        });
+        await window.initApp();
+        expect(S.token).toBeNull();
+        expect(navigate).not.toHaveBeenCalled();
+        expect(JSON.parse(sessionStorage.getItem('niso_retorno')).userId).toBe('u1'); // o do logout forçado, não consumido
+        expect(vi.getTimerCount()).toBe(0);
+    });
     it('/auth/me que dá 401: api() já avisou e encerrou; o initApp não repete o logout', async () => {
         const logout = vi.spyOn(window, 'doLogout');
         apiMock.mockImplementation(async (m, url) => { if (url === '/api/v1/auth/me') throw Object.assign(new Error('x'), { codigo: 'sessao' }); return []; });
