@@ -610,7 +610,7 @@ function painelRegistro(i, projectId, id, editar, encerrar) {
         <h4 class="mt-4 mb-2">Evidências</h4><div id="in-anexos"></div>
         ${editar ? `<h4 class="mt-4 mb-2">Avaliar o risco</h4>
             <div class="form-group"><select class="form-input" id="in-risco" aria-label="Risco ao titular">${opcoes(RISCOS, i.risco_titular)}</select></div>
-            <div class="form-group"><textarea class="form-input" id="in-aval" rows="2" maxlength="5000" placeholder="Justificativa">${escapeHTML(i.avaliacao_texto || '')}</textarea></div>
+            <div class="form-group"><textarea class="form-input" id="in-aval" rows="2" maxlength="5000" aria-label="Justificativa da avaliação" placeholder="Justificativa">${escapeHTML(i.avaliacao_texto || '')}</textarea></div>
             <button class="btn btn-sm" data-action="avaliarRiscoIncidente" data-args='${args(projectId, id)}'>Salvar avaliação</button>` : ''}
         ${encerrar ? `<div class="mt-4"><div id="in-encerrar"></div>
             <button class="btn btn-ghost btn-sm" data-action="pedirEncerramentoIncidente" data-args='${args(projectId, id, !!i.comunicacao_anpd_em || i.situacao_anpd === 'nao_exigida', i.risco_titular || null)}'>Encerrar incidente</button></div>` : ''}
