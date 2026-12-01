@@ -17,8 +17,18 @@ const falha = (e, padrao) => showToast((e && e.message) || padrao, 'error');
 
 let estado = { aba: 'medio', dados: null, projeto: null };
 
+// Quantas perguntas descendem de `id` (A→B→C: tirar A tira B e C, como faz `semOrfas` no envio).
+function descendentes(perguntas, id) {
+    const vistas = new Set([id]);
+    for (let fila = [id]; fila.length;) {
+        const mae = fila.shift();
+        for (const x of perguntas) if (x.depende_de === mae && !vistas.has(x.id)) { vistas.add(x.id); fila.push(x.id); }
+    }
+    return vistas.size - 1;
+}
+
 function blocoModelo(perguntas, editar) {
-    const filhasDe = (id) => perguntas.filter((x) => x.depende_de === id && x.usada).length;
+    const filhasDe = (id) => descendentes(perguntas.filter((x) => x.usada), id);
     const linhas = perguntas.map((p) => `<tr><td>${escapeHTML(p.tema)}</td>
         <td>${escapeHTML(p.texto)}${p.forma && p.forma !== 'escolha' ? ` <span class="t-dim">(${escapeHTML(rotuloDaForma(p.forma))})</span>` : ''}${p.depende_de ? `<div class="t-dim">${escapeHTML(textoDaCondicao(p, perguntas))}</div>` : ''}</td>
         <td>${!p.ativa ? 'Desativada no modelo' : editar
@@ -109,7 +119,7 @@ window.questionariosTecla = function (e, atual) {
 };
 
 // Quantas perguntas saem junto: contadas na hora do clique, sobre o que a tela mostra agora (o número do HTML envelhece).
-const filhasAgora = (id, fonte, filtro) => ((estado.dados && estado.dados.perguntas) || []).filter((x) => x.fonte === fonte && x.depende_de === id && filtro(x)).length;
+const filhasAgora = (id, fonte, filtro) => descendentes(((estado.dados && estado.dados.perguntas) || []).filter((x) => x.fonte === fonte && filtro(x)), id);
 const avisoDeFilhas = (n) => `${n === 1 ? 'Uma pergunta depende' : `${n} perguntas dependem`} desta e ${n === 1 ? 'sai' : 'saem'} do questionário junto.`;
 
 window.usarPerguntaModelo = async function (id, filhasDoHtml) {

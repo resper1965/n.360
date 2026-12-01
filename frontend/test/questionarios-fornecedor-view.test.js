@@ -255,6 +255,24 @@ describe('pergunta condicionada no editor (migration 0123)', () => {
         expect(apiMock).not.toHaveBeenCalled();
     });
 
+    it('projeto: a confirmação conta a cadeia inteira (A→B→C: tirar A tira duas)', async () => {
+        const cadeia = { ...DO_PROJETO, perguntas: [
+            ...DO_PROJETO.perguntas,
+            { ...p('n', 'Qual a data da política?', { depende_de: 'f', abre_com: 'positiva' }), fonte: 'modelo', usada: true, tipo: 'medio' },
+        ] };
+        apiMock.mockImplementation(async (metodo, caminho) => {
+            if (metodo === 'GET' && caminho === '/api/v1/fornecedor-modelos') return COM_CONDICAO;
+            if (metodo === 'GET' && caminho.startsWith('/api/v1/projects/p1/homologacoes/perguntas?tipo=')) return cadeia;
+            return { ok: true };
+        });
+        await window.renderQuestionariosFornecedor(...tela());
+        expect(JSON.parse(el('qf-usar-m').dataset.args)).toEqual(['m', 2]);
+        window.confirmar = vi.fn(async () => false);
+        el('qf-usar-m').checked = false;
+        await window.usarPerguntaModelo('m', 2);
+        expect(window.confirmar).toHaveBeenCalledWith(expect.stringContaining('2 perguntas dependem'), expect.anything());
+    });
+
     it('projeto: a mãe fora da lista desta aba continua escolhida e o salvar a mantém', async () => {
         const lista = { ...DO_PROJETO, perguntas: [
             { ...p('q2', 'Qual provedor?', { depende_de: 'so-do-outro-tipo', abre_com: 'negativa' }), fonte: 'projeto', usada: true, tipo: null, origem: 'projeto' },
