@@ -12,6 +12,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: lote de páginas públicas, relatórios do servidor e e-mails
+
+- OAuth do agente: sem rolagem horizontal em 375 px, clientes e papéis em `fieldset`/`legend`, rádios com `accent-color` e alvo de 44 px, contorno de campo com contraste 3:1.
+- Relatórios RoPA e RIPD: datas de assinatura/aprovação em dd/mm/aaaa (fuso de Brasília), `viewport` para celular e selos em português (Ativo, Aprovado, Rascunho; risco Baixo/Médio/Alto).
+- Auditor externo: "Baixar" diz o arquivo e a tabela da SoA é região focável por teclado. Portal de políticas: botão desabilitado ao pedir o código e etapa do código sem atraso. Solicitação do titular: "Escolha o tipo" como opção inicial e texto útil para o erro 400. Campos das páginas públicas com contorno 3:1.
+- E-mails: sem rolagem horizontal em 375 px (rótulo sem largura fixa, valores sem mono em negrito), título do pedido de aprovação sem o tipo repetido, assunto do resumo de prazos nas amostras. `docs/design/emails` regenerado.
+
 ### Questionário do fornecedor: catálogo padrão da planilha (fatia 3 de 3)
 
 - Consultoria: os modelos de questionário passam a nascer com o catálogo da planilha "Avaliação de Fornecedores - Sugestão" (167 perguntas, com forma e condição), mais três das 12 genéricas que a planilha não cobre (certificações, DPA, transferência internacional). Por tipo: pequeno 82, médio 144, crítico 170 perguntas ativas.
