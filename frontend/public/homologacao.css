@@ -17,7 +17,7 @@
 .hq-opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 .hq-opcao input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .hq-just-rotulo { display: block; margin: 4px 0; color: var(--text-dim); font-size: 13px; }
-.hq-just { display: block; width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 0; background: var(--bg); color: var(--text); font: 400 16px/1.5 var(--font-body); resize: vertical; }
+.hq-just { display: block; width: 100%; padding: 8px 10px; border: 1px solid var(--text-dim); border-radius: 0; background: var(--bg); color: var(--text); font: 400 16px/1.5 var(--font-body); resize: vertical; }
 .hq-just:focus { border-color: var(--accent); }
 .hq-vazio { margin: 0; color: var(--text-dim); }
 

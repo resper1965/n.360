@@ -313,6 +313,7 @@ describe('Autorização OAuth do agente', () => {
     // 375 px sem rolagem horizontal (box-sizing) e rádios agrupados e legíveis por leitor de tela
     expect(html).toContain('*{box-sizing:border-box}');
     expect(html).toContain('accent-color:#00ade8');
+    expect(html).toContain('border:1px solid #94a3b8'); // contorno do campo 3:1 (WCAG 1.4.11)
     expect(html).toMatch(/<fieldset><legend>Cliente<\/legend>/);
     expect(html).toMatch(/<fieldset><legend>Com qual papel\?<\/legend>/);
   });
