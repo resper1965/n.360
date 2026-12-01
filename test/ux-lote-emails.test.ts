@@ -26,8 +26,21 @@ describe('e-mails', () => {
     expect(m.html).not.toContain('Aprovação pedida: Política:');
   });
 
+  it('risco: o prefixo longo sai e o tipo é "Aceite de risco residual"; título legítimo com dois pontos fica inteiro', () => {
+    const q = { cliente: 'Cliente', pessoa: null };
+    const r = emailPedidoAprovacao({ tipo: 'risco', titulo: 'Aceite do risco residual: Vazamento (CRM)', papel: 'ceo', nome: null, link: 'https://x.lat/', quem: q });
+    expect(r.html).toContain('Aprovação pedida: Vazamento (CRM)');
+    expect(r.html).toContain('Aceite de risco residual');
+    expect(r.html).not.toContain('>Documento<');
+    const d = emailPedidoAprovacao({ tipo: 'documento', titulo: 'Documento: Plano: fase 1', papel: 'ciso', nome: null, link: 'https://x.lat/', quem: q });
+    expect(d.html).toContain('Aprovação pedida: Plano: fase 1');
+    const s = emailPedidoAprovacao({ tipo: 'politica', titulo: 'Plano: fase 1', papel: 'ciso', nome: null, link: 'https://x.lat/', quem: q });
+    expect(s.html).toContain('Aprovação pedida: Plano: fase 1');
+  });
+
   it('resumo de prazos tem assunto próprio (o gerador de amostras mostrava "undefined")', () => {
     expect(assuntoResumo(1)).toBe('n.360: 1 prazo para acompanhar');
+    expect(assuntoResumo(0)).toBe('n.360: 0 prazos para acompanhar');
     expect(assuntoResumo(3)).toBe('n.360: 3 prazos para acompanhar');
   });
 });

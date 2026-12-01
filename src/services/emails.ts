@@ -131,7 +131,11 @@ export function emailCiencia(d: { titulo: string; nome: string | null; link: str
 
 const TIPO_PEDIDO: Record<string, string> = {
   dpia: 'RIPD (DPIA)', politica: 'Política', documento: 'Documento', excecao: 'Exceção a documento',
-  tratamento: 'Tratamento (RoPA)', avaliacao_terceiro: 'Avaliação de fornecedor',
+  tratamento: 'Tratamento (RoPA)', risco: 'Aceite de risco residual', avaliacao_terceiro: 'Avaliação de fornecedor',
+};
+/** Prefixo que `titulo()` de cada tipo grava em pedidos.titulo (src/services/pedidos.ts). */
+const PREFIXO_TITULO: Record<string, string> = {
+  dpia: 'DPIA: ', politica: 'Política: ', documento: 'Documento: ', excecao: 'Exceção: ', tratamento: 'Tratamento: ', risco: 'Aceite do risco residual: ',
 };
 const PAPEL_PEDIDO: Record<string, string> = { ciso: 'Líder SGSI', ceo: 'Direção (CEO)' };
 
@@ -144,7 +148,8 @@ export function emailPedidoAprovacao(d: { tipo: string; titulo: string; papel: s
   const tipo = TIPO_PEDIDO[d.tipo] ?? 'Documento';
   const papel = PAPEL_PEDIDO[d.papel] ?? d.papel;
   // o título guardado já traz o tipo ("Política: X"): o e-mail diz o tipo à parte
-  const nome = d.titulo.replace(/^[^:\n]{2,24}:\s+/, '');
+  const pref = PREFIXO_TITULO[d.tipo] ?? '';
+  const nome = pref && d.titulo.startsWith(pref) ? d.titulo.slice(pref.length) : d.titulo;
   return com(`${cliente} pede a sua aprovação: ${d.titulo}`, {
     previa: `${tipo} "${d.titulo}" aguarda a sua aprovação como ${papel}.`,
     titulo: `Aprovação pedida: ${nome}`,

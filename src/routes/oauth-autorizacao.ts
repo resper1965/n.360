@@ -64,7 +64,6 @@ input[type=email],input[type=password],input[type=text]{width:100%;box-sizing:bo
 button{margin-top:24px;width:100%;padding:12px;border:0;border-radius:0;background:#00ade8;color:#04121c;font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
 .op{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.14)}
 .erro{color:#fca5a5}.nota{font-size:13px;color:#94a3b8}
-h2{font:600 17px Montserrat,system-ui,sans-serif;margin:24px 0 0}
 fieldset{border:0;margin:0;padding:0;min-width:0}legend{font:600 17px Montserrat,system-ui,sans-serif;padding:0;margin:24px 0 0}
 input[type=radio]{accent-color:#00ade8;width:20px;height:20px;flex:none;margin:0}.op{min-height:44px}
 </style></head><body><main><div class="marca">n<span>.</span>iso</div>${corpo}</main></body></html>`;

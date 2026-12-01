@@ -5,6 +5,7 @@ import { semRastros, logAudit, requireResourceAccess, escapeHtml, autoridadeDeAs
 import { COLUNAS_REVOGACAO } from './controls';
 import { validateBody, ropaSchema, copilotoRopaSchema, ropaApprovalSchema, revogarRopaSchema, ropaImportarSchema, liaSalvarSchema, tratamentoItensSchema, tratamentoDepartamentosSchema, tratamentoTransferenciaSchema, tratamentoImpactoSchema, tratamentoCicloSchema, tratamentoBasesSchema, riscoAtividadeCriarSchema, riscoAtividadeAtualizarSchema, acaoAtividadeCriarSchema, acaoAtividadeAtualizarSchema, riscoAceiteSchema, riscoRevogarAceiteSchema } from '../schemas';
 import { dataBr } from '../services/email-layout';
+import { STATUS, traduz } from '../services/exportacao';
 import { comEvidenciasDoTratamento } from '../services/evidencia-riscos';
 import { aceitarRisco, revogarAceite, conferirAceite, recusaDoStatus, comAceite, RECUSA_STATUS_ACEITO, RECUSA_EXCLUIR_COM_ACEITE, temAceiteRegistrado, type RiscoBase } from '../services/aceite-risco';
 import { listarRiscos, criarRisco, atualizarRisco, apagarRisco, listarAcoes, criarAcao, atualizarAcao, apagarAcao, riscosDoMapa, gapsDoProjeto, sqlAreaDaAtividade } from '../services/riscos-atividade';
@@ -666,9 +667,6 @@ projectRopaApp.post('/:recordId/approve', async (c) => {
   }
 });
 
-/** Selo do relatório em português; valor desconhecido sai como está. */
-const SELO_ROPA: Record<string, string> = { Active: 'Ativo', Approved: 'Aprovado', Draft: 'Rascunho', 'Under Review': 'Em revisão', Inactive: 'Cancelado' };
-
 projectRopaApp.get('/report', async (c) => {
   try {
     const projectId = c.req.param('projectId');
@@ -706,14 +704,14 @@ projectRopaApp.get('/report', async (c) => {
       const ciclo = cicloEmTexto(etapasDe(doRegistro(ciclosDoProjeto.results as (Omit<EtapaLida, 'rotulo'> & { ropa_id: string })[], r.id)));
       const falta = naoInformados(r.dados_importados);
       const simNao = (coluna: string) => (falta.includes(coluna) ? 'Não informado (importado, não revisado)' : r[coluna] ? 'Sim' : 'Não');
-      const cisoSig = r.ciso_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ciso_approved_by)} em ${dataBr(r.ciso_approved_at)}</span>` : '<span style="color: var(--warning)">Aguardando Líder SGSI</span>';
-      const ceoSig = r.ceo_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ceo_approved_by)} em ${dataBr(r.ceo_approved_at)}</span>` : '<span style="color: var(--warning)">Aguardando Direção Executiva</span>';
+      const cisoSig = r.ciso_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ciso_approved_by)} em ${dataBr(r.ciso_approved_at) || 'data não registrada'}</span>` : '<span style="color: var(--warning)">Aguardando Líder SGSI</span>';
+      const ceoSig = r.ceo_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ceo_approved_by)} em ${dataBr(r.ceo_approved_at) || 'data não registrada'}</span>` : '<span style="color: var(--warning)">Aguardando Direção Executiva</span>';
       
       rowsHtml += `
         <div class="ropa-card">
           <div class="ropa-card-header">
             <h3>${escapeHtml(r.processing_purpose)}</h3>
-            <span class="ropa-status status-${escapeHtml(r.status)}">${escapeHtml(SELO_ROPA[r.status] ?? r.status)}</span>
+            <span class="ropa-status status-${escapeHtml(r.status)}">${escapeHtml(traduz(STATUS, r.status))}</span>
           </div>
           <div class="ropa-card-body">
             <div class="ropa-field">
