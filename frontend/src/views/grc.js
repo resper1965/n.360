@@ -1756,7 +1756,7 @@ window.__grcCloseExecAudit = function (id) {
 
     async function renderAuditExecution(c, h, a) {
         h.textContent = 'Executar Auditoria Interna';
-        a.innerHTML = `<button data-action="navigate" data-args='["audits"]' class="btn borda-cor">Voltar ao Calendário</button>`;
+        a.innerHTML = `<button data-action="navigate" data-args='["audits"]' class="btn borda-cor">Voltar às auditorias</button>`;
         if (!S.activeAuditId) {
             c.innerHTML = '<div class="p-8 t-center t-dim">Selecione uma auditoria no calendário.</div>';
             return;
@@ -1861,7 +1861,7 @@ window.__grcCloseExecAudit = function (id) {
             `;
             c.innerHTML = html;
         } catch(e) {
-            // `a` fica: "Voltar ao Calendário" continua valendo.
+            // `a` fica: "Voltar às auditorias" continua valendo.
             window.falhaDeCarga(c, null, 'Não foi possível carregar a execução da auditoria.', e);
         }
     }

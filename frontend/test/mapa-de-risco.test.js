@@ -158,10 +158,10 @@ describe('Gestão de Riscos (lista, a vista padrão)', () => {
         const f = await abrir(LISTA);
         expect([...el('mr-f-motivo').options].map((o) => o.textContent)).toEqual(['Todos', 'Retenção', 'Vazamento']);
         expect([...el('mr-f-area').options].map((o) => o.textContent)).toEqual(['Todos', 'Jurídico', 'Recursos Humanos']);
-        expect(el('mr-contagem').textContent).toBe('3');
+        expect(el('mr-contagem').textContent).toMatch(/: 3$/);
         filtrar('mr-f-motivo', 'Vazamento');
         expect(linhas()).toHaveLength(2);
-        expect(el('mr-contagem').textContent).toBe('2 de 3');
+        expect(el('mr-contagem').textContent).toMatch(/: 2 de 3$/);
         filtrar('mr-f-area', 'Recursos Humanos');
         expect(linhas()).toHaveLength(1);
         filtrar('mr-f-motivo', '');

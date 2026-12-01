@@ -72,7 +72,7 @@ async function renderPartes(c, h, a) {
             ...(privacy ? [] : [{ chave: 'tipo', rotulo: 'Tipo', valor: p => p.tipo, opcoes: Object.entries(TIPOS).sort((x, y) => x[1].localeCompare(y[1], 'pt-BR')) }]),
             { chave: 'situacao', rotulo: 'Situação', valor: p => (p.status === 'ativa' ? 'ativa' : 'inativa'), opcoes: [['ativa', 'Ativa'], ['inativa', 'Inativa']] },
         ],
-        vazio: { titulo: privacy
+        vazio: { acao: editar ? `<button class="btn btn-secondary" data-action="importarPartes" data-args='${escapeHTML(JSON.stringify(args))}'>Importar do projeto</button>` : '', titulo: privacy
             ? 'Nenhuma pessoa cadastrada. Cadastre o encarregado e quem responde pelos tratamentos, ou traga quem já está no projeto.'
             : 'Nenhuma parte cadastrada. Use "Importar do projeto" para trazer governança e partes interessadas.' },
     });

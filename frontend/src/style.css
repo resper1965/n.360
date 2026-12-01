@@ -400,6 +400,7 @@
         .notif-item { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); font-size: 0.75rem; cursor: pointer; transition: 0.2s; }
         .notif-item:hover { background: var(--surface-hover); }
         .notif-item.unread { background: var(--surface-2); }
+        .notif-resto { padding: 0.75rem 1rem; }
         .notif-time { font-size: var(--fs-xs); color: var(--text-dim); margin-top: 0.25rem; }
 
         /* ——— CONTENT —————————————————————————————————————— */

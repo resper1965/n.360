@@ -67,3 +67,42 @@ describe('gaveta e trilha no celular (PR-04b)', () => {
         expect(m).toMatch(/\.notif-item\s*\{[^}]*min-height:\s*44px/);
     });
 });
+
+// Textos e atributos por tela: lidos do fonte (a tela inteira exigiria o servidor de dados de cada uma).
+const SRC = (nome) => Object.entries(import.meta.glob('../src/**/*.js', { query: '?raw', import: 'default', eager: true })).find(([k]) => k.endsWith(`/${nome}`))[1];
+
+describe('textos por tela', () => {
+    it('acentos no assessment e na declaração de ciência', () => {
+        const a = SRC('data/assessment.js');
+        for (const t of ['Qualificação e Perfil', 'Escopo e Abrangência', 'Ambiente Tecnológico', 'Governança e Liderança', 'Documentação e Políticas']) expect(a, t).toContain(t);
+        expect(a).not.toMatch(/Qualificacao|Abrangencia|Tecnologico|Governanca|Documentacao/);
+        const c = SRC('views/compliance.js');
+        expect(c).toContain('Declare ciência de forma eletrônica');
+        expect(c).not.toMatch(/ciencia eletronica|Declare ciencia/);
+    });
+    it('a coluna de rastros da SoA diz "Riscos" e "Evidências", não R: e E:', () => {
+        const c = SRC('views/compliance.js');
+        expect(c).toMatch(/Riscos \$\{risksCount\}/);
+        expect(c).toMatch(/Evidências \$\{evidenceCount\}/);
+        expect(c).not.toMatch(/\bR: \$\{risksCount\}|\bE: \$\{evidenceCount\}/);
+    });
+    it('Métricas do SGSI, "Salvar alterações" e "Voltar às auditorias"', () => {
+        const m = SRC('views/monitor.js');
+        expect(m).toContain("'Métricas do SGSI'");
+        expect(m).not.toContain('Salvar Alterações');
+        expect(SRC('views/grc.js')).toContain('Voltar às auditorias</button>');
+    });
+    it('"client" tem rótulo "Cliente" e a decisão da base é de quem lê', async () => {
+        const { rotuloDe } = await import('../src/rotulos.js');
+        expect(rotuloDe('papel', 'client')).toBe('Cliente');
+        expect(SRC('views/ot-base.js')).toContain("texto: 'Sua decisão: aprovar a base'");
+    });
+    it('o erro de carga dos Desvios usa o estado de erro com "Tentar de novo"', () => {
+        const d = SRC('views/ot-desvios.js');
+        expect(d).toMatch(/falhaDeCarga\(c, a, 'Não foi possível carregar os desvios do n\.ot\.', e\)/);
+    });
+    it('Partes: o vazio traz o botão "Importar do projeto"; Terceiros: o select de responsável começa em "Escolher pessoa…"', () => {
+        expect(SRC('views/partes.js')).toMatch(/vazio: \{ acao: editar \? `<button[^`]*data-action="importarPartes"[^`]*Importar do projeto/);
+        expect(SRC('views/terceiros.js')).toContain('<option value="">Escolher pessoa…</option>');
+    });
+});

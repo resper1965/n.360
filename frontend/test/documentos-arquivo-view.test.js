@@ -61,13 +61,13 @@ describe('Documentos', () => {
     it('busca (sem acento) e filtros de Tipo e Status refazem a lista na tela', async () => {
         const [c, h, a] = montar();
         await window.renderDocumentosArquivo(c, h, a);
-        expect(el('da-contagem').textContent).toBe('2');
+        expect(el('da-contagem').textContent).toMatch(/: 2$/);
         expect(el('da-busca').getAttribute('data-action-input')).toBe('listaBuscar');
         expect(el('da-busca').getAttribute('placeholder')).toBe('Nome do documento');
         expect(el('da-busca').getAttribute('maxlength')).toBe('120');
         window.listaBuscar('da', 'politica');
         expect(linhas(c).map((x) => x[0])).toEqual(['Política de Privacidade']);
-        expect(el('da-contagem').textContent).toBe('1 de 2');
+        expect(el('da-contagem').textContent).toMatch(/: 1 de 2$/);
         window.listaBuscar('da', '');
         expect([...el('da-f-tipo').options].map((o) => o.value)).toEqual(['', 'politica', 'norma', 'procedimento', 'termo', 'contrato', 'aditivo', 'relatorio', 'outro']);
         window.listaFiltrar('da', 'tipo', 'contrato');

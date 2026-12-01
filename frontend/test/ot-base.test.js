@@ -61,7 +61,7 @@ describe('cabeçalho do site', () => {
         ['aguardar_lote', { lote_em_revisao_id: 'k1' }, 'Aguardando o Gestor decidir o lote', 'otIrParaLote'],
         ['levantar', {}, 'Levante os ativos do site', 'otNovoLevantamentoDoSite'],
         ['pedir_base', {}, 'Tudo aprovado: peça a aprovação da base', 'otPedirBase'],
-        ['aguardar_base', {}, 'Aguardando o Gestor aprovar a base', 'otAprovarBase'],
+        ['aguardar_base', {}, 'Sua decisão: aprovar a base', 'otAprovarBase'],
     ])('%s: texto e um só primário', (passo, extra, texto, acao) => {
         const c = render(sit(passo, extra), GE);
         expect(c.textContent).toContain(texto);

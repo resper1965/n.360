@@ -1140,7 +1140,7 @@ window.renderNotifDropdown = function renderNotifDropdown() {
                 <div style="font-size:0.7rem; color:var(--text-dim); margin-top:0.2rem">${escapeHTML(n.message || '')}</div>
                 <div class="notif-time">${formatarData(n.created_at, { hora: true, vazio: '' })}</div>
             </div>
-        `).join('') + (items.length > 15 ? `<div class="notif-time" style="padding:0.75rem 1rem">Mostrando 15 de ${items.length}</div>` : '');
+        `).join('') + (items.length > 15 ? `<div class="notif-time notif-resto">Mostrando 15 de ${items.length}</div>` : '');
     }
 
 window.markNotifRead = async function markNotifRead(id) {

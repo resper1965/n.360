@@ -918,10 +918,10 @@ describe('pedidos: colunas e filtros da lista (spec 2026-10-19)', () => {
     it('filtra por tipo e por status sem ir ao servidor', async () => {
         const f = await abrir('pedidos');
         const antes = f.mock.calls.length;
-        expect(el('pt-contagem').textContent).toBe(String(PEDIDOS.length));
+        expect(el('pt-contagem').textContent).toMatch(new RegExp(`: ${PEDIDOS.length}$`));
         filtrar('pt-f-tipo', 'correcao');
         expect(linhas().map((l) => l.textContent)).toEqual([expect.stringContaining('PT-2026-0002')]);
-        expect(el('pt-contagem').textContent).toBe(`1 de ${PEDIDOS.length}`);
+        expect(el('pt-contagem').textContent).toMatch(new RegExp(`: 1 de ${PEDIDOS.length}$`));
         filtrar('pt-f-tipo', '');
         filtrar('pt-f-status', 'recebido');
         expect(linhas()).toHaveLength(2);

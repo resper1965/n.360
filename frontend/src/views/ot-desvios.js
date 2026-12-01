@@ -1,6 +1,6 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
-import { escapeHTML, renderDataTable, renderStatusBadge, openModal, showToast, confirmar, formatarData } from '../ui.js';
+import { escapeHTML, renderDataTable, renderStatusBadge, openModal, showToast, confirmar, formatarData, falhaDeCarga } from '../ui.js';
 import { mensagemDeErro, podeEditarOt, ehGestor, pode, lista, opcoes, semRepetir } from '../ot-comum.js';
 import { hojeSP, emDiasSP } from '../hoje.js';
 import { navigate } from '../router.js';
@@ -28,7 +28,7 @@ export async function montarDesvios(c, a, p, { siteFixo, destacar } = {}) {
     try {
         const [s, d] = await Promise.all([api('GET', `/api/v1/projects/${p.id}/ot/sites`), api('GET', `/api/v1/projects/${p.id}/ot/desvios${q ? `?${q}` : ''}`)]);
         sites = lista(s, 'sites'); desvios = lista(d, 'desvios');
-    } catch (e) { c.innerHTML = `<p class="org-dica" role="alert">${escapeHTML(mensagemDeErro(e, 'Não foi possível carregar os desvios do n.ot.'))}</p>`; return; }
+    } catch (e) { falhaDeCarga(c, a, 'Não foi possível carregar os desvios do n.ot.', e); return; }
     // Sem sonda no site, o vazio vira o próximo passo; a falha da leitura (inclui 403) deixa o texto neutro.
     const abertoPuro = f.situacao === 'aberto' && !f.tipo; // só aí "vazio" quer dizer "nenhum aberto"
     const semSonda = siteFixo && abertoPuro && !desvios.length

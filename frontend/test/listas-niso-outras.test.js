@@ -68,7 +68,7 @@ const exportar = () => document.querySelector('#c [data-action="listaExportar"]'
 describe('outras listas do n.iso', () => {
     it('Ativos: busca pelo responsável, filtros com rótulo, exportar pela lista (não no topo)', async () => {
         await tela('renderAssets');
-        expect(contagem('ativos')).toBe('3');
+        expect(contagem('ativos')).toMatch(/: 3$/);
         digitar('#ativos-busca', 'bruno');
         expect(linhas()).toEqual([expect.stringContaining('Notebook')]);
         digitar('#ativos-busca', '');
@@ -77,7 +77,7 @@ describe('outras listas do n.iso', () => {
         expect(opcoes('#ativos-f-criticidade')).toEqual(['Todos', 'Alto', 'Baixo', 'Médio']);
         escolher('#ativos-f-criticidade', 'Medium');
         expect(linhas()).toEqual([expect.stringContaining('Contratos')]);
-        expect(contagem('ativos')).toBe('1 de 3');
+        expect(contagem('ativos')).toMatch(/: 1 de 3$/);
         exportar().click();
         expect(baixarArquivo).toHaveBeenCalledWith('/api/v1/projects/p1/export/assets');
         expect(document.getElementById('a').textContent).not.toMatch(/Exportar/);
@@ -85,7 +85,7 @@ describe('outras listas do n.iso', () => {
 
     it('Evidências: busca pelo controle, filtros de avaliação e validade, sem exportar', async () => {
         await tela('renderEvidence');
-        expect(contagem('evidencias')).toBe('3');
+        expect(contagem('evidencias')).toMatch(/: 3$/);
         digitar('#evidencias-busca', 'autenticacao');
         expect(linhas()).toEqual([expect.stringContaining('mfa.png')]);
         digitar('#evidencias-busca', '');
@@ -108,14 +108,14 @@ describe('outras listas do n.iso', () => {
         digitar('#documentos-busca', '');
         expect(opcoes('#documentos-f-tipo')).toEqual(['Todos', 'Norma', 'Política']);
         escolher('#documentos-f-situacao', 'vigente');
-        expect(contagem('documentos')).toBe('2 de 3');
+        expect(contagem('documentos')).toMatch(/: 2 de 3$/);
         escolher('#documentos-f-tipo', 'norma');
         expect(document.getElementById('c').textContent).toContain('Nada encontrado com a busca ou o filtro.');
     });
 
     it('Partes: partes com busca pelo e-mail e filtros', async () => {
         await tela('renderPartes');
-        expect(contagem('partes')).toBe('2');
+        expect(contagem('partes')).toMatch(/: 2$/);
         digitar('#partes-busca', 'ana@');
         expect(linhas('#partes-corpo')).toEqual([expect.stringContaining('Ana Exemplo')]);
         digitar('#partes-busca', '');

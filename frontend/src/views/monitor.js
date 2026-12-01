@@ -43,7 +43,7 @@ import { montarLista, colunasDe } from '../lista.js';
     ];
 
     async function renderMetrics(c, h, a) {
-        h.textContent = 'Métricas & KPIs do SGSI';
+        h.textContent = 'Métricas do SGSI';
         const proj = S.activeProject || S.projects[0];
         if (!proj) { c.innerHTML = window.renderSemProjeto(); return; }
         a.innerHTML = `<button class="btn btn-primary" data-action="openNewMetricModal" data-args='["${proj.id}"]'>+ Nova Métrica</button>`;
@@ -612,7 +612,7 @@ import { montarLista, colunasDe } from '../lista.js';
         document.getElementById('gov-primary').checked = member.is_primary === 1;
 
         document.getElementById('gov-form-title').textContent = 'Editar Membro da Governança';
-        document.getElementById('btn-submit-gov').textContent = 'Salvar Alterações';
+        document.getElementById('btn-submit-gov').textContent = 'Salvar alterações';
         document.getElementById('btn-cancel-gov-edit').style.display = 'inline-block';
     };
 
@@ -692,7 +692,7 @@ import { montarLista, colunasDe } from '../lista.js';
             return; 
         }
         
-        a.innerHTML = `<button data-action="saveContext" class="btn btn-primary">Salvar Alterações</button>`;
+        a.innerHTML = `<button data-action="saveContext" class="btn btn-primary">Salvar alterações</button>`;
         c.innerHTML = '<div class="p-8 t-center t-dim">Carregando análise de contexto...</div>';
         
         try {
@@ -1061,7 +1061,7 @@ import { montarLista, colunasDe } from '../lista.js';
                 </div>
                 <div class="d-flex justify-end gap-2">
                     <button type="button" data-action="closeModal" class="btn">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">${isEdit ? 'Salvar Alterações' : 'Criar'}</button>
+                    <button type="submit" class="btn btn-primary">${isEdit ? 'Salvar alterações' : 'Criar'}</button>
                 </div>
             </form>
         `;
@@ -1337,7 +1337,7 @@ import { montarLista, colunasDe } from '../lista.js';
                 <div class="t-right">
                     ${S.user && (S.user.role === 'platform_admin' || S.user.role === 'org_admin') ? `<button type="button" data-action="excluirMgmtReview" data-args='["${review.id}"]' class="btn-secondary mr-2">Excluir análise</button>` : ''}
                     <button type="button" data-action="openEditMgmtReviewModal" data-args='["${review.id}"]' class="btn-secondary mr-2">Voltar</button>
-                    <button type="submit" class="btn-primary">Salvar Alterações</button>
+                    <button type="submit" class="btn-primary">Salvar alterações</button>
                 </div>
             </form>
         `;

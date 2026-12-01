@@ -15,6 +15,7 @@ const GERAL = {
     'blocked': 'Bloqueado', 'skipped': 'Dispensado', 'cancelled': 'Cancelado', 'canceled': 'Cancelado',
     'overdue': 'Atrasado', 'expired': 'Vencido', 'valid': 'Válido', 'signed': 'Assinado', 'sent': 'Enviado',
     // aprovação e ciclo de vida
+    'client': 'Cliente',
     'draft': 'Rascunho', 'under review': 'Em revisão', 'in review': 'Em revisão', 'approved': 'Aprovado',
     'rejected': 'Rejeitado', 'revoked': 'Revogado', 'active': 'Ativo', 'inactive': 'Inativo', 'archived': 'Arquivado',
     'retired': 'Aposentado', 'published': 'Publicado',
