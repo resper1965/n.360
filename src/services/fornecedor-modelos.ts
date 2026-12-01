@@ -55,8 +55,11 @@ export type Modelo = { tipo: TipoModelo; prazo_meses: number; origem: 'padrao' |
 const hash24 = async (s: string) => (await sha256Hex(s)).slice(0, 24);
 const idModelo = (orgId: string, tipo: TipoModelo) => hash24(`${orgId}:fornecedor-modelo:${tipo}`).then((h) => `fm-${h}`);
 
-/** Versão do catálogo padrão: 1 = as 12 perguntas de 2026-11; 2 = o catálogo da planilha (`src/data/fornecedor-perguntas.ts`) mais as três mantidas. */
-export const CATALOGO_VERSAO = 2;
+/**
+ * Versão do catálogo padrão: 1 = as 12 perguntas de 2026-11; 2 = o catálogo da planilha (`src/data/fornecedor-perguntas.ts`) mais as três
+ * mantidas; 3 = as nove repetidas desativadas vão para o fim da ordem (na 2 elas ficavam intercaladas com o catálogo no editor).
+ */
+export const CATALOGO_VERSAO = 3;
 /** Posições (a partir de 1) de `PERGUNTAS_PADRAO` que a planilha não cobre e seguem no padrão: certificações, DPA e transferência internacional. */
 const MANTIDAS = [4, 5, 9];
 
@@ -87,11 +90,26 @@ export async function semearModelos(db: D1Database, orgId: string): Promise<void
         .bind(await idAntiga(orgId, tipo, i + 1), mid, p.tema, p.texto, (i + 1) * 10));
     }
   }
-  stmts.push(db.prepare(`SELECT id, tipo FROM fornecedor_modelos WHERE org_id = ? AND tipo <> 'grande_provedor' AND catalogo_versao < ?`).bind(orgId, CATALOGO_VERSAO));
+  stmts.push(db.prepare(`SELECT id, tipo, catalogo_versao FROM fornecedor_modelos WHERE org_id = ? AND tipo <> 'grande_provedor' AND catalogo_versao < ?`).bind(orgId, CATALOGO_VERSAO));
   const respostas = await db.batch(stmts);
-  const pendentes = respostas[respostas.length - 1].results as { id: string; tipo: TipoQuestionario }[];
+  const pendentes = respostas[respostas.length - 1].results as { id: string; tipo: TipoQuestionario; catalogo_versao: number }[];
   // um batch por modelo: o crítico tem perto de 180 comandos; os três num batch só passaria do razoável para uma requisição
-  for (const m of pendentes) await db.batch(await comandosDoCatalogo(db, orgId, m.id, m.tipo));
+  for (const m of pendentes) {
+    // da 2 para a 3 só a ordem muda: refazer a 2 desativaria de novo a repetida que a consultoria religou
+    const catalogo = m.catalogo_versao < 2 ? await comandosDoCatalogo(db, orgId, m.id, m.tipo) : [];
+    await db.batch([...catalogo, ...(await repetidasNoFim(db, orgId, m.id, m.tipo)),
+      db.prepare(`UPDATE fornecedor_modelos SET catalogo_versao = ? WHERE id = ? AND catalogo_versao < ?`).bind(CATALOGO_VERSAO, m.id, CATALOGO_VERSAO)]);
+  }
+}
+
+const idsRepetidas = (orgId: string, tipo: TipoModelo) =>
+  Promise.all(PERGUNTAS_PADRAO.map((_, i) => i + 1).filter((posicao) => !MANTIDAS.includes(posicao)).map((posicao) => idAntiga(orgId, tipo, posicao)));
+
+/** As repetidas ainda desativadas e padrão vão para depois das três mantidas: no editor, a lista segue a ordem da planilha. */
+async function repetidasNoFim(db: D1Database, orgId: string, modeloId: string, tipo: TipoQuestionario): Promise<D1PreparedStatement[]> {
+  const base = CATALOGO_FORNECEDOR.filter((p) => p.tipos.includes(tipo)).length + MANTIDAS.length;
+  return (await idsRepetidas(orgId, tipo)).map((id, k) =>
+    db.prepare(`UPDATE fornecedor_modelo_perguntas SET ordem = ? WHERE id = ? AND modelo_id = ? AND ativa = 0 AND origem = 'padrao'`).bind((base + k + 1) * 10, id, modeloId));
 }
 
 async function comandosDoCatalogo(db: D1Database, orgId: string, modeloId: string, tipo: TipoQuestionario): Promise<D1PreparedStatement[]> {
@@ -111,10 +129,9 @@ async function comandosDoCatalogo(db: D1Database, orgId: string, modeloId: strin
     stmts.push(db.prepare(`UPDATE fornecedor_modelo_perguntas SET ordem = ? WHERE id = ? AND origem = 'padrao'`).bind(ordem, id));
   }
   // as nove que a planilha cobre com outra redação: desativadas (pergunta não se apaga), só onde ainda são o padrão
-  const repetidas = await Promise.all(PERGUNTAS_PADRAO.map((_, i) => i + 1).filter((posicao) => !MANTIDAS.includes(posicao)).map((posicao) => idAntiga(orgId, tipo, posicao)));
+  const repetidas = await idsRepetidas(orgId, tipo);
   stmts.push(db.prepare(`UPDATE fornecedor_modelo_perguntas SET ativa = 0, updated_at = CURRENT_TIMESTAMP
      WHERE modelo_id = ?1 AND origem = 'padrao' AND id IN (SELECT value FROM json_each(?2))`).bind(modeloId, JSON.stringify(repetidas)));
-  stmts.push(db.prepare(`UPDATE fornecedor_modelos SET catalogo_versao = ? WHERE id = ? AND catalogo_versao < ?`).bind(CATALOGO_VERSAO, modeloId, CATALOGO_VERSAO));
   return stmts;
 }
 
