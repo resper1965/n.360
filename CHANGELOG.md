@@ -12,6 +12,10 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Entrada E-1: sessão e retorno
+
+Sessão que termina à força (401 confirmado, teto de 24 h) mostra "Sua sessão terminou. Entre de novo para continuar." na entrada (`role="alert"`) e, ao entrar de novo, volta à mesma tela e ao mesmo projeto (`sessionStorage`, só para a mesma pessoa, no mesmo módulo e com o projeto na lista dela). Só `/auth/me` decide o fim da sessão: o 401 de outra rota registra a rota (sem query) e é confirmado ali, e falha de rede na confirmação não desloga (no boot, falha de rede em `/auth/me` ainda desloga, sem aviso). O poll de 60 s segue o mesmo caminho. Plano: `docs/superpowers/plans/2026-12-01-ux-entrada-e1-sessao-e-retorno.md`.
+
 ### Questionário do fornecedor: perguntas antigas desativadas no fim da lista
 
 - No editor de modelos e em Fornecedores > Questionários, as nove perguntas genéricas desativadas pela fatia 3 apareciam intercaladas com o catálogo (guardavam a ordem antiga 10, 20, 30...). Agora vão para o fim do modelo, depois das três mantidas e de qualquer pergunta criada pela consultoria (`catalogo_versao = 3`). O questionário enviado ao fornecedor não muda: ele já levava só as ativas.
