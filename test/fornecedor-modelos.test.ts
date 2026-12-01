@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { env } from 'cloudflare:test';
 import { applySchema } from './helpers/d1';
 import {
-  PERGUNTAS_PADRAO, ROTEIRO_TRUST_CENTER, lerModelos, salvarPrazo, criarPerguntaModelo, atualizarPerguntaModelo,
+  perguntasPadraoDoTipo, ROTEIRO_TRUST_CENTER, lerModelos, salvarPrazo, criarPerguntaModelo, atualizarPerguntaModelo,
   perguntasDoProjeto, perguntasDoEnvio, ajustarPerguntaDoModelo,
 } from '../src/services/fornecedor-modelos';
 import { criarPergunta, criarHomologacao, lerHomologacao } from '../src/services/homologacao';
@@ -29,7 +29,7 @@ describe('modelos da consultoria', () => {
     const m2 = await lerModelos(env.DB, A);
     expect(m2).toEqual(m1);
     expect(m1.map((m) => [m.tipo, m.prazo_meses, m.a_validar])).toEqual([['critico', 12, true], ['medio', 24, true], ['pequeno', 36, true], ['grande_provedor', 12, true]]);
-    expect(m1[0].perguntas.map((p) => p.texto)).toEqual(PERGUNTAS_PADRAO.map((p) => p.texto));
+    expect(m1[0].perguntas.map((p) => p.texto)).toEqual(perguntasPadraoDoTipo('critico').map((p) => p.texto));
     expect(m1[3].perguntas.map((p) => p.texto)).toEqual(ROTEIRO_TRUST_CENTER.map((p) => p.texto));
     const mb = await lerModelos(env.DB, B);
     expect(mb[0].perguntas.map((p) => p.id)).not.toEqual(m1[0].perguntas.map((p) => p.id));
@@ -46,7 +46,7 @@ describe('modelos da consultoria', () => {
       expect(t[0]).toBe('Pergunta revisada pela consultoria');
       expect(t).toContain('Há relatório de auditoria independente dos últimos 12 meses?');
     }
-    expect((await usadas(PB, 'critico'))[0]).toBe(PERGUNTAS_PADRAO[0].texto);
+    expect((await usadas(PB, 'critico'))[0]).toBe(perguntasPadraoDoTipo('critico')[0].texto);
     await salvarPrazo(env.DB, A, 'critico', 18, 'adm@a');
     const [depois] = await lerModelos(env.DB, A);
     expect(depois).toMatchObject({ prazo_meses: 18, origem: 'consultoria' });

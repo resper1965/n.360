@@ -14,7 +14,7 @@ uma tabela nova com arquivo no R2, gravada pelo link público e imutável depois
 
 **Spec:** `docs/superpowers/specs/2026-11-30-questionario-condicionado-e-anexo-design.md`. Leia antes de começar; o plano parte dela.
 
-**Dados:** `docs/superpowers/plans/2026-11-30-questionario-condicionado-perguntas.json` (as 167 perguntas da seção 9 da spec, com o
+**Dados:** `docs/arquivo/planos/2026-11-30-questionario-condicionado-perguntas.json` (as 167 perguntas da seção 9 da spec, com o
 texto inteiro; usado na Parte 3).
 
 ## Restrições globais

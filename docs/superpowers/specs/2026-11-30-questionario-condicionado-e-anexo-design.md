@@ -1,7 +1,7 @@
 # Questionário do fornecedor: pergunta condicionada, formas de resposta e anexo
 
 Data: 30/11/2026. Situação: **desenho aprovado e tabela das perguntas (seção 9) conferida pelo dono em 30/11/2026**; nada construído.
-Plano: `docs/superpowers/plans/2026-11-30-questionario-condicionado-e-anexo.md`.
+Plano: `docs/arquivo/planos/2026-11-30-questionario-condicionado-e-anexo.md`.
 Base: a planilha "Avaliação de Fornecedores - Sugestão" (aba Questionário, 171 linhas) e a spec
 `2026-11-09-ciclo-avaliacao-fornecedor-design.md` (modelos da consultoria, migration 0106).
 
