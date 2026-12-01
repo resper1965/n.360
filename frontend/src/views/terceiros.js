@@ -502,7 +502,7 @@ window.prorrogarHomologacao = async function (projectId, id) {
 window.novoLinkHomologacao = async function (projectId, id) {
     const dias = diasDoLink();
     if (!dias) return;
-    if (!(await window.confirmar('O link atual deixa de valer na hora e as respostas parciais não passam para o novo.', { titulo: 'Gerar link novo', rotulo: 'Gerar link novo' }))) return;
+    if (!(await window.confirmar('O link atual deixa de valer na hora e as respostas parciais e os arquivos anexados não passam para o novo.', { titulo: 'Gerar link novo', rotulo: 'Gerar link novo' }))) return;
     const email = el('tc-hm-email').value.trim();
     let r;
     try {

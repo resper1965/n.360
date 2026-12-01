@@ -17,18 +17,22 @@ test('fornecedor: filha de documento abre com a mãe, anexa o PDF e envia', asyn
     ? r.fulfill({ status: 200, contentType: 'text/html', body: html }) : r.fallback()));
   const urls = [];
   let anexar = null;
+  let enviado = null;
   page.on('request', (r) => urls.push(r.url()));
   await page.route('**/api/v1/public/homologacao/*', async (route) => {
     const req = route.request();
     const fim = new URL(req.url()).pathname.split('/').pop();
     const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
-    if (fim === 'ver') return json({ cliente: 'Cliente E2E', fornecedor: 'Fornecedor E2E', expira_em: '2030-01-01 00:00:00', perguntas: PERGUNTAS, respostas: {}, anexos: {} });
+    if (fim === 'ver') return json({ cliente: 'Cliente E2E', fornecedor: 'Fornecedor E2E', expira_em: '2030-01-01 00:00:00', perguntas: PERGUNTAS, respostas: {}, anexos: {}, respondidas: 0, total: 2, percentual: 0 });
     if (fim === 'anexar') {
       anexar = { tipo: req.headers()['content-type'], corpo: req.postDataBuffer().toString('latin1') };
-      return json({ id: 'a1', file_name: 'politica.pdf', file_size: 8 }, 201);
+      return json({ ok: true, id: 'a1', file_name: 'politica.pdf', file_size: 8 }, 201);
     }
-    if (fim === 'enviar') return json({ respondidas: 3, total: 3 });
-    return json({ percentual: 100, respondidas: 3, total: 3 });
+    if (fim === 'enviar') {
+      enviado = JSON.parse(req.postData());
+      return json({ ok: true, respondidas: 3, total: 3, percentual: 100 });
+    }
+    return json({ ok: true, respondidas: 3, total: 3, percentual: 100 });
   });
 
   await page.goto(`/homologacao#${TOKEN}`);
@@ -49,7 +53,10 @@ test('fornecedor: filha de documento abre com a mãe, anexa o PDF e envia', asyn
   await expect(page.locator('#hq-estado-titulo')).toHaveText('Respostas enviadas');
 
   expect(anexar.tipo).toMatch(/^multipart\/form-data; boundary=/);
-  expect(anexar.corpo).toContain('name="pergunta_id"');
+  expect(anexar.corpo).toContain('name="token"');
+  expect(anexar.corpo).toMatch(/name="pergunta_id"\r\n\r\nf\r\n/);
   expect(anexar.corpo).toContain('%PDF-1.4');
+  expect(enviado.respostas.m).toMatchObject({ resposta: 'sim' });
+  expect(enviado.respostas.t).toMatchObject({ justificativa: 'Fulana, diretora de segurança.' });
   expect(urls.filter((u) => u.includes(TOKEN))).toEqual([]);
 });

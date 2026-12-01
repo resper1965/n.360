@@ -106,7 +106,9 @@ window.salvarPerguntaModelo = async function (tipo, id) {
         ...(forma ? { forma: forma.value } : {}), ...condicaoLida('mf', id) };
     if (!corpo.tema || !corpo.texto) { showToast('Informe o tema e o texto.', 'error'); return; }
     if (!Number.isInteger(corpo.ordem) || corpo.ordem < 0 || corpo.ordem > 100000) { showToast('A ordem é um número inteiro de 0 a 100000.', 'error'); return; }
-    try { await api('PUT', `/api/v1/fornecedor-modelos/${tipo}/perguntas/${id}`, corpo); } catch (e) { falha(e, 'Não foi possível salvar a pergunta'); return; }
+    try { await api('PUT', `/api/v1/fornecedor-modelos/${tipo}/perguntas/${id}`, corpo); }
+    // recusado: a linha volta ao valor gravado, não fica com o que o servidor não aceitou
+    catch (e) { falha(e, 'Não foi possível salvar a pergunta'); await redesenhar(); return; }
     showToast('Pergunta salva.', 'success');
     await redesenhar();
 };

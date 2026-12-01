@@ -507,7 +507,7 @@ describe('homologação por questionário (F5), na aba Avaliações', () => {
         el('tc-hm-dias').value = '15';
         el('tc-hm-email').value = 'novo@fornecedor.exemplo';
         await window.novoLinkHomologacao('p9', 'h0');
-        expect(confirmar).toHaveBeenCalled();
+        expect(confirmar).toHaveBeenCalledWith(expect.stringContaining('os arquivos anexados não passam para o novo'), expect.anything());
         expect(corpoDe(f, `POST ${H}/h0/novo-link`)).toEqual({ dias: 15, email: 'novo@fornecedor.exemplo' });
         expect(el('tc-hm-url').value).toBe('https://n360.ness.com.br/homologacao#novo');
     });

@@ -127,7 +127,9 @@ export async function listarHomologacoes(db: D1Database, projectId: string, part
   const [lista, contagens] = await db.batch([
     db.prepare(`SELECT ${COLS} FROM homologacoes h JOIN partes pa ON pa.id = h.parte_id
      WHERE h.project_id = ?1 AND (?2 IS NULL OR h.parte_id = ?2) ORDER BY h.created_at DESC, h.rowid DESC`).bind(projectId, parteId ?? null),
-    db.prepare(`SELECT homologacao_id, pergunta_id, count(*) AS n FROM homologacao_anexos WHERE project_id = ? GROUP BY homologacao_id, pergunta_id`).bind(projectId),
+    // chega às linhas pelo índice (homologacao_id, pergunta_id), pelos questionários do projeto
+    db.prepare(`SELECT homologacao_id, pergunta_id, count(*) AS n FROM homologacao_anexos
+     WHERE homologacao_id IN (SELECT id FROM homologacoes WHERE project_id = ?1 AND (?2 IS NULL OR parte_id = ?2)) GROUP BY homologacao_id, pergunta_id`).bind(projectId, parteId ?? null),
   ]);
   const porHomologacao = new Map<string, Record<string, number>>();
   for (const c of contagens.results as { homologacao_id: string; pergunta_id: string; n: number }[]) {

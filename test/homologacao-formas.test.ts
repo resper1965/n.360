@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { env } from 'cloudflare:test';
 import app from '../src/index';
+import { sha256Hex } from '../src/helpers';
+import { homologacaoRespostasSchema } from '../src/schemas';
 import { applySchema, sessionFor, workerEnv, habilitarPrivacy } from './helpers/d1';
 
 /** Formas de pergunta: escolha, texto e documento. Dados fictícios. */
@@ -62,7 +64,41 @@ describe('resposta por forma', () => {
     const r = await publico('salvar', { token, respostas: { [doc]: { justificativa: 'Segue em anexo' } } });
     expect(r.status).toBe(200);
     expect((await json<{ respondidas: number }>(r)).respondidas).toBe(antes.respondidas);
-    const muitas = Object.fromEntries(Array.from({ length: 301 }, (_, i) => [`x${i}`, { resposta: 'sim' }]));
-    expect((await publico('salvar', { token, respostas: muitas })).status).toBe(400);
+  });
+  it('o teto de 300 respostas é do esquema: 301 é recusado por ele, 300 passa por ele', async () => {
+    const com = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`x${i}`, { resposta: 'sim' }]));
+    const r301 = homologacaoRespostasSchema.safeParse({ token: 't', respostas: com(301) });
+    expect(r301.success).toBe(false);
+    expect(JSON.stringify(r301.error?.issues)).toContain('No máximo 300 respostas');
+    expect(homologacaoRespostasSchema.safeParse({ token: 't', respostas: com(300) }).success).toBe(true);
+    // pela rota: 301 volta o texto do esquema; 300 passa do esquema e só cai por id desconhecido
+    const a = await json<{ details?: { message: string }[] }>(await publico('salvar', { token, respostas: com(301) }));
+    expect(JSON.stringify(a)).toContain('No máximo 300 respostas');
+    const b = await publico('salvar', { token, respostas: com(300) });
+    expect(JSON.stringify(await json(b))).not.toContain('No máximo 300 respostas');
+  });
+  it('escolha respondida com {} é 400; texto com {} é aceito e não conta', async () => {
+    const escolha = (await idDe('Usa nuvem?'))!;
+    const texto = (await idDe('Quais algoritmos?'))!;
+    const antes = await json<{ respondidas: number }>(await publico('ver', { token }));
+    const e = await publico('salvar', { token, respostas: { [escolha]: {} } });
+    expect(e.status).toBe(400);
+    expect(JSON.stringify(await json(e))).toContain('Resposta fora da forma da pergunta');
+    // limpa a justificativa gravada antes, para provar que {} não conta
+    const vazio = await publico('salvar', { token, respostas: { [texto]: { justificativa: '' } } });
+    expect(vazio.status).toBe(200);
+    expect((await json<{ respondidas: number }>(vazio)).respondidas).toBe(antes.respondidas - 1);
+    const t = await publico('salvar', { token, respostas: { [texto]: {} } });
+    expect(t.status).toBe(200);
+    expect((await json<{ respondidas: number }>(t)).respondidas).toBe(antes.respondidas - 1);
+  });
+  it('questionário congelado sem `forma` (formato antigo): resposta de escolha conta; só justificativa é 400', async () => {
+    const antigo = 'tk-formato-antigo';
+    await env.DB.prepare(`INSERT INTO homologacoes (id, project_id, parte_id, token_hash, expira_em, perguntas_json, status) VALUES ('fo-antiga', ?, 'fo-f', ?, datetime('now', '+5 days'), ?, 'aberta')`)
+      .bind(P, await sha256Hex(antigo), JSON.stringify([{ id: 'old1', tema: 'T', texto: 'Antiga?' }])).run();
+    const ok = await publico('salvar', { token: antigo, respostas: { old1: { resposta: 'sim' } } });
+    expect(ok.status).toBe(200);
+    expect(await json(ok)).toMatchObject({ respondidas: 1, total: 1 });
+    expect((await publico('salvar', { token: antigo, respostas: { old1: { justificativa: 'x' } } })).status).toBe(400);
   });
 });

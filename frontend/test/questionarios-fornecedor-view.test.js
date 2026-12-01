@@ -300,3 +300,28 @@ describe('pergunta condicionada no editor (migration 0123)', () => {
         expect(window.confirmar).not.toHaveBeenCalled();
     });
 });
+
+describe('pergunta recusada pelo servidor', () => {
+    const recusa = () => apiMock.mockImplementation(async (metodo, caminho) => {
+        if (metodo === 'PUT') throw new Error('Recusado pelo servidor');
+        if (caminho === '/api/v1/fornecedor-modelos') return MODELOS;
+        if (caminho.startsWith('/api/v1/projects/p1/homologacoes/perguntas?tipo=')) return QUESTIONARIO;
+        return { ok: true };
+    });
+    it('questionário do projeto: o erro aparece e a linha volta ao valor do servidor', async () => {
+        await window.renderQuestionariosFornecedor(...tela());
+        recusa();
+        el('qf-texto-q9').value = 'Texto que o servidor recusa';
+        await window.salvarPerguntaProjeto('q9');
+        expect(document.body.textContent).toContain('Recusado pelo servidor');
+        expect(el('qf-texto-q9').value).toBe('Própria <i>deste</i> projeto');
+    });
+    it('modelo da organização: a linha volta ao valor do servidor', async () => {
+        await window.renderModelosFornecedor(...tela());
+        window.modelosFornecedorAba(null, 'critico');
+        recusa();
+        el('mf-texto-c1').value = 'Texto recusado';
+        await window.salvarPerguntaModelo('critico', 'c1');
+        expect(el('mf-texto-c1').value).toBe('Há <b>política</b> c1?');
+    });
+});

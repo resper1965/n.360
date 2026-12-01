@@ -214,12 +214,19 @@ export async function manutencaoDiaria(env: Bindings): Promise<ResultadoManutenc
        WHERE (h.status = 'cancelada' AND datetime(h.updated_at) <= datetime('now', ?1))
           OR (h.status = 'aberta' AND datetime(h.expira_em) <= datetime('now', ?1)) LIMIT 500`)
       .bind(`-${CARENCIA_ANEXO_HOMOLOGACAO_DIAS} days`).all<{ id: string; r2_key: string }>();
+    let apagados = 0;
     for (const a of results) {
-      // o objeto primeiro: se a linha saísse antes e o R2 falhasse, o arquivo ficaria sem dono para sempre
-      await env.STORAGE.delete(a.r2_key);
-      await env.DB.prepare('DELETE FROM homologacao_anexos WHERE id = ?').bind(a.id).run();
+      // um objeto que falha não para os outros: a linha fica e a próxima rodada tenta de novo
+      try {
+        // o objeto primeiro: se a linha saísse antes e o R2 falhasse, o arquivo ficaria sem dono para sempre
+        await env.STORAGE.delete(a.r2_key);
+        await env.DB.prepare('DELETE FROM homologacao_anexos WHERE id = ?').bind(a.id).run();
+        apagados++;
+      } catch (e) {
+        resultado.falhas.push(`retencao homologacao_anexos ${a.id}: ${e instanceof Error ? e.message : String(e)}`);
+      }
     }
-    resultado.retencao.homologacao_anexos = results.length;
+    resultado.retencao.homologacao_anexos = apagados;
   } catch (e) {
     resultado.falhas.push(`retencao homologacao_anexos: ${e instanceof Error ? e.message : String(e)}`);
   }

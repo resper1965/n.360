@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { env } from 'cloudflare:test';
 import app from '../src/index';
-import { anexar as anexarServico } from '../src/services/homologacao-anexos';
+import { anexar as anexarServico, MAX_NOME_ANEXO } from '../src/services/homologacao-anexos';
 import { gravarRespostas, homologacaoDoToken } from '../src/services/homologacao';
 import { applySchema, sessionFor, workerEnv, habilitarPrivacy } from './helpers/d1';
 
@@ -210,6 +210,26 @@ describe('rodada 1 da revisão', () => {
     const r = await anexarServico(workerEnv(), h, 'ax-solto', { name: 'org\n\u0000ano.pdf', bytes: arquivo(PDF).buffer as ArrayBuffer });
     expect(r).toMatchObject({ ok: true, file_name: 'organo.pdf' });
     expect(await anexarServico(workerEnv(), h, 'ax-solto', { name: '\n\u0001', bytes: arquivo(PDF).buffer as ArrayBuffer })).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it('caractere de formato (inversão de direção, largura zero) sai do nome', async () => {
+    const { token } = await novoEnvio();
+    const h = (await homologacaoDoToken(env.DB, token))!;
+    const r = await anexarServico(workerEnv(), h, 'ax-solto', { name: 'rel\u202Egpj.\u200Bpdf', bytes: arquivo(PDF).buffer as ArrayBuffer });
+    expect(r).toMatchObject({ ok: true, file_name: 'relgpj.pdf' });
+  });
+
+  it('nome longo legítimo é aceito e guardado com 255 pontos de código, mantendo a extensão; extensão falsa continua recusada', async () => {
+    const { token } = await novoEnvio();
+    const h = (await homologacaoDoToken(env.DB, token))!;
+    const longo = 'a'.repeat(300) + '.pdf';
+    const r = await anexarServico(workerEnv(), h, 'ax-solto', { name: longo, bytes: arquivo(PDF).buffer as ArrayBuffer });
+    expect(r).toMatchObject({ ok: true });
+    const nome = (r as { file_name: string }).file_name;
+    expect(Array.from(nome)).toHaveLength(MAX_NOME_ANEXO);
+    expect(nome.endsWith('.pdf')).toBe(true);
+    // o tipo é lido do nome inteiro: a extensão que só existiria depois do corte não vale
+    expect(await anexarServico(workerEnv(), h, 'ax-solto', { name: 'b'.repeat(300) + '.txt', bytes: arquivo(PDF).buffer as ArrayBuffer })).toMatchObject({ ok: false, status: 400 });
   });
 });
 

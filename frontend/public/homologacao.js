@@ -31,6 +31,9 @@
     // o que o servidor guarda de justificativa por pergunta (de /ver e do último salvar): só assim se sabe que apagar é mudar
     let guardadas = {};
     let enviando = 0;
+    let salvando = false;
+    let submetendo = false;
+    let anexosTravados = false;
     const tamanho = (n) => (n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
     const listaDeAnexos = (id) => (anexosDoEnvio[id] || []).map((a) => `<li>${esc(a.file_name)} <span class="hq-anexo-tam">(${esc(tamanho(a.file_size))})</span>
         <button type="button" class="pub-link" data-remover="${esc(a.id)}" aria-label="${esc(`Remover ${a.file_name}`)}">Remover</button></li>`).join('');
@@ -195,10 +198,11 @@
         mostrar(await lerJson(r));
     }
 
-    async function salvar(botao) {
+    async function salvar() {
         $('hq-aviso').textContent = '';
         $('hq-msg').textContent = '';
-        botao.disabled = true;
+        salvando = true;
+        atualizarBotoes();
         try {
             const enviadas = respostas();
             const r = await chamar('/api/v1/public/homologacao/salvar', { respostas: enviadas });
@@ -211,7 +215,8 @@
             mostrarPercentual(await lerJson(r));
             $('hq-msg').textContent = 'Rascunho salvo.';
         } finally {
-            botao.disabled = false;
+            salvando = false;
+            atualizarBotoes();
         }
     }
 
@@ -250,10 +255,21 @@
         f.querySelector('input, textarea')?.focus({ preventScroll: true });
     }
 
-    /** Enquanto houver arquivo subindo, salvar e enviar esperam: o envio contaria uma lista de anexos incompleta. */
+    /**
+     * Uma função só decide o que fica desabilitado: arquivo subindo ou saindo, salvamento e envio em curso travam Salvar e Enviar
+     * (o envio contaria uma lista de anexos incompleta). Durante o envio das respostas, os campos de arquivo e o Remover também.
+     */
+    function atualizarBotoes() {
+        const ocupado = enviando > 0 || salvando || submetendo;
+        for (const id of ['hq-salvar', 'hq-enviar', 'hq-confirma-enviar']) $(id).disabled = ocupado;
+        if (anexosTravados === submetendo) return;
+        anexosTravados = submetendo;
+        for (const b of $('hq-perguntas').querySelectorAll('input[type="file"], button[data-remover]')) b.disabled = submetendo;
+    }
+
     function travarEnvio(delta) {
         enviando += delta;
-        for (const id of ['hq-salvar', 'hq-enviar', 'hq-confirma-enviar']) $(id).disabled = enviando > 0;
+        atualizarBotoes();
     }
 
     function redesenharAnexos(f) {
@@ -297,10 +313,13 @@
         const f = botao.closest('fieldset[data-pergunta]');
         const erro = f.querySelector('.hq-anexo-erro');
         erro.textContent = '';
+        $('hq-msg').textContent = '';
         // uma remoção por vez na pergunta: dois cliques seguidos não mandam duas requisições
         const botoes = [...f.querySelectorAll('button[data-remover]')];
         for (const b of botoes) b.disabled = true;
-        const r = await chamar('/api/v1/public/homologacao/anexo/remover', { anexo_id: botao.dataset.remover });
+        travarEnvio(1);
+        let r;
+        try { r = await chamar('/api/v1/public/homologacao/anexo/remover', { anexo_id: botao.dataset.remover }); } finally { travarEnvio(-1); }
         if (r && r.status === 404) return falhou(r);
         if (!r || r.status !== 200) { erro.textContent = 'Não foi possível remover o arquivo. Tente de novo.'; for (const b of botoes) b.disabled = false; return; }
         anexosDoEnvio[f.dataset.pergunta] = (anexosDoEnvio[f.dataset.pergunta] || []).filter((a) => a.id !== botao.dataset.remover);
@@ -310,8 +329,11 @@
         $('hq-msg').textContent = 'Arquivo removido.';
     }
 
-    async function enviar(botao) {
-        botao.disabled = true;
+    async function enviar() {
+        if (submetendo) return;
+        submetendo = true;
+        atualizarBotoes();
+        let enviado = false;
         try {
             const r = await chamar('/api/v1/public/homologacao/enviar', { respostas: respostas() });
             if (!r || r.status !== 200) {
@@ -328,8 +350,10 @@
             estado('Respostas enviadas', `Suas respostas foram enviadas ${para} em ${hoje}, com ${d.respondidas ?? 0} de ${d.total ?? 0} perguntas respondidas. `
                 + 'A consultoria que conduz a homologação vai revisar e, se precisar de algum esclarecimento, responde por e-mail. Este link deixa de valer agora; pode fechar a página.');
             $('hq-estado-titulo').focus();
+            enviado = true;
         } finally {
-            botao.disabled = false;
+            // depois do envio nada reabilita: a página mostra o estado final
+            if (!enviado) { submetendo = false; atualizarBotoes(); }
         }
     }
 
@@ -339,10 +363,10 @@
         if (token) guardar(token); else token = guardado();
         // some da barra, do histórico e de qualquer cópia do endereço
         if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-        $('hq-salvar').addEventListener('click', () => salvar($('hq-salvar')));
+        $('hq-salvar').addEventListener('click', () => salvar());
         $('hq-enviar').addEventListener('click', pedirConfirmacao);
         $('hq-confirma-voltar').addEventListener('click', fecharConfirmacao);
-        $('hq-confirma-enviar').addEventListener('click', () => enviar($('hq-confirma-enviar')));
+        $('hq-confirma-enviar').addEventListener('click', () => enviar());
         $('hq-faltam').addEventListener('click', (e) => {
             const b = e.target.closest('button[data-ir]');
             if (b) irPara(b.dataset.ir);

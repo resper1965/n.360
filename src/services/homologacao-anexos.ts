@@ -13,6 +13,8 @@ export const MAX_ANEXO_HOMOLOGACAO = 10 * 1024 * 1024;
 export const MAX_POR_PERGUNTA = 3;
 export const MAX_ARQUIVOS = 100;
 export const MAX_BYTES = 300 * 1024 * 1024;
+/** Nome guardado, em pontos de código; o que passa disso perde o fim da base e mantém a extensão. */
+export const MAX_NOME_ANEXO = 255;
 const ACEITOS: readonly TipoArquivo[] = ['pdf', 'doc', 'docx', 'png', 'jpg'];
 
 type Env = Pick<Bindings, 'DB' | 'STORAGE'>;
@@ -29,14 +31,24 @@ async function limiteEstourado(db: D1Database, homologacaoId: string, perguntaId
   return null;
 }
 
+function cortarNome(nome: string): string {
+  const c = Array.from(nome);
+  if (c.length <= MAX_NOME_ANEXO) return nome;
+  const ponto = nome.lastIndexOf('.');
+  const ext = ponto > 0 ? Array.from(nome.slice(ponto)) : [];
+  return c.slice(0, MAX_NOME_ANEXO - ext.length).join('') + ext.join('');
+}
+
 export async function anexar(env: Env, h: { id: string; project_id: string; perguntas_json: string }, perguntaId: string, arq: { name: string; bytes: ArrayBuffer }):
   Promise<Falha | { ok: true; id: string; file_name: string; file_size: number }> {
   if (arq.bytes.byteLength > MAX_ANEXO_HOMOLOGACAO) return falha(400, 'Máximo de 10 MB por arquivo');
   const pergunta = lerCongelado(h.perguntas_json).perguntas.find((p) => p.id === perguntaId);
   if (!pergunta || (pergunta.forma ?? 'escolha') !== 'documento') return falha(400, 'Esta pergunta não recebe arquivo');
-  // sem caractere de controle (quebra de linha em nome vira cabeçalho torto no download); corta por caractere, nunca no meio de um par substituto
-  const nome = Array.from(arq.name.replace(/\p{Cc}/gu, '').trim()).slice(0, 255).join('');
-  const tipo = nome ? tipoDoArquivo(nome, new Uint8Array(arq.bytes.slice(0, 8)), ACEITOS) : null;
+  // sem controle nem formato (quebra de linha vira cabeçalho torto; a inversão de direção disfarça o nome na tela da equipe)
+  const limpo = arq.name.replace(/[\p{Cc}\p{Cf}]/gu, '').trim();
+  // o tipo é conferido no nome inteiro; só depois se corta, por ponto de código (nunca no meio de um par substituto), guardando a extensão
+  const tipo = limpo ? tipoDoArquivo(limpo, new Uint8Array(arq.bytes.slice(0, 8)), ACEITOS) : null;
+  const nome = cortarNome(limpo);
   if (!tipo) return falha(400, 'Envie um arquivo PDF, DOC, DOCX, PNG ou JPG válido');
   // saída antecipada, antes de gravar no R2; a trava de verdade é a condição do INSERT, que vale também sob envios simultâneos
   const msg = await limiteEstourado(env.DB, h.id, perguntaId, arq.bytes.byteLength);

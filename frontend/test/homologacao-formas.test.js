@@ -222,10 +222,12 @@ describe('anexar: foco, status e falhas', () => {
     });
     it('anexar e remover fecham o painel de confirmação', async () => {
         $('hq-enviar').click();
+        expect($('hq-confirma').hidden).toBe(false);
         escolher(new File(['x'], 'a.pdf'));
         await espera();
         expect($('hq-confirma').hidden).toBe(true);
         $('hq-enviar').click();
+        expect($('hq-confirma').hidden).toBe(false);
         campo('d').querySelector('button[data-remover="a1"]').click();
         await espera();
         expect($('hq-confirma').hidden).toBe(true);
@@ -254,5 +256,52 @@ describe('travas durante a operação', () => {
         solta();
         await espera();
         for (const id of ['hq-salvar', 'hq-enviar', 'hq-confirma-enviar']) expect($(id).disabled, id).toBe(false);
+    });
+    it('o envio de arquivo que termina durante um salvamento não reabilita Salvar', async () => {
+        let soltaSalvar;
+        fetchMock.mockImplementationOnce(() => new Promise((r) => { soltaSalvar = () => r(json({ ok: true, respondidas: 2, total: 3, percentual: 67 })); }));
+        $('hq-salvar').click();
+        expect($('hq-salvar').disabled).toBe(true);
+        escolher(new File(['x'], 'tela.png'));
+        await espera();
+        expect($('hq-salvar').disabled).toBe(true);
+        soltaSalvar();
+        await espera();
+        for (const id of ['hq-salvar', 'hq-enviar']) expect($(id).disabled, id).toBe(false);
+    });
+    it('durante o envio das respostas: um só /enviar, campos de arquivo e Remover travados; depois do sucesso nada reabilita', async () => {
+        let solta;
+        fetchMock.mockImplementationOnce(() => new Promise((r) => { solta = () => r(json({ ok: true, respondidas: 2, total: 3, percentual: 67 })); }));
+        $('hq-enviar').click();
+        const confirma = $('hq-confirma-enviar');
+        confirma.click();
+        confirma.click();
+        expect(chamadasA('/enviar')).toHaveLength(1);
+        expect(campo('d').querySelector('input[type="file"]').disabled).toBe(true);
+        expect(campo('d').querySelector('button[data-remover="a1"]').disabled).toBe(true);
+        solta();
+        await espera();
+        expect(chamadasA('/enviar')).toHaveLength(1);
+        expect(confirma.disabled).toBe(true);
+        expect($('hq-salvar').disabled).toBe(true);
+    });
+    it('a falha do envio das respostas reabilita os botões, os campos de arquivo e o Remover', async () => {
+        fetchMock.mockImplementationOnce(async () => json({ error: 'x' }, 400));
+        $('hq-enviar').click();
+        $('hq-confirma-enviar').click();
+        await espera();
+        for (const id of ['hq-salvar', 'hq-enviar', 'hq-confirma-enviar']) expect($(id).disabled, id).toBe(false);
+        expect(campo('d').querySelector('input[type="file"]').disabled).toBe(false);
+        expect(campo('d').querySelector('button[data-remover="a1"]').disabled).toBe(false);
+    });
+    it('remover limpa o status anterior ao começar', async () => {
+        $('hq-msg').textContent = 'Rascunho salvo.';
+        let solta;
+        fetchMock.mockImplementationOnce(() => new Promise((r) => { solta = () => r(json({ ok: true })); }));
+        campo('d').querySelector('button[data-remover="a1"]').click();
+        expect($('hq-msg').textContent).toBe('');
+        solta();
+        await espera();
+        expect($('hq-msg').textContent).toBe('Arquivo removido.');
     });
 });

@@ -132,7 +132,9 @@ window.salvarPerguntaProjeto = async function (id) {
     const eraAtiva = estado.dados.perguntas.some((x) => x.id === id && x.ativa);
     const filhas = eraAtiva ? filhasAgora(id, 'projeto', (x) => x.ativa) : 0; // já desativada: as filhas já saíram
     if (!corpo.ativa && filhas && !(await window.confirmar(avisoDeFilhas(filhas), { titulo: 'Desativar a pergunta', rotulo: 'Desativar' }))) { el(`qf-ativa-${id}`).checked = true; return; }
-    try { await api('PUT', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/${id}`, corpo); } catch (e) { falha(e, 'Não foi possível salvar a pergunta'); return; }
+    try { await api('PUT', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/${id}`, corpo); }
+    // recusado: a linha volta ao valor gravado, não fica com o que o servidor não aceitou
+    catch (e) { falha(e, 'Não foi possível salvar a pergunta'); await redesenhar(); return; }
     showToast('Pergunta salva.', 'success');
     await redesenhar();
 };
