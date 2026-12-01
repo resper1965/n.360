@@ -238,7 +238,7 @@ Texto cortado em 90 caracteres para caber; o catálogo leva o texto inteiro da p
 | 8 | LGPD | MC | documento | 7 | sim ou parcial | Apresente evidência da aplicação da metodologia |
 | 9 | LGPD | BMC | escolha |  |  | O serviço contratado envolve o tratamento de dados pessoais sensíveis? |
 | 10 | LGPD | BMC | escolha |  |  | O serviço contratado envolve o tratamento de dados financeiros (dados bancários, informaçõ… |
-| 11 | LGPD | BMC | escolha |  |  | Para os serviço contratado, o tratamento de dados tem como fundamento legal o "Consentimen… |
+| 11 | LGPD | BMC | escolha |  |  | Para o serviço contratado, o tratamento de dados tem como fundamento legal o "Consentimen… |
 | 12 | LGPD | BMC | escolha | 11 | sim ou parcial | A empresa está apta a fazer a gestão de consentimento? |
 | 13 | LGPD | BMC | documento | 11 | sim ou parcial | A empresa tem implementado o processo de opt-out (revogação do consentimento), explique e … |
 | 14 | LGPD | BMC | escolha |  |  | A empresa tem implementado o processo de descarte dos dados não mais necessários (se aplic… |
@@ -297,14 +297,14 @@ Texto cortado em 90 caracteres para caber; o catálogo leva o texto inteiro da p
 | 69 | Configuração Segura | MC | escolha | 64 | sim ou parcial | Os usuários podem acessar e-mails corporativos usando dispositivos móveis? |
 | 70 | Configuração Segura | MC | escolha | 64 | sim ou parcial | Os usuários podem se conectar a Sistemas usando dispositivos móveis? |
 | 71 | Configuração Segura | MC | escolha | 64 | sim ou parcial | Existe solução de gerenciamento de dispositivos móveis implantado? |
-| 72 | Configuração Segura | MC | escolha | 64 | sim ou parcial | A empresa permite a utilização de dispositivos móveis pessoais? Se sim, possuí a política … |
+| 72 | Configuração Segura | MC | escolha | 64 | sim ou parcial | A empresa permite a utilização de dispositivos móveis pessoais? Se sim, possui a política … |
 | 73 | Configuração Segura | MC | documento | 72 | sim ou parcial | Enviar a política de BYOD |
 | 74 | Configuração Segura | MC | escolha | 72 | sim ou parcial | Os dispositivos móveis BYOD (Bring Your Own Device) são gerenciados pela empresa utilizand… |
 | 75 | Configuração Segura | C | escolha | 71 | sim ou parcial | O Gerenciamento de Dispositivos Móveis está sujeito a uma auditoria interna ou externa? |
 | 76 | Configuração Segura | BMC | escolha |  |  | A instalação de software em equipamentos da empresa (workstations, dispositivos móveis) é … |
 | 77 | Defesas de Malware | BMC | escolha |  |  | Existe uma solução de anti-malware implantado em todos os ativos compatíveis? Se sim |
 | 78 | Defesas de Malware | MC | escolha | 77 | sim ou parcial | Há procedimentos e papéis definidos para gestão da solução? |
-| 79 | Defesas de Malware | MC | escolha | 77 | sim ou parcial | A gestão é realizada de forma centraliza? |
+| 79 | Defesas de Malware | MC | escolha | 77 | sim ou parcial | A gestão é realizada de forma centralizada? |
 | 80 | Defesas de Malware | BMC | escolha | 77 | sim ou parcial | A solução de anti-malware impõe o bloqueio de portas USB? |
 | 81 | Defesas de Malware | BMC | escolha | 77 | sim ou parcial | Há rotinas configuradas para atualizações automáticas de vacinas (assinaturas)? |
 | 82 | Defesas de Malware | MC | escolha | 77 | sim ou parcial | Alertas de atividade, como infecções não limpas e atividades suspeitas, são revisados e tr… |
@@ -312,7 +312,7 @@ Texto cortado em 90 caracteres para caber; o catálogo leva o texto inteiro da p
 | 84 | Gestão de Acessos | BMC | documento | 83 | sim ou parcial | Se sim, forneça a norma de gestão de acessos lógicos e os procedimentos de apoio. |
 | 85 | Gestão de Acessos | BMC | escolha |  |  | Os acessos às informações e recursos de tecnologia são concedidos baseado na necessidade d… |
 | 86 | Gestão de Acessos | BMC | escolha |  |  | É permitido a utilização de usuários genéricos (não nominais) |
-| 87 | Gestão de Acessos | MC | escolha |  |  | São realizadas revisões periódicas dos privilégios de acesso dos colaboradore e prestadore… |
+| 87 | Gestão de Acessos | MC | escolha |  |  | São realizadas revisões periódicas dos privilégios de acesso dos colaboradores e prestadore… |
 | 88 | Gestão de Acessos | MC | texto | 87 | sim ou parcial | Se sim, com qual frequência a revisão dos acessos é executada? |
 | 89 | Gestão de Acessos | MC | texto |  |  | Com que frequência são revisados os acessos de usuários privilegiados? |
 | 90 | Gestão de Acessos | C | documento | 83 | sim ou parcial | Forneça evidências do processo definido e exemplos do material de apoio. |
