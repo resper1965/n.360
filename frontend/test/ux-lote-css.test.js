@@ -33,3 +33,18 @@ describe('tabelas (PR-03)', () => {
         expect(renderDataTable(['A'], [['1']])).toContain('aria-label="Tabela de dados"');
     });
 });
+
+describe('alvos de toque (PR-04)', () => {
+    it('em tela de toque botões, itens do menu, campos e marcações têm 44 px', () => {
+        const m = media('(pointer: coarse)');
+        for (const sel of ['.btn', '.sidebar-nav', '.sidebar-label', '.form-input', '.form-select']) expect(m, sel).toContain(sel);
+        expect(m).toMatch(/min-height:\s*44px/);
+        expect(m).toMatch(/label:has\(> input\[type="checkbox"\]\)/);
+    });
+    it('até 640 px o botão da gaveta e o sino têm 44x44 e a régua do Painel vira uma coluna', () => {
+        const m = media('(max-width: 640px)');
+        expect(m).toMatch(/\.sidebar-toggle\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/);
+        expect(m).toMatch(/\.notif-badge\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/);
+        expect(m).toMatch(/\.pn-regua\s*\{[^}]*grid-template-columns:\s*1fr/);
+    });
+});
