@@ -446,6 +446,7 @@
         .form-label { display: block; font-size: 0.7rem; font-weight: 400; color: var(--text-dim); margin-bottom: 0.4rem; }
         .form-input { width: 100%; padding: 0.7rem 1rem; background: rgb(var(--wash) / 0.03); border: 1px solid var(--border); border-radius: 0; color: var(--text); font-size: 0.85rem; outline: none; font-family: 'Inter', sans-serif; transition: 0.2s; }
         .form-input:focus { border-color: var(--accent); background: rgb(var(--wash) / 0.05); }
+        .form-input:focus-visible, #soa-search:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
         .form-select { width: 100%; padding: 0.7rem 1rem; background: rgb(var(--wash) / 0.03); border: 1px solid var(--border); border-radius: 0; color: var(--text); font-size: 0.85rem; outline: none; font-family: 'Inter', sans-serif; appearance: none; cursor: pointer; }
         textarea.form-input { resize: vertical; min-height: 80px; }
         select.form-input, select.form-select, select { color-scheme: dark; }

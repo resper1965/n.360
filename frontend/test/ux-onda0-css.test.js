@@ -12,3 +12,13 @@ describe('toast', () => {
     expect(bloco('.toast-error')).toContain('border-left-color: var(--danger)');
   });
 });
+
+const COMPLIANCE = Object.values(import.meta.glob('../src/views/compliance.js', { query: '?raw', import: 'default', eager: true }))[0];
+
+describe('busca da SoA', () => {
+  it('não zera o contorno por estilo inline e o campo tem foco visível', () => {
+    const linha = COMPLIANCE.split('\n').find((l) => l.includes('id="soa-search"'));
+    expect(linha).not.toMatch(/outline\s*:\s*none/);
+    expect(CSS).toMatch(/\.form-input:focus-visible/);
+  });
+});
