@@ -1,5 +1,5 @@
 import { S } from '../state.js';
-import { api } from '../api.js';
+import { api, baixarArquivo } from '../api.js';
 import { showToast, openModal, closeModal, escapeHTML, formatarData } from '../ui.js';
 import { montarLista, colunasDe } from '../lista.js';
 import { navigate } from '../router.js';
@@ -537,12 +537,26 @@ window.revisarHomologacao = async function (projectId, parteId, id) {
     let h;
     try { h = await api('GET', `/api/v1/projects/${projectId}/homologacoes/${id}`); } catch (e) { falha(e, 'Não foi possível abrir a homologação'); return; }
     const [rotulo, tom] = h.expirada ? ['Link vencido', 'danger'] : (STATUS_HOMOLOGACAO[h.status] || [h.status, 'neutral']);
-    const linhas = lista(h.perguntas).map((p) => `<tr><td>${escapeHTML(p.tema)}</td><td>${escapeHTML(p.texto)}</td>
-        <td>${escapeHTML(RESPOSTAS_HOMOLOGACAO[p.resposta] || 'Sem resposta')}</td><td>${escapeHTML(p.justificativa || '')}</td></tr>`).join('');
+    const FORMAS = { texto: 'Texto', documento: 'Documento' };
+    const respostaDa = (p) => {
+        if (p.exibida === false) return ['Não exibida: a condição não foi atendida', ''];
+        if (p.forma === 'documento') {
+            const arquivos = lista(p.anexos).map((a) => `<button class="btn btn-ghost btn-sm" data-action="baixarAnexoHomologacao" data-args='${args(projectId, id, a.id)}' aria-label="${escapeHTML(`Baixar ${a.file_name}`)}">${escapeHTML(a.file_name)}</button>`).join(' ');
+            return [arquivos || 'Sem arquivo', escapeHTML(p.justificativa || '')];
+        }
+        if (p.forma === 'texto') return [escapeHTML(p.justificativa || 'Sem resposta'), ''];
+        return [escapeHTML(RESPOSTAS_HOMOLOGACAO[p.resposta] || 'Sem resposta'), escapeHTML(p.justificativa || '')];
+    };
+    const temAnexo = lista(h.perguntas).some((p) => lista(p.anexos).length);
+    const linhas = lista(h.perguntas).map((p) => {
+        const [resposta, nota] = respostaDa(p);
+        return `<tr><td>${escapeHTML(p.tema)}</td><td>${escapeHTML(p.texto)}${FORMAS[p.forma] ? ` <span class="t-dim">(${FORMAS[p.forma]})</span>` : ''}</td><td>${resposta}</td><td>${nota}</td></tr>`;
+    }).join('');
     openModal(`
         <h3>Homologação de ${escapeHTML(h.parte_nome)}</h3>
         <p>${window.renderStatusBadge(rotulo, tom)} ${escapeHTML(`${h.percentual}% respondido (${h.respondidas} de ${h.total})`)}${h.enviada_em ? ` · enviado em ${dataBr(h.enviada_em)}` : ''}</p>
-        <table class="data-table" id="tc-hm-respostas"><thead><tr><th>Tema</th><th>Pergunta</th><th>Resposta</th><th>Justificativa</th></tr></thead><tbody>${linhas}</tbody></table>
+        <table class="data-table" id="tc-hm-respostas"><thead><tr><th>Tema</th><th>Pergunta</th><th>Resposta</th><th>Justificativa ou observação</th></tr></thead><tbody>${linhas}</tbody></table>
+        ${temAnexo ? '<p class="t-dim">Os arquivos vieram do fornecedor e não passam por antivírus: baixe e abra com o cuidado de um anexo de e-mail.</p>' : ''}
         ${h.status === 'respondida' ? `<h4 style="margin:1.25rem 0 0.5rem">Concluir</h4>
             <p style="color:var(--text-dim)">Concluir grava a avaliação do fornecedor (método questionário) com o resultado e a validade abaixo.</p>
             <div style="display:flex; gap:0.5rem; align-items:flex-end; flex-wrap:wrap">
@@ -554,6 +568,12 @@ window.revisarHomologacao = async function (projectId, parteId, id) {
         ${['aberta', 'respondida'].includes(h.status) ? `<div style="margin-top:1rem"><button class="btn btn-ghost btn-sm" data-action="cancelarHomologacao" data-args='${args(projectId, parteId, id)}'>Cancelar homologação</button></div>` : ''}
         <div style="margin-top:1rem"><button class="btn btn-ghost btn-sm" data-action="abrirTerceiro" data-args='${args(projectId, parteId, 'avaliacoes')}'>Voltar ao fornecedor</button></div>
     `, 'modal-large');
+};
+
+// GET autenticado; o nome do arquivo vem do Content-Disposition do servidor.
+window.baixarAnexoHomologacao = async function (projectId, homologacaoId, anexoId) {
+    try { await baixarArquivo(`/api/v1/projects/${projectId}/homologacoes/${homologacaoId}/anexos/${anexoId}`); }
+    catch (e) { falha(e, 'Não foi possível baixar o arquivo'); }
 };
 
 window.concluirHomologacao = async function (projectId, parteId, id) {

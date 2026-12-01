@@ -65,7 +65,7 @@ describe('Modelos de avaliação de fornecedor (Conta e acessos)', () => {
         expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico', { prazo_meses: 18 });
         el('mf-ativa-c1').checked = false;
         await window.salvarPerguntaModelo('critico', 'c1');
-        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/c1', { tema: 'Segurança', texto: 'Há <b>política</b> c1?', ativa: false, ordem: 10, depende_de: null, abre_com: null });
+        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/c1', { tema: 'Segurança', texto: 'Há <b>política</b> c1?', ativa: false, ordem: 10, forma: 'escolha', depende_de: null, abre_com: null });
         // reordenar: a ordem vai no mesmo PUT; o botão diz qual pergunta salva
         el('mf-ordem-c1').value = '5';
         await window.salvarPerguntaModelo('critico', 'c1');
@@ -73,7 +73,7 @@ describe('Modelos de avaliação de fornecedor (Conta e acessos)', () => {
         expect(document.querySelector('[data-action="salvarPerguntaModelo"]').getAttribute('aria-label')).toBe('Salvar: Há <b>política</b> c1?');
         el('mf-novo-tema').value = 'Auditoria'; el('mf-novo-texto').value = 'Há relatório?';
         await window.criarPerguntaModelo('critico');
-        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/fornecedor-modelos/critico/perguntas', { tema: 'Auditoria', texto: 'Há relatório?' });
+        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/fornecedor-modelos/critico/perguntas', { tema: 'Auditoria', texto: 'Há relatório?', forma: 'escolha' });
     });
 
     it('abas pelo teclado: setas, Home e End trocam de aba e o foco vai junto', async () => {
@@ -113,10 +113,10 @@ describe('Questionários do projeto (n.privacy)', () => {
         expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/projects/p1/homologacoes/perguntas/modelo/m2', { ativa: true });
         el('qf-novo-tema').value = 'Local'; el('qf-novo-texto').value = 'Só deste tipo?'; el('qf-novo-tipo').value = 'medio';
         await window.criarPerguntaProjeto();
-        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/projects/p1/homologacoes/perguntas', { tema: 'Local', texto: 'Só deste tipo?', tipo: 'medio' });
+        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/projects/p1/homologacoes/perguntas', { tema: 'Local', texto: 'Só deste tipo?', tipo: 'medio', forma: 'escolha' });
         el('qf-novo-tema').value = 'Local'; el('qf-novo-texto').value = 'Para todos?'; el('qf-novo-tipo').value = '';
         await window.criarPerguntaProjeto();
-        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/projects/p1/homologacoes/perguntas', { tema: 'Local', texto: 'Para todos?', tipo: null });
+        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/projects/p1/homologacoes/perguntas', { tema: 'Local', texto: 'Para todos?', tipo: null, forma: 'escolha' });
         await window.questionariosAba(null, 'critico');
         expect(apiMock).toHaveBeenCalledWith('GET', '/api/v1/projects/p1/homologacoes/perguntas?tipo=critico');
     });
@@ -174,6 +174,40 @@ describe('pergunta condicionada no editor (migration 0123)', () => {
             if (metodo === 'GET' && caminho.startsWith('/api/v1/projects/p1/homologacoes/perguntas?tipo=')) return DO_PROJETO;
             return { ok: true };
         });
+    });
+
+    it('modelo: a forma aparece e é salva; o seletor de mãe não oferece pergunta de texto', async () => {
+        await window.renderModelosFornecedor(...tela());
+        window.modelosFornecedorAba(null, 'critico');
+        expect(el('mf-forma-t').value).toBe('texto');
+        expect([...el('mf-forma-m').options].map((o) => o.value)).toEqual(['escolha', 'texto', 'documento']);
+        expect([...el('mf-mae-f').options].map((o) => o.value)).not.toContain('t');
+        el('mf-forma-f').value = 'documento';
+        await window.salvarPerguntaModelo('critico', 'f');
+        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/f', expect.objectContaining({ forma: 'documento' }));
+    });
+    it('modelo: a pergunta nova leva a forma escolhida; o roteiro não tem o campo', async () => {
+        await window.renderModelosFornecedor(...tela());
+        window.modelosFornecedorAba(null, 'critico');
+        el('mf-novo-tema').value = 'T';
+        el('mf-novo-texto').value = 'Envie o contrato';
+        el('mf-novo-forma').value = 'documento';
+        await window.criarPerguntaModelo('critico');
+        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/fornecedor-modelos/critico/perguntas', { tema: 'T', texto: 'Envie o contrato', forma: 'documento' });
+        window.modelosFornecedorAba(null, 'grande_provedor');
+        expect(el('mf-novo-forma')).toBeNull();
+    });
+    it('projeto: a pergunta nova nasce com a forma escolhida; a própria salva a forma; o modelo mostra a forma', async () => {
+        await window.renderQuestionariosFornecedor(...tela());
+        el('qf-novo-tema').value = 'T';
+        el('qf-novo-texto').value = 'Envie o contrato';
+        el('qf-novo-forma').value = 'documento';
+        await window.criarPerguntaProjeto();
+        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/projects/p1/homologacoes/perguntas', expect.objectContaining({ forma: 'documento' }));
+        expect([...el('qf-mae-q2').options].map((o) => o.value)).toEqual(['', 'q1']);
+        el('qf-forma-q2').value = 'texto';
+        await window.salvarPerguntaProjeto('q2');
+        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/projects/p1/homologacoes/perguntas/q2', expect.objectContaining({ forma: 'texto' }));
     });
 
     it('modelo: o seletor vem com a mãe escolhida e só oferece pergunta de escolha, nunca ela mesma', async () => {
