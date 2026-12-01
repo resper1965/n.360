@@ -212,3 +212,36 @@ describe('rodada 1 da revisão', () => {
     expect(await anexarServico(workerEnv(), h, 'ax-solto', { name: '\n\u0001', bytes: arquivo(PDF).buffer as ArrayBuffer })).toMatchObject({ ok: false, status: 400 });
   });
 });
+
+describe('download pela equipe', () => {
+  it('baixa como anexo, com nosniff e sem cache; de outro projeto ou inexistente é 404; grava a trilha só com ids', async () => {
+    const { id, token } = await novoEnvio();
+    const anexo = await json<{ id: string }>(await anexar(token, 'ax-solto', 'relatório final.pdf', arquivo(PDF)));
+    const r = await chamar(admin, 'GET', `${base}/${id}/anexos/${anexo.id}`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get('Content-Type')).toBe('application/pdf');
+    expect(r.headers.get('Content-Disposition')).toBe(`attachment; filename*=UTF-8''${encodeURIComponent('relatório final.pdf')}`);
+    expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(r.headers.get('Cache-Control')).toBe('private, no-store');
+    expect((await r.arrayBuffer()).byteLength).toBe(2048);
+    expect((await chamar(admin, 'GET', `${base}/${id}/anexos/nao-existe`)).status).toBe(404);
+    const outro = await novoEnvio();
+    expect((await chamar(admin, 'GET', `${base}/${outro.id}/anexos/${anexo.id}`)).status).toBe(404);
+    const trilha = await env.DB.prepare(`SELECT details FROM audit_logs WHERE action = 'homologacao.anexo_baixado' ORDER BY rowid DESC LIMIT 1`).first<string>('details');
+    expect(trilha).toContain(anexo.id);
+    expect(trilha).not.toContain('relatório');
+  });
+
+  it('o agente não baixa anexo', async () => {
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO users (id, email, password_hash, name, role, org_id) VALUES ('ax-cons', 'cons@ax.lat', 'x', 'Cons', 'consultor', 'org_ness')`),
+      env.DB.prepare(`INSERT INTO project_governance (project_id, name, email, role_category, job_title) VALUES (?, 'Cons', 'cons@ax.lat', 'consultor', 'Consultor')`).bind(P),
+      env.DB.prepare(`INSERT INTO agente_concessoes (id, user_id, project_id, expira_em) VALUES ('ax-conc', 'ax-cons', ?, datetime('now', '+30 days'))`).bind(P),
+      env.DB.prepare(`INSERT OR IGNORE INTO usuario_modulos (user_id, modulo) VALUES ('ax-cons', 'iso'), ('ax-cons', 'privacy')`),
+    ]);
+    const r = await app.fetch(new Request(`http://localhost${base}/h1/anexos/a1`, { headers: IP }),
+      { ...workerEnv(), AGENTE: { userId: 'ax-cons', email: 'cons@ax.lat', projectId: P, concessaoId: 'ax-conc' } } as any);
+    expect(r.status).toBe(403);
+    expect(await r.text()).toContain('fora do alcance do agente');
+  });
+});

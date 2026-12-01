@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { Bindings, Variables } from '../index';
-import { ehEquipeNess, erro500, sendEmail } from '../helpers';
+import { ehEquipeNess, erro500, logAudit, sendEmail } from '../helpers';
+import { baixarAnexoDaHomologacao } from '../services/homologacao-anexos';
 import { remetente } from '../services/email-layout';
 import { emailHomologacao } from '../services/emails';
 import { appUrl } from '../config/url';
@@ -106,6 +107,16 @@ homologacoesApp.get('/:id', async (c) => {
     const h = await lerHomologacao(c.env.DB, pid(c), c.req.param('id'));
     return h ? c.json(h) : c.json({ error: 'Homologação não encontrada' }, 404);
   } catch (e) { return erro500(c, 'Falha ao abrir a homologação', e); }
+});
+
+/** O arquivo que o fornecedor anexou. Lê quem lê a homologação; sai sempre como download. Fora do agente (`FORA_DO_AGENTE`). */
+homologacoesApp.get('/:id/anexos/:anexoId', async (c) => {
+  try {
+    const r = await baixarAnexoDaHomologacao(c.env, pid(c), c.req.param('id'), c.req.param('anexoId'));
+    if (!r) return c.json({ error: 'Anexo não encontrado' }, 404);
+    await logAudit(c.env.DB, 'homologacao.anexo_baixado', c.get('user').email, `Anexo ${c.req.param('anexoId')} da homologação ${c.req.param('id')} baixado`, '', '', pid(c));
+    return r;
+  } catch (e) { return erro500(c, 'Falha ao baixar o anexo', e); }
 });
 
 homologacoesApp.post('/:id/concluir', async (c) => {

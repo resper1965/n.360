@@ -92,3 +92,20 @@ export async function apagarObjetos(env: Env, chaves: string[], homologacaoId: s
     }
   }
 }
+
+/** null = o anexo não é desta homologação deste projeto, ou o objeto sumiu do R2. Sempre download, nunca aberto no navegador. */
+export async function baixarAnexoDaHomologacao(env: Env, projectId: string, homologacaoId: string, anexoId: string): Promise<Response | null> {
+  const l = await env.DB.prepare(`SELECT file_name, file_type, r2_key FROM homologacao_anexos WHERE id = ? AND homologacao_id = ? AND project_id = ?`)
+    .bind(anexoId, homologacaoId, projectId).first<{ file_name: string; file_type: TipoArquivo; r2_key: string }>();
+  if (!l) return null;
+  const obj = await env.STORAGE.get(l.r2_key);
+  if (!obj) return null;
+  return new Response(obj.body, {
+    headers: {
+      'Content-Type': MIME_ANEXO[l.file_type] ?? 'application/octet-stream',
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(l.file_name)}`,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}
