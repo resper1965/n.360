@@ -36,3 +36,11 @@
     .hq-pergunta { padding: 12px; }
     .hq-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 }
+.hq-pergunta[hidden], .hq-tema[hidden] { display: none; }
+
+.hq-anexos { margin: 0 0 8px; padding: 0; list-style: none; }
+.hq-anexos li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.hq-anexo-tam { color: var(--text-dim); font-size: 13px; }
+.hq-arquivo { display: block; width: 100%; min-height: 44px; padding: 8px 0; color: var(--text); font: 400 16px/1.5 var(--font-body); }
+.hq-anexo-erro { margin: 4px 0; color: var(--danger); font-size: 13px; }
+.hq-anexo-erro:empty { display: none; }

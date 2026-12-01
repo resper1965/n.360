@@ -44,7 +44,8 @@ fornecedorModelosApp.post('/:tipo/perguntas', async (c) => {
     if (!podeAdministrarOrg(c.get('user'), c.get('orgId'))) return c.json(SO_ADMIN, 403);
     const v = await validateBody(c, fornecedorModeloPerguntaSchema);
     if (!v.success) return v.response;
-    return c.json(await criarPerguntaModelo(c.env.DB, c.get('orgId'), tipo, c.get('user').email, v.data), 201);
+    const r = await criarPerguntaModelo(c.env.DB, c.get('orgId'), tipo, c.get('user').email, v.data);
+    return r.ok ? c.json({ id: r.id }, 201) : c.json({ error: r.error }, r.status);
   } catch (e) { return erro500(c, 'Falha ao criar a pergunta do modelo', e); }
 });
 
@@ -54,7 +55,8 @@ fornecedorModelosApp.put('/:tipo/perguntas/:perguntaId', async (c) => {
     if (!podeAdministrarOrg(c.get('user'), c.get('orgId'))) return c.json(SO_ADMIN, 403);
     const v = await validateBody(c, fornecedorModeloPerguntaAtualizarSchema);
     if (!v.success) return v.response;
-    const ok = await atualizarPerguntaModelo(c.env.DB, c.get('orgId'), c.req.param('perguntaId'), c.get('user').email, v.data);
-    return ok ? c.json({ ok: true }) : c.json({ error: 'Pergunta não encontrada' }, 404);
+    const r = await atualizarPerguntaModelo(c.env.DB, c.get('orgId'), c.req.param('perguntaId'), c.get('user').email, v.data);
+    if (!r) return c.json({ error: 'Pergunta não encontrada' }, 404);
+    return r.ok ? c.json({ ok: true }) : c.json({ error: r.error }, r.status);
   } catch (e) { return erro500(c, 'Falha ao alterar a pergunta do modelo', e); }
 });

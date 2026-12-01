@@ -167,6 +167,7 @@ export const ROTAS = {
   'POST /api/v1/public/auditor/notas/criar': { obrigatorios: ['content', 'token'] },
   'POST /api/v1/public/auditor/pedidos': { obrigatorios: ['token'] },
   'POST /api/v1/public/auditor/ver': { obrigatorios: ['token'] },
+  'POST /api/v1/public/homologacao/anexo/remover': { obrigatorios: ['anexo_id', 'token'] },
   'POST /api/v1/public/homologacao/enviar': { obrigatorios: ['token'] },
   'POST /api/v1/public/homologacao/salvar': { obrigatorios: ['respostas', 'token'] },
   'POST /api/v1/public/homologacao/ver': { obrigatorios: ['token'] },

@@ -4,7 +4,7 @@
 //   2. qual mensagem de erro chega na tela;
 //   3. qual pedaco do envelope `{ ok:true, X:[...] }` a view enxerga.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { api, API_BASE, abrirRelatorio } from '../src/api.js';
+import { api, API_BASE, abrirRelatorio, baixarArquivo } from '../src/api.js';
 import { S } from '../src/state.js';
 
 /** Resposta minima com a superficie que `api()` consome de fetch. */
@@ -324,5 +324,35 @@ describe('abrirRelatorio()', () => {
         vi.stubGlobal('open', vi.fn(() => null));
         await expect(abrirRelatorio('/r')).rejects.toThrow('bloqueou a nova janela');
         expect(f).not.toHaveBeenCalled();
+    });
+});
+
+describe('baixarArquivo() — nome do arquivo', () => {
+    const baixar = async (disposicao) => {
+        globalThis.fetch = vi.fn(async () => ({
+            ok: true, status: 200,
+            headers: { get: (h) => (h.toLowerCase() === 'content-disposition' ? disposicao : null) },
+            blob: async () => new Blob(['x']),
+        }));
+        URL.createObjectURL = vi.fn(() => 'blob:x');
+        URL.revokeObjectURL = vi.fn();
+        let nome = null;
+        const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { nome = this.download; });
+        await baixarArquivo('/api/v1/x');
+        clique.mockRestore();
+        return nome;
+    };
+    it('filename* em UTF-8 vira o nome com acento', async () => {
+        expect(await baixar("attachment; filename*=UTF-8''relat%C3%B3rio%20final.pdf")).toBe('relatório final.pdf');
+    });
+    it('filename entre aspas segue valendo', async () => {
+        expect(await baixar('attachment; filename="a.csv"')).toBe('a.csv');
+    });
+    it('filename* malformado cai no nome entre aspas ou no padrão', async () => {
+        expect(await baixar("attachment; filename*=UTF-8''%E0%A4%A; filename=\"b.pdf\"")).toBe('b.pdf');
+        expect(await baixar("attachment; filename*=UTF-8''%E0%A4%A")).toBe('arquivo');
+    });
+    it('tira barra e caractere de controle do nome', async () => {
+        expect(await baixar("attachment; filename*=UTF-8''..%2F..%5Cx%0A.pdf")).toBe('....x.pdf');
     });
 });
