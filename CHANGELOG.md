@@ -16,6 +16,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 Sessão que termina à força (401 confirmado, teto de 24 h) mostra "Sua sessão terminou. Entre de novo para continuar." na entrada (`role="alert"`) e, ao entrar de novo, volta à mesma tela e ao mesmo projeto (`sessionStorage`, só para a mesma pessoa, no mesmo módulo e com o projeto na lista dela). Só `/auth/me` decide o fim da sessão: o 401 de outra rota registra a rota (sem query) e é confirmado ali, e falha de rede na confirmação não desloga (no boot, falha de rede em `/auth/me` ainda desloga, sem aviso). O poll de 60 s segue o mesmo caminho. Plano: `docs/superpowers/plans/2026-12-01-ux-entrada-e1-sessao-e-retorno.md`.
 
+### Questionário do fornecedor: catálogo padrão da planilha (fatia 3 de 3)
+
+- Consultoria: os modelos de questionário passam a nascer com o catálogo da planilha "Avaliação de Fornecedores - Sugestão" (167 perguntas, com forma e condição), mais três das 12 genéricas que a planilha não cobre (certificações, DPA, transferência internacional). Por tipo: pequeno 82, médio 144, crítico 170 perguntas ativas.
+- Organização que já tinha modelo: na primeira leitura depois do deploy, cada modelo de questionário recebe o catálogo uma vez (`catalogo_versao = 2`), as três mantidas vão para o fim e as nove genéricas repetidas ficam inativas (não apagadas; a editada pela consultoria fica como está). Questionário já enviado não muda: as perguntas dele estão congeladas.
+- Grafia corrigida em quatro perguntas da planilha: p011 ("Para os serviço contratado" → "Para o serviço contratado"), p072 ("possuí a política de BYOD" → "possui a política de BYOD?"), p079 ("forma centraliza?" → "forma centralizada?") e p087 ("colaboradore e" → "colaboradores e").
+- Sem migration: a coluna `catalogo_versao` veio na 0123. Sonda de produção, só leitura: `scripts/sonda-catalogo-fornecedor.sql`.
+
 ### Questionário do fornecedor: formas de resposta e anexo (fatia 2 de 3)
 
 - Consultoria: cada pergunta tem forma (escolha, texto ou documento); só a de escolha pode ser mãe de outra. Na ficha da avaliação aparecem o texto e os anexos, e a pergunta que o fornecedor não viu fica marcada como não exibida. Baixar o anexo é só da equipe, com trilha.

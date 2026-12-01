@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import { env } from 'cloudflare:test';
 import app from '../src/index';
 import { applySchema, sessionFor, workerEnv, habilitarPrivacy, concederModulos } from './helpers/d1';
+import { semearModelos } from '../src/services/fornecedor-modelos';
 
 /**
  * Avisos por e-mail (decisão do dono, 15/10): pedido de APROVAÇÃO criado avisa cada destinatário; o envio do questionário de
@@ -96,6 +97,12 @@ describe('pedido de aprovação criado', () => {
 });
 
 describe('homologação enviada pelo fornecedor', () => {
+  // o teste mede o e-mail, não a forma nem a condição: o modelo médio fica só com perguntas de escolha sem condição
+  beforeAll(async () => {
+    await semearModelos(env.DB, 'org_ness');
+    await env.DB.prepare(`UPDATE fornecedor_modelo_perguntas SET ativa = 0
+      WHERE modelo_id IN (SELECT id FROM fornecedor_modelos WHERE org_id = 'org_ness' AND tipo = 'medio') AND (forma <> 'escolha' OR depende_de IS NOT NULL)`).run();
+  });
   const novaHomologacao = async () => {
     const r = await chamar(consultor, 'POST', `/api/v1/projects/${P}/homologacoes`, { parte_id: 'ea-forn', dias: 10 });
     expect(r.status, await r.clone().text()).toBe(201);
@@ -109,7 +116,7 @@ describe('homologação enviada pelo fornecedor', () => {
   it('a equipe recebe e-mail com o fornecedor, o percentual e o link de Terceiros; nunca o token; o reenvio não repete', async () => {
     const token = await novaHomologacao();
     const ids = await perguntas(token);
-    const metade = ids.slice(0, ids.length / 2);
+    const metade = ids.slice(0, Math.floor(ids.length / 2));
     const r = await chamar({}, 'POST', '/api/v1/public/homologacao/enviar', { token, respostas: Object.fromEntries(metade.map((q) => [q, { resposta: 'sim' }])) });
     expect(r.status, await r.clone().text()).toBe(200);
     expect(enviados).toHaveLength(1);
@@ -117,7 +124,7 @@ describe('homologação enviada pelo fornecedor', () => {
     expect(e.to).toEqual(['cons@ea.lat']);
     expect(e.subject).toBe('Fornecedor <Ficticio> respondeu à homologação');
     for (const corpo of [e.html, e.text]) {
-      expect(corpo).toContain('50% (');
+      expect(corpo).toContain(`${Math.round((metade.length / ids.length) * 100)}% (`);
       expect(corpo).toContain('https://n360.ness.com.br/privacy?tela=terceiros');
       expect(corpo).not.toContain(token);
     }

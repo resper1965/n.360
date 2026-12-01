@@ -102,7 +102,7 @@
  {
   "chave": "p011",
   "tema": "LGPD",
-  "texto": "Para os serviço contratado, o tratamento de dados tem como fundamento legal o \"Consentimento\"?",
+  "texto": "Para o serviço contratado, o tratamento de dados tem como fundamento legal o \"Consentimento\"?",
   "tipos": [
    "pequeno",
    "medio",
@@ -759,7 +759,7 @@
  {
   "chave": "p072",
   "tema": "Configuração Segura",
-  "texto": "A empresa permite a utilização de dispositivos móveis pessoais? Se sim, possuí a política de BYOD",
+  "texto": "A empresa permite a utilização de dispositivos móveis pessoais? Se sim, possui a política de BYOD?",
   "tipos": [
    "medio",
    "critico"
@@ -840,7 +840,7 @@
  {
   "chave": "p079",
   "tema": "Defesas de Malware",
-  "texto": "A gestão é realizada de forma centraliza?",
+  "texto": "A gestão é realizada de forma centralizada?",
   "tipos": [
    "medio",
    "critico"
@@ -936,7 +936,7 @@
  {
   "chave": "p087",
   "tema": "Gestão de Acessos",
-  "texto": "São realizadas revisões periódicas dos privilégios de acesso dos colaboradore e prestadores?",
+  "texto": "São realizadas revisões periódicas dos privilégios de acesso dos colaboradores e prestadores?",
   "tipos": [
    "medio",
    "critico"
