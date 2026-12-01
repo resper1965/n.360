@@ -617,7 +617,7 @@ window.cancelMfaLogin = function cancelMfaLogin() {
 // sessionStorage (some com a aba) e é apagado ao ser lido, venha quem vier: outra pessoa nunca herda tela nem projeto.
 window.consumirRetorno = function consumirRetorno() {
     let r = null;
-    try { r = JSON.parse(sessionStorage.getItem('niso_retorno') || 'null'); sessionStorage.removeItem('niso_retorno'); } catch { return null; }
+    try { const bruto = sessionStorage.getItem('niso_retorno'); sessionStorage.removeItem('niso_retorno'); r = JSON.parse(bruto || 'null'); } catch { return null; }
     if (!r || !S.user || r.userId !== S.user.id || r.produto !== produtoAtual()) return null;
     const projeto = r.projectId ? (S.projects || []).find((p) => p.id === r.projectId) : null;
     if (r.projectId && !projeto) return null;
@@ -653,11 +653,14 @@ window.doLogout = function doLogout(opcoes) {
         localStorage.removeItem('niso_activeProject');
         if (forcado) {
             // A entrada volta ao formulário de senha (pode ter sido a reautenticação que estava aberta) e diz por que.
-            for (const [id, d] of [['standard-login-box', 'flex'], ['reauth-box', 'none'], ['mfa-login-box', 'none'], ['first-login-reset-box', 'none'], ['forgot-password-box', 'none'], ['legal-accept-box', 'none']]) {
+            for (const [id, d] of [['standard-login-box', 'flex'], ['reauth-box', 'none'], ['mfa-login-box', 'none'], ['first-login-reset-box', 'none'], ['forgot-password-box', 'none'], ['legal-accept-box', 'none'], ['criar-senha-box', 'none']]) {
                 const el = document.getElementById(id); if (el) el.style.display = d;
             }
+            // Entrada e elemento visíveis ANTES do texto: o leitor de tela anuncia o role=alert quando o conteúdo muda numa região já exibida.
             const aviso = document.getElementById('login-error');
-            if (aviso) { aviso.textContent = 'Sua sessão terminou. Entre de novo para continuar.'; aviso.style.display = 'block'; }
+            if (aviso) aviso.style.display = 'block';
+            mostrarEntrada(true);
+            if (aviso) aviso.textContent = 'Sua sessão terminou. Entre de novo para continuar.';
         }
         mostrarEntrada(true);
     }

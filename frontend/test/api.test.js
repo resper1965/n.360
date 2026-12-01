@@ -31,7 +31,7 @@ describe('api()', () => {
     beforeEach(() => {
         fetchMock = vi.fn();
         globalThis.fetch = fetchMock;
-        S.token = null;
+        S.token = 'tok';
         delete window.doLogout;
         vi.spyOn(console, 'error').mockImplementation(() => {});
     });
@@ -49,6 +49,7 @@ describe('api()', () => {
         });
 
         it('nao manda Authorization quando nao ha token', async () => {
+            S.token = null;
             fetchMock.mockResolvedValue(resposta({ ok: true }));
             await api('GET', '/api/v1/leads');
             const [, opcoes] = fetchMock.mock.calls[0];
@@ -267,6 +268,15 @@ describe('api()', () => {
                 ? resposta({ error: 'x', expired: 'inactivity' }, { status: 401 }) : resposta({ error: 'Unauthorized' }, { status: 401 })));
             await expect(api('GET', '/api/v1/projects')).rejects.toThrow();
             expect(window.pedirReautenticacao).toHaveBeenCalledTimes(1);
+            expect(window.doLogout).not.toHaveBeenCalled();
+        });
+
+        it('401 atrasado depois do logout (sem token): nem confirma em /auth/me nem desloga de novo', async () => {
+            window.doLogout = vi.fn();
+            S.token = null;
+            fetchMock.mockResolvedValue(resposta({ error: 'Unauthorized' }, { status: 401 }));
+            await expect(api('GET', '/api/v1/projects')).rejects.toMatchObject({ codigo: 'sessao' });
+            expect(fetchMock).toHaveBeenCalledTimes(1);
             expect(window.doLogout).not.toHaveBeenCalled();
         });
 

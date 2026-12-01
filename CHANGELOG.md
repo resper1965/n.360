@@ -14,7 +14,7 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Entrada E-1: sessão e retorno
 
-Sessão que termina à força (401 confirmado, teto de 24 h) mostra "Sua sessão terminou. Entre de novo para continuar." na entrada (`role="alert"`) e, ao entrar de novo, volta à mesma tela e ao mesmo projeto (`sessionStorage`, só para a mesma pessoa, no mesmo módulo e com o projeto na lista dela). Só `/auth/me` decide o fim da sessão: o 401 de outra rota registra a rota (sem query) e é confirmado ali, e falha de rede não desloga. O poll de 60 s segue o mesmo caminho. Plano: `docs/superpowers/plans/2026-12-01-ux-entrada-e1-sessao-e-retorno.md`.
+Sessão que termina à força (401 confirmado, teto de 24 h) mostra "Sua sessão terminou. Entre de novo para continuar." na entrada (`role="alert"`) e, ao entrar de novo, volta à mesma tela e ao mesmo projeto (`sessionStorage`, só para a mesma pessoa, no mesmo módulo e com o projeto na lista dela). Só `/auth/me` decide o fim da sessão: o 401 de outra rota registra a rota (sem query) e é confirmado ali, e falha de rede na confirmação não desloga (no boot, falha de rede em `/auth/me` ainda desloga, sem aviso). O poll de 60 s segue o mesmo caminho. Plano: `docs/superpowers/plans/2026-12-01-ux-entrada-e1-sessao-e-retorno.md`.
 
 ### Design system ness. v2, fase 2: tema claro
 

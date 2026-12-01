@@ -123,7 +123,7 @@ describe('doLogout encerra a sessão no servidor (auth.ts:418)', () => {
 
 describe('sessão que termina à força: aviso na entrada e retorno (E-1)', () => {
     const CAIXA = `<div id="login-overlay" class="hidden"><div id="standard-login-box" style="display:none"></div>
-        <div id="reauth-box" style="display:flex"></div><p id="login-error" role="alert" style="display:none"></p></div>`;
+        <div id="reauth-box" style="display:flex"></div><div id="criar-senha-box" style="display:flex"></div><p id="login-error" role="alert" style="display:none"></p></div>`;
     beforeEach(() => {
         document.body.innerHTML = CAIXA;
         sessionStorage.clear();
@@ -139,8 +139,10 @@ describe('sessão que termina à força: aviso na entrada e retorno (E-1)', () =
         expect(e.textContent).toBe('Sua sessão terminou. Entre de novo para continuar.');
         expect(e.getAttribute('role')).toBe('alert');
         expect(e.style.display).toBe('block');
+        expect(document.getElementById('login-overlay').classList.contains('hidden')).toBe(false);
         expect(document.getElementById('standard-login-box').style.display).toBe('flex');
         expect(document.getElementById('reauth-box').style.display).toBe('none');
+        expect(document.getElementById('criar-senha-box').style.display).toBe('none');
         expect(JSON.parse(sessionStorage.getItem('niso_retorno'))).toEqual({ userId: 'u1', view: 'risks', projectId: 'p1', produto: 'iso' });
     });
 
@@ -179,10 +181,11 @@ describe('sessão que termina à força: aviso na entrada e retorno (E-1)', () =
             guarda({ projectId: 'p9' });
             expect(window.consumirRetorno()).toBeNull();
         });
-        it('sem retorno guardado ou com JSON quebrado: null', () => {
+        it('sem retorno guardado ou com JSON quebrado: null, e o quebrado também some', () => {
             expect(window.consumirRetorno()).toBeNull();
             sessionStorage.setItem('niso_retorno', '{');
             expect(window.consumirRetorno()).toBeNull();
+            expect(sessionStorage.getItem('niso_retorno')).toBeNull();
         });
     });
 });

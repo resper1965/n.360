@@ -60,6 +60,8 @@ function fimDaSessao() {
     return 'morta';
 }
 async function sessaoTerminada(data, detalhe, rota) {
+    // 401 atrasado, depois do logout: a sessão já terminou; outra confirmação e outro logout forçado só resetariam a caixa de senha/MFA.
+    if (!S.token) return falha('sessao', detalhe, { status: 401 });
     if (data?.expired === 'inactivity' && window.pedirReautenticacao) {
         window.pedirReautenticacao();
         return new Error('Sessão expirada por inatividade');
