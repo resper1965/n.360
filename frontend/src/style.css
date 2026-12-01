@@ -277,6 +277,7 @@
            rodapé de conta nunca sair da viewport. */
         .sidebar { flex: 0 0 var(--side-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100vh; overflow: hidden; z-index: 100; transition: flex-basis var(--normal) var(--ease-out); }
         .sidebar.collapsed { flex-basis: var(--side-w-rail); }
+        .gaveta-scrim { display: none; }
         .sidebar.collapsed .sidebar-label, .sidebar.collapsed .sidebar-brand { display: none; }
         /* Recolhida, o texto do item sai só da vista (nunca display:none): o link continua com nome acessível, e a dica
            (.sidebar-dica, globals.js) mostra o nome ao passar o mouse e ao focar. Vale para os três produtos. */
@@ -2358,6 +2359,14 @@ ul.at-ajuda { padding-left: 1.25em; }
     .sidebar.collapsed .sidebar-logo { padding: 0 14px; }
     .notif-badge { min-width: 44px; min-height: 44px; }
     .pn-regua { grid-template-columns: 1fr; }
+    /* Gaveta: o fundo escurece e o clique nele fecha (gaveta.js); o conteúdo atrás fica inerte. */
+    .gaveta-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 90; background: rgb(var(--shade) / 0.5); }
+    /* Trilha: todos os grupos à vista (os títulos dos grupos não cabem em 72 px) e o nome de cada item sob o ícone, em até 2 linhas. */
+    .sidebar.collapsed .sidebar-group { max-height: none; visibility: visible; border-bottom: 1px solid var(--border); }
+    .sidebar.collapsed .sidebar-nav { flex-direction: column; justify-content: center; height: auto; gap: 2px; padding: 6px 4px; }
+    .sidebar.collapsed .sidebar-nav-text { position: static; width: auto; height: auto; overflow: hidden; clip: auto; clip-path: none; white-space: normal; text-align: center; font-size: var(--fs-xs); line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+    .notif-dropdown { max-height: 60vh; }
+    .notif-item { min-height: 44px; padding: 12px 16px; font-size: 0.8rem; }
     .ot-regua { gap: 0.25rem 1rem; }
     .ot-regua li { overflow-wrap: normal; word-break: normal; }
 }

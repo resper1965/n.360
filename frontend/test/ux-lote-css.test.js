@@ -48,3 +48,22 @@ describe('alvos de toque (PR-04)', () => {
         expect(m).toMatch(/\.pn-regua\s*\{[^}]*grid-template-columns:\s*1fr/);
     });
 });
+
+describe('gaveta e trilha no celular (PR-04b)', () => {
+    it('o scrim só existe até 640 px, abaixo da gaveta e acima do conteúdo, com a cor do token', () => {
+        expect(bloco('.gaveta-scrim {')).toMatch(/display:\s*none/);
+        const m = media('(max-width: 640px)');
+        expect(m).toMatch(/\.gaveta-scrim:not\(\[hidden\]\)\s*\{[^}]*position:\s*fixed[^}]*inset:\s*0[^}]*background:\s*rgb\(var\(--shade\)/);
+    });
+    it('na trilha todos os grupos aparecem e cada item mostra o rótulo sob o ícone', () => {
+        const m = media('(max-width: 640px)');
+        expect(m).toMatch(/\.sidebar\.collapsed \.sidebar-group\s*\{[^}]*max-height:\s*none[^}]*visibility:\s*visible/);
+        expect(m).toMatch(/\.sidebar\.collapsed \.sidebar-nav\s*\{[^}]*flex-direction:\s*column/);
+        expect(m).toMatch(/\.sidebar\.collapsed \.sidebar-nav-text\s*\{[^}]*position:\s*static[^}]*width:\s*auto[^}]*clip-path:\s*none/);
+    });
+    it('o painel de notificações cabe na tela e os avisos têm alvo de 44 px', () => {
+        const m = media('(max-width: 640px)');
+        expect(m).toMatch(/\.notif-dropdown\s*\{[^}]*max-height:\s*60vh/);
+        expect(m).toMatch(/\.notif-item\s*\{[^}]*min-height:\s*44px/);
+    });
+});
