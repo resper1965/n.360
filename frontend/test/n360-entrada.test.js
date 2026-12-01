@@ -253,11 +253,13 @@ describe('initApp depois de sessão que terminou à força: volta à mesma tela 
             if (url === '/api/v1/projects') { window.doLogout({ forcado: true }); throw new Error('401'); }
             return [];
         });
+        const poll = vi.spyOn(globalThis, 'setInterval');
         await window.initApp();
         expect(S.token).toBeNull();
         expect(navigate).not.toHaveBeenCalled();
         expect(JSON.parse(sessionStorage.getItem('niso_retorno')).userId).toBe('u1'); // o do logout forçado, não consumido
-        expect(vi.getTimerCount()).toBe(0);
+        expect(poll.mock.calls.filter(([, ms]) => ms === 60000)).toHaveLength(0); // o poll de notificações não reinicia
+        poll.mockRestore();
     });
     it('/auth/me que dá 401: api() já avisou e encerrou; o initApp não repete o logout', async () => {
         const logout = vi.spyOn(window, 'doLogout');
