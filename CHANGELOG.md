@@ -17,13 +17,21 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - Consultoria: cada pergunta tem forma (escolha, texto ou documento); só a de escolha pode ser mãe de outra. Na ficha da avaliação aparecem o texto e os anexos, e a pergunta que o fornecedor não viu fica marcada como não exibida. Baixar o anexo é só da equipe, com trilha.
 - Fornecedor: responde por texto ou anexa PDF, Word, PNG ou JPG (10 MB por arquivo, 3 por pergunta, 100 arquivos e 300 MB por questionário). Depois do envio nada entra nem sai.
 - Servidor: o corpo do upload é lido com teto e os três limites valem dentro do `INSERT`, mesmo com envios simultâneos; no envio, o anexo de pergunta escondida é apagado junto com o fechamento. A manutenção apaga os anexos do questionário nunca enviado (cancelado antes do envio, ou vencido sem resposta) 30 dias depois; o anexo de questionário enviado não é purgado, mesmo se cancelado depois (decisão do dono, 01/12/2026; gatilho `homologacao_anexo_fica` e condição da purga por `enviada_em`). Sem antivírus.
-- Sem migration nova: a tabela `homologacao_anexos` veio na 0123 (ainda NÃO aplicada em produção).
+- Sem migration nova: a tabela `homologacao_anexos` veio na 0123 (aplicada em produção em 01/12/2026, conferida por `PRAGMA table_info`).
 
 ### Questionário do fornecedor: pergunta condicionada (fatia 1 de 3; migration 0123)
 
 - Consultoria: no editor do modelo e nas perguntas do projeto, a pergunta pode depender de outra de escolha e abrir com "sim ou parcial" ou com "não"; o servidor recusa ciclo, mãe de fora e cadeia longa demais.
 - Fornecedor: a pergunta filha só aparece quando a mãe abre; o percentual conta só as visíveis e a resposta de pergunta escondida é descartada no envio.
 - Publicação: aplicar a 0123 antes do merge (`npm run db:backup`, depois `npx wrangler d1 migrations apply niso-db --remote`). Ela NÃO está aplicada em produção; sem ela, Fornecedores dá 500.
+
+### UX/UI, Onda 0: correções de CSS e atributos (auditoria de UX/UI)
+
+- Toast de erro (`showToast(..., 'error')`) passa a ter a borda de perigo; o tipo não tinha estilo.
+- Rótulos do MFA (senha de confirmação, código de 6 dígitos, senha para desativar) ligados aos campos por `for`; a justificativa da avaliação do incidente ganha `aria-label`.
+- Busca da SoA sem `outline:none` inline e com anel de foco (`--focus`) ao navegar por teclado.
+- Celular: alvos de 44 px no link de login e no botão do painel de contexto, 24 px no resumo "Ver como tabela", cabeçalho que quebra linha, seletor de organização contido e painel do sino ancorado nas laterais; contador do sino deslocado para fora do ícone.
+- Lista de RIPD mostra o risco residual em português (Baixo, Médio, Alto, Crítico).
 
 ### Design system ness. v2, fase 2: tema claro
 

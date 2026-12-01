@@ -9,6 +9,7 @@ import { listarItens, criarItem } from '../atividade/catalogo-inline.js';
 import { montarLista, colunasDe } from '../lista.js';
 import './atividade.js';
 import { BASES_ART7, BASES_ART11, ART11, BASES_LEGADO, normaliza, rotuloBase, camposDaBase, idsDoCatalogo } from '../bases-legais.js';
+import { NIVEIS } from './mapa-de-risco.js';
 
     // Áreas de uma atividade ("Comercial, Gestão"): o filtro Área do RoPA e do RIPD casa cada uma.
     const areasDe = (r) => String(r.area || '').split(', ').filter(Boolean);
@@ -434,7 +435,7 @@ import { BASES_ART7, BASES_ART11, ART11, BASES_LEGADO, normaliza, rotuloBase, ca
             `<strong>${escapeHTML(dp.system_name || dp.atividade || dp.processing_name || '—')}</strong>`,
             escapeHTML(dp.data_subjects_types || 'N/A'),
             escapeHTML(dp.personal_data_categories || 'N/A'),
-            escapeHTML(dp.residual_risk_level || '—'),
+            escapeHTML(NIVEIS[dp.residual_risk_level] || dp.residual_risk_level || '—'),
             // Selo "mudou na origem" (F3): só aviso; a aprovação do RIPD não muda por isso.
             window.renderStatusBadge(dp.status || 'Draft', statusType) + (dp.origem_mudou ? ` ${window.renderStatusBadge('RoPA mudou depois deste RIPD: revise', 'warning')}` : ''),
             `<button class="btn btn-ghost btn-sm" data-action="abrirRipd" data-args='["${projectId}","${dp.id}"]'>Abrir</button>
