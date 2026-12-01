@@ -12,6 +12,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: lote CSS e atributos do frontend
+
+- Tabelas: o contêiner rola na horizontal (dica de sombra, foco por teclado, `role="region"` e nome), a primeira coluna fica fixa acima de 640 px. O cabeçalho sticky passa a colar no contêiner.
+- Celular e toque: alvos de 44 px em tela de toque, botão da gaveta e sino 44x44, gaveta com scrim e conteúdo inerte, trilha com todos os grupos e o nome sob cada ícone, painel de avisos legível em 375, régua do Painel em uma coluna.
+- Contador das listas com unidade ("Áreas: 3 de 12") e sem "0" solto; "Mostrando 15 de N" no sino; o item ativo do menu rola até a vista.
+- Textos: acentos (assessment, ciência), "Riscos/Evidências" na SoA, "Métricas do SGSI", "Voltar às auditorias", papel `client` = "Cliente", erro de Desvios com "Tentar de novo", "Sua decisão: aprovar a base", "Escolher pessoa…", "Importar do projeto" no vazio de Partes.
+
 ### Questionário do fornecedor: catálogo padrão da planilha (fatia 3 de 3)
 
 - Consultoria: os modelos de questionário passam a nascer com o catálogo da planilha "Avaliação de Fornecedores - Sugestão" (167 perguntas, com forma e condição), mais três das 12 genéricas que a planilha não cobre (certificações, DPA, transferência internacional). Por tipo: pequeno 82, médio 144, crítico 170 perguntas ativas.
