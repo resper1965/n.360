@@ -12,6 +12,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX/UI, PR-31: leitor somente leitura (UX-T23, CL-glob-03, CL-glob-04, UX-T18)
+
+- `somenteLeitura(user)` (`frontend/src/somente-leitura.js`: `client` e `org_user`) decide, em Riscos, Análise crítica, Evidências e SoA, quais botões de escrita aparecem. O servidor já recusava essas escritas com 403 (`auth.ts`); agora a tela não as oferece e mostra "Somente leitura". Sem mudança de permissão no servidor (D-30 segue aberta).
+- SoA: a justificativa só grava ao sair do campo se o texto mudou; para o leitor o campo é `readonly`, a maturidade fica travada e a barra de lote não aparece.
+- `loadAssessments` só pede `/assessments` para a equipe (e o comercial); o leitor e o cliente deixam de gerar 403 a cada carga.
+- Painel: quem só lê vê "Ver dados da empresa". Cartão do usuário: papel `client` aparece como "Leitor".
+
 ### Questionário do fornecedor: formas de resposta e anexo (fatia 2 de 3)
 
 - Consultoria: cada pergunta tem forma (escolha, texto ou documento); só a de escolha pode ser mãe de outra. Na ficha da avaliação aparecem o texto e os anexos, e a pergunta que o fornecedor não viu fica marcada como não exibida. Baixar o anexo é só da equipe, com trilha.

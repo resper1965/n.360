@@ -26,6 +26,8 @@ window.__syncSiblingText = function () { if (this.nextElementSibling) this.nextE
 // __saveSoAJustification: substitui o onblur composto (salva a justificativa e
 // marca/desmarca visualmente o campo obrigatório vazio quando o controle é aplicável).
 window.__saveSoAJustification = function (id, isNA, el) {
+    if (el.value === el.defaultValue) return; // CL-glob-03: sair do campo sem mudar não grava (e não dá 403 ao leitor)
+    el.defaultValue = el.value;
     window.saveSoAJustification(id, el.value);
     if (el.value.trim() !== '') el.classList.remove('required-missing');
     else if (isNA) el.classList.add('required-missing');
@@ -946,7 +948,7 @@ window.updateHeaderUser = function updateHeaderUser() {
                 else if (S.user.role === 'consultoria_admin') roleText = 'Admin da consultoria';
                 else if (S.user.role === 'org_admin') roleText = 'Gestor do Cliente';
                 else if (S.user.role === 'org_user') roleText = 'Colaborador do Cliente';
-                else if (S.user.role === 'client') roleText = 'Cliente';
+                else if (S.user.role === 'client') roleText = 'Leitor';
                 else if (S.user.role === 'stakeholder') roleText = 'Stakeholder';
                 roleEl.textContent = roleText;
             }
@@ -1370,7 +1372,7 @@ window.ehEquipeNess = function ehEquipeNess() { return !!(S.user && ['consultor'
 // não pede — evita o 403 a cada login do consultor.
 window.loadLeads = async function loadLeads() { if (!window.ehComercial()) { S.leads = []; return; } try { S.leads = await api('GET', '/api/v1/leads'); } catch(e) { S.leads = []; } }
 
-window.loadAssessments = async function loadAssessments() { if (!window.comercialAtivo()) { S.assessments = []; return; } try { S.assessments = await api('GET', '/api/v1/assessments'); } catch(e) { S.assessments = []; } }
+window.loadAssessments = async function loadAssessments() { if (!window.comercialAtivo() || !(window.ehEquipeNess() || window.ehComercial())) { S.assessments = []; return; } try { S.assessments = await api('GET', '/api/v1/assessments'); } catch(e) { S.assessments = []; } }
 
 window.loadProjects = async function loadProjects() {
     try {
