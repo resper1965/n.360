@@ -1639,7 +1639,8 @@ window.initApp = async function initApp() {
                 localStorage.setItem('niso_user', JSON.stringify(me.user));
             }
         } catch (e) {
-            doLogout();
+            // 401: api() já encerrou a sessão com o aviso (codigo 'sessao'). Rede ou 5xx: a saída de sempre.
+            if (e && e.codigo !== 'sessao') doLogout();
             return;
         }
 
@@ -1683,10 +1684,25 @@ window.initApp = async function initApp() {
         const doHub = produto !== 'n360' && !ehStakeholder ? pedidoDoHub() : null;
         // A Bancada abre no passo do endereço (`?fase=&passo=`); a própria tela o consome e mantém o endereço em dia.
         S.bancadaAlvo = produto === 'iso' && !ehStakeholder ? alvoDaBancada() : null;
+        // Sessão que terminou à força: volta à tela e ao projeto de antes (só da mesma pessoa, no mesmo módulo). Um pedido explícito
+        // (?tela=, aviso, Bancada) vale mais. O Início e o painel são o destino de sempre: só o projeto volta, e só dentro de um módulo.
+        let retorno = window.consumirRetorno();
+        if (retorno && (ehStakeholder || tela || doHub || S.bancadaAlvo)) retorno = null;
+        if (retorno) {
+            const padrao = retorno.view === 'inicio' || retorno.view === 'dashboard';
+            if (retorno.projeto && (produto !== 'n360' || !padrao)) {
+                S.activeProject = retorno.projeto; S.currentProject = retorno.projeto;
+                try { localStorage.setItem('niso_activeProject', JSON.stringify(retorno.projeto)); } catch { /* sem storage */ }
+                updateActiveProjectWidget();
+            }
+            if (padrao || (!retorno.projeto && (produto === 'privacy' || produto === 'ot'))) retorno = null;
+        }
         if (ehStakeholder) {
             navigate('meus-pedidos');
         } else if (tela) {
             navigate(tela);
+        } else if (retorno) {
+            navigate(retorno.view);
         } else if (produto === 'n360') {
             // O Início não escolhe projeto nem leva a um módulo (spec 2026-11-14-entrada-n360): a tela diz o que há, inclusive o vazio.
             navigate('inicio');

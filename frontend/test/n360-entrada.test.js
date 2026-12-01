@@ -207,3 +207,49 @@ describe('domínio antigo', () => {
         expect(apiMock).not.toHaveBeenCalled();
     });
 });
+
+describe('initApp depois de sessão que terminou à força: volta à mesma tela e ao mesmo projeto (E-1)', () => {
+    const guarda = (r) => sessionStorage.setItem('niso_retorno', JSON.stringify({ userId: 'u1', view: 'risks', projectId: 'p2', produto: 'iso', ...r }));
+    beforeEach(() => {
+        sessionStorage.clear();
+        projetos = [{ id: 'p1', modulos: ['iso'] }, { id: 'p2', modulos: ['iso'] }];
+        history.replaceState(null, '', '/iso');
+    });
+    it('mesma pessoa: abre a tela guardada com o projeto guardado, que volta ao storage', async () => {
+        guarda({});
+        await window.initApp();
+        expect(navigate).toHaveBeenCalledWith('risks');
+        expect(navigate).not.toHaveBeenCalledWith('dashboard');
+        expect(S.activeProject.id).toBe('p2');
+        expect(JSON.parse(localStorage.getItem('niso_activeProject')).id).toBe('p2');
+        expect(sessionStorage.getItem('niso_retorno')).toBeNull();
+    });
+    it('outra pessoa entra: nada do retorno (nem o projeto) e o retorno some', async () => {
+        guarda({ userId: 'outra' });
+        await window.initApp();
+        expect(navigate).toHaveBeenCalledWith('dashboard');
+        expect(S.activeProject).toBeNull();
+        expect(localStorage.getItem('niso_activeProject')).toBeNull();
+        expect(sessionStorage.getItem('niso_retorno')).toBeNull();
+    });
+    it('projeto que a pessoa não tem mais: cai no destino de sempre', async () => {
+        guarda({ projectId: 'p9' });
+        await window.initApp();
+        expect(navigate).toHaveBeenCalledWith('dashboard');
+        expect(S.activeProject).toBeNull();
+    });
+    it('no n.360 com o Início guardado: o Início de sempre, sem projeto ativo', async () => {
+        history.replaceState(null, '', '/');
+        guarda({ view: 'inicio', produto: 'n360', projectId: 'p2' });
+        await window.initApp();
+        expect(navigate).toHaveBeenCalledWith('inicio');
+        expect(S.activeProject).toBeNull();
+    });
+    it('/auth/me que dá 401: api() já avisou e encerrou; o initApp não repete o logout', async () => {
+        const logout = vi.spyOn(window, 'doLogout');
+        apiMock.mockImplementation(async (m, url) => { if (url === '/api/v1/auth/me') throw Object.assign(new Error('x'), { codigo: 'sessao' }); return []; });
+        await window.initApp();
+        expect(logout).not.toHaveBeenCalled();
+        logout.mockRestore();
+    });
+});

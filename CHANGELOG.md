@@ -12,6 +12,10 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Entrada E-1: sessão e retorno
+
+Sessão que termina à força (401 confirmado, teto de 24 h) mostra "Sua sessão terminou. Entre de novo para continuar." na entrada (`role="alert"`) e, ao entrar de novo, volta à mesma tela e ao mesmo projeto (`sessionStorage`, só para a mesma pessoa, no mesmo módulo e com o projeto na lista dela). Só `/auth/me` decide o fim da sessão: o 401 de outra rota registra a rota (sem query) e é confirmado ali, e falha de rede não desloga. O poll de 60 s segue o mesmo caminho. Plano: `docs/superpowers/plans/2026-12-01-ux-entrada-e1-sessao-e-retorno.md`.
+
 ### Design system ness. v2, fase 2: tema claro
 
 Bloco `[data-theme="light"]` (fundo `#ffffff`, cartão `#f8fafc`, elevada `#eef2f7`, linha `#e2e8f0`, texto `#0f172a`, accent como texto `#006a8f`, estados `#065f46`/`#92400e`/`#b91c1c`, foco `#006a8f`, rampa do Painel revalidada) em `style.css` e `publico.css`, com os contrastes calculados no comentário; `@media print` usa o claro sem depender do atributo; o relatório de conformidade do n.ot imprime pelos tokens; as telas HTML de RIPD e ROPA ficam quadradas, sem sombra e claras; lavagens e cavidades fixas viram `--wash`/`--shade`; `?tema=claro` mostra o claro sem guardar preferência.
