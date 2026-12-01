@@ -154,7 +154,7 @@ describe('fluxo da homologação', () => {
     expect(r.status).toBe(200);
     const d = await json<{ cliente: string; fornecedor: string; perguntas: { id: string; tema: string; texto: string }[]; respostas: object; percentual: number }>(r);
     expect(d).toMatchObject({ cliente: 'Cliente Ficticio', fornecedor: 'Fornecedor Medio', respostas: {}, percentual: 0 });
-    expect(Object.keys(d.perguntas[0]).sort()).toEqual(['id', 'tema', 'texto']);
+    expect(Object.keys(d.perguntas[0]).sort()).toEqual(['abre_com', 'depende_de', 'forma', 'id', 'tema', 'texto']);
     expect(JSON.stringify(d)).not.toMatch(/token_hash|project_id|hm-proj|cons@hm/);
   });
 
@@ -187,7 +187,7 @@ describe('fluxo da homologação', () => {
     expect((await publico('salvar', { token, respostas: { 'outra-pergunta': { resposta: 'sim' } } })).status).toBe(400);
     expect((await publico('salvar', { token, respostas: { [ids[0]]: { resposta: 'talvez' } } })).status).toBe(400);
     expect((await publico('salvar', { token, respostas: {}, extra: 1 })).status).toBe(400);
-    expect((await publico('salvar', { token, respostas: { [ids[0]]: { resposta: 'sim', justificativa: 'x'.repeat(1001) } } })).status).toBe(400);
+    expect((await publico('salvar', { token, respostas: { [ids[0]]: { resposta: 'sim', justificativa: 'x'.repeat(2001) } } })).status).toBe(400);
     const d = await json<{ respostas: Record<string, { resposta: string }> }>(await publico('ver', { token }));
     expect(d.respostas[ids[0]].resposta).toBe('sim');
     expect(d.respostas[ids[1]].resposta).toBe('parcial');

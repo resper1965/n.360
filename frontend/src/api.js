@@ -165,7 +165,12 @@ async function baixarArquivo(p, corpo) {
         err.body = d;
         throw err;
     }
-    const nome = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '')?.[1] || 'arquivo';
+    const disp = r.headers.get('content-disposition') || '';
+    let nome = '';
+    const ext = /filename\*=UTF-8''([^;]+)/i.exec(disp)?.[1];
+    if (ext) { try { nome = decodeURIComponent(ext.trim()); } catch (e) { /* sequência malformada: cai no nome entre aspas */ } }
+    // sem barra nem caractere de controle: o nome vai para `link.download`
+    nome = (nome || /filename="([^"]+)"/.exec(disp)?.[1] || '').replace(/[/\\\p{Cc}]/gu, '') || 'arquivo';
     const url = URL.createObjectURL(await r.blob());
     const link = document.createElement('a');
     link.href = url;

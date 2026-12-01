@@ -198,6 +198,8 @@ const SEM_RECURSO_ALHEIO: Record<string, string> = {
   'POST /api/v1/public/homologacao/ver': 'questionário do fornecedor: o token do link (no corpo) é a autorização, preso a uma homologação; test/homologacao.test.ts',
   'POST /api/v1/public/homologacao/salvar': 'questionário do fornecedor: token no corpo; pergunta que não é do envio é 400 (test/homologacao.test.ts)',
   'POST /api/v1/public/homologacao/enviar': 'questionário do fornecedor: token no corpo; só a homologação do token',
+  'POST /api/v1/public/homologacao/anexar': 'questionário do fornecedor: token (multipart) no corpo; o arquivo entra só na homologação do token (test/homologacao-anexos.test.ts)',
+  'POST /api/v1/public/homologacao/anexo/remover': 'questionário do fornecedor: token no corpo; anexo de outro envio é o mesmo 404 (test/homologacao-anexos.test.ts)',
   'POST /scim/v2/Users': 'SCIM: token próprio do projeto, cria usuário só naquele projeto',
   'POST /oauth/authorize/entrar': 'login do agente: credencial do próprio consultor',
   'POST /oauth/authorize/confirmar': 'login do agente: projetos oferecidos já cortados por organização (tarefa 2)',
@@ -232,6 +234,7 @@ const VALOR_FIXO: Record<string, Record<string, unknown>> = {
   tratamento_medidas: { status: 'ativa' },
   acao_anexos: { file_type: 'pdf', file_size: 1 },
   incidente_anexos: { file_type: 'pdf', file_size: 1 },
+  homologacao_anexos: { file_type: 'pdf', file_size: 1 },
 
   // Criticidade do fornecedor (0080): enums do CHECK
 

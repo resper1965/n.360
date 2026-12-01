@@ -172,7 +172,14 @@ export const avaliacaoTerceiroSchema = z.object({
 // ─── Homologação de fornecedor por questionário (F5) ─────────────────────────────────────────────────────────────
 const temaPergunta = z.string().trim().min(1).max(80);
 const textoPergunta = z.string().trim().min(1).max(500);
+/** Condição da pergunta (0123): a mãe e a resposta que abre andam juntas (a regra completa é `recusaDaCondicao`). */
+const condicaoPergunta = {
+  forma: z.enum(['escolha', 'texto', 'documento']).optional(),
+  depende_de: z.string().trim().min(1).max(100).nullable().optional(),
+  abre_com: z.enum(['positiva', 'negativa']).nullable().optional(),
+};
 export const homologacaoPerguntaCriarSchema = z.object({
+  ...condicaoPergunta,
   tema: temaPergunta, texto: textoPergunta, ordem: z.number().int().min(0).max(100_000).optional(),
   /** pergunta própria do projeto (0106): de um tipo, ou de todos (null/ausente) */
   tipo: z.enum(['critico', 'medio', 'pequeno']).nullable().optional(),
@@ -181,11 +188,13 @@ export const homologacaoPerguntaCriarSchema = z.object({
 export const homologacaoAjusteSchema = z.object({ ativa: z.boolean() }).strict();
 /** Modelos de avaliação de fornecedor da consultoria (0106). */
 export const fornecedorModeloPrazoSchema = z.object({ prazo_meses: z.number().int().min(1).max(60) }).strict();
-export const fornecedorModeloPerguntaSchema = z.object({ tema: temaPergunta, texto: textoPergunta }).strict();
+export const fornecedorModeloPerguntaSchema = z.object({ tema: temaPergunta, texto: textoPergunta, ...condicaoPergunta }).strict();
 export const fornecedorModeloPerguntaAtualizarSchema = z.object({
+  ...condicaoPergunta,
   tema: temaPergunta.optional(), texto: textoPergunta.optional(), ordem: z.number().int().min(0).max(100_000).optional(), ativa: z.boolean().optional(),
 }).strict().refine((d) => Object.keys(d).length > 0, 'Informe ao menos um campo');
 export const homologacaoPerguntaAtualizarSchema = z.object({
+  ...condicaoPergunta,
   tema: temaPergunta.optional(), texto: textoPergunta.optional(), ordem: z.number().int().min(0).max(100_000).optional(), ativa: z.boolean().optional(),
 }).strict().refine((d) => Object.keys(d).length > 0, 'Informe ao menos um campo');
 export const homologacaoCriarSchema = z.object({
@@ -207,12 +216,13 @@ export const homologacaoConcluirSchema = z.object({
 }).strict();
 const tokenHomologacao = z.string().min(1).max(200);
 const respostasHomologacao = z.record(z.string().min(1).max(200), z.object({
-  resposta: z.enum(['sim', 'nao', 'parcial', 'na']),
-  justificativa: z.string().trim().max(1000).nullish(),
-}).strict()).refine((r) => Object.keys(r).length <= 100, 'No máximo 100 respostas');
+  resposta: z.enum(['sim', 'nao', 'parcial', 'na']).optional(),
+  justificativa: z.string().trim().max(2000).nullish(),
+}).strict()).refine((r) => Object.keys(r).length <= 300, 'No máximo 300 respostas');
 export const homologacaoTokenSchema = z.object({ token: tokenHomologacao }).strict();
 export const homologacaoRespostasSchema = z.object({ token: tokenHomologacao, respostas: respostasHomologacao }).strict();
 export const homologacaoEnviarSchema = z.object({ token: tokenHomologacao, respostas: respostasHomologacao.optional() }).strict();
+export const homologacaoAnexoRemoverSchema = z.object({ token: tokenHomologacao, anexo_id: z.string().min(1).max(100) }).strict();
 
 /** Liga um documento ao terceiro: `documento_id` (versionado) OU `arquivo_id` (documento em arquivo, 0086), nunca os dois. */
 export const terceiroDocumentoSchema = z.object({

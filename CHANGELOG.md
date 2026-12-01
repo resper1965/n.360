@@ -16,6 +16,19 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 Sessão que termina à força (401 confirmado, teto de 24 h) mostra "Sua sessão terminou. Entre de novo para continuar." na entrada (`role="alert"`) e, ao entrar de novo, volta à mesma tela e ao mesmo projeto (`sessionStorage`, só para a mesma pessoa, no mesmo módulo e com o projeto na lista dela). Só `/auth/me` decide o fim da sessão: o 401 de outra rota registra a rota (sem query) e é confirmado ali, e falha de rede na confirmação não desloga (no boot, falha de rede em `/auth/me` ainda desloga, sem aviso). O poll de 60 s segue o mesmo caminho. Plano: `docs/superpowers/plans/2026-12-01-ux-entrada-e1-sessao-e-retorno.md`.
 
+### Questionário do fornecedor: formas de resposta e anexo (fatia 2 de 3)
+
+- Consultoria: cada pergunta tem forma (escolha, texto ou documento); só a de escolha pode ser mãe de outra. Na ficha da avaliação aparecem o texto e os anexos, e a pergunta que o fornecedor não viu fica marcada como não exibida. Baixar o anexo é só da equipe, com trilha.
+- Fornecedor: responde por texto ou anexa PDF, Word, PNG ou JPG (10 MB por arquivo, 3 por pergunta, 100 arquivos e 300 MB por questionário). Depois do envio nada entra nem sai.
+- Servidor: o corpo do upload é lido com teto e os três limites valem dentro do `INSERT`, mesmo com envios simultâneos; no envio, o anexo de pergunta escondida é apagado junto com o fechamento. A manutenção apaga os anexos do questionário nunca enviado (cancelado antes do envio, ou vencido sem resposta) 30 dias depois; o anexo de questionário enviado não é purgado, mesmo se cancelado depois (decisão do dono, 01/12/2026; gatilho `homologacao_anexo_fica` e condição da purga por `enviada_em`). Sem antivírus.
+- Sem migration nova: a tabela `homologacao_anexos` veio na 0123 (aplicada em produção em 01/12/2026, conferida por `PRAGMA table_info`).
+
+### Questionário do fornecedor: pergunta condicionada (fatia 1 de 3; migration 0123)
+
+- Consultoria: no editor do modelo e nas perguntas do projeto, a pergunta pode depender de outra de escolha e abrir com "sim ou parcial" ou com "não"; o servidor recusa ciclo, mãe de fora e cadeia longa demais.
+- Fornecedor: a pergunta filha só aparece quando a mãe abre; o percentual conta só as visíveis e a resposta de pergunta escondida é descartada no envio.
+- Publicação: aplicar a 0123 antes do merge (`npm run db:backup`, depois `npx wrangler d1 migrations apply niso-db --remote`). Ela NÃO está aplicada em produção; sem ela, Fornecedores dá 500.
+
 ### UX/UI, Onda 0: correções de CSS e atributos (auditoria de UX/UI)
 
 - Toast de erro (`showToast(..., 'error')`) passa a ter a borda de perigo; o tipo não tinha estilo.

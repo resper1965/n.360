@@ -37,9 +37,9 @@ describe('modelos da consultoria', () => {
 
   it('editar o modelo chega a todos os projetos da organização e não aos de outra; prazo salvo vira da consultoria', async () => {
     const [critico] = await lerModelos(env.DB, A);
-    expect(await atualizarPerguntaModelo(env.DB, A, critico.perguntas[0].id, 'adm@a', { texto: 'Pergunta revisada pela consultoria' })).toBe(true);
+    expect(await atualizarPerguntaModelo(env.DB, A, critico.perguntas[0].id, 'adm@a', { texto: 'Pergunta revisada pela consultoria' })).toEqual({ ok: true });
     // pergunta de A editada pela organização B: não é dela
-    expect(await atualizarPerguntaModelo(env.DB, B, critico.perguntas[1].id, 'adm@b', { ativa: false })).toBe(false);
+    expect(await atualizarPerguntaModelo(env.DB, B, critico.perguntas[1].id, 'adm@b', { ativa: false })).toBeNull();
     await criarPerguntaModelo(env.DB, A, 'critico', 'adm@a', { tema: 'Auditoria', texto: 'Há relatório de auditoria independente dos últimos 12 meses?' });
     for (const p of [PA1, PA2]) {
       const t = await usadas(p, 'critico');
