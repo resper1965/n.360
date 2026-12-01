@@ -13,6 +13,7 @@ import { PHASE_TITLES, PHASE_CHECKLISTS } from '../constants';
 import { DEFAULT_FINANCIAL_MODEL } from '../services/pricing';
 import { exigirOrg, somenteOrgNess, resolverOrg, orgDoUsuario, ORG_NESS } from '../services/organizacao';
 import { TOKENS_CLAROS } from '../services/documento-claro';
+import { dataBr } from '../services/email-layout';
 
 export const platformApp = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
@@ -205,6 +206,8 @@ platformApp.post('/projects/:id/dpia/:assessmentId/approve', async (c) => {
   }
 });
 
+const RISCO_PT: Record<string, string> = { low: 'Baixo', medium: 'Médio', high: 'Alto' };
+
 platformApp.get('/projects/:id/dpia/:assessmentId/report', async (c) => {
   try {
     const projectId = c.req.param('id');
@@ -231,7 +234,7 @@ platformApp.get('/projects/:id/dpia/:assessmentId/report', async (c) => {
       ['Nível de Risco Residual', dpia.residual_risk_level],
       ['Parecer do Encarregado (DPO)', dpia.dpo_recommendations || dpia.dpo_opinion || 'Pendente de avaliação.'],
     ] as [string, unknown][]).filter(([, v]) => v != null && v !== '')
-      .map(([rotulo, v]) => `<div class="field-label">${rotulo}</div><div class="field-value">${escapeHtml(String(v))}</div>`)
+      .map(([rotulo, v]) => `<div class="field-label">${rotulo}</div><div class="field-value">${escapeHtml(rotulo === 'Nível de Risco Residual' ? (RISCO_PT[String(v).toLowerCase()] ?? String(v)) : String(v))}</div>`)
       .join('\n');
 
     const html = `
@@ -239,6 +242,7 @@ platformApp.get('/projects/:id/dpia/:assessmentId/report', async (c) => {
       <html lang="pt-BR">
       <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Relatório RIPD / DPIA - ${escapeHtml(project.client_name)}</title>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
         <style>
@@ -257,7 +261,7 @@ platformApp.get('/projects/:id/dpia/:assessmentId/report', async (c) => {
           ${campos}
 
           <div class="field-label">Status da Aprovação</div>
-          <div class="field-value">${dpia.status === 'Approved' ? `✓ Aprovado por ${escapeHtml(String(dpia.dpo_approved_by ?? ''))} em ${new Date(dpia.dpo_approved_at).toLocaleDateString()}` : 'Aguardando Aprovação do DPO'}</div>
+          <div class="field-value">${dpia.status === 'Approved' ? `✓ Aprovado por ${escapeHtml(String(dpia.dpo_approved_by ?? ''))} em ${dataBr(dpia.dpo_approved_at)}` : 'Aguardando Aprovação do DPO'}</div>
         </div>
       </body>
       </html>
