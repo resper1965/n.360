@@ -65,7 +65,7 @@ const exportar = () => document.querySelector('#c [data-action="listaExportar"]'
 describe('listas do n.iso (grc.js)', () => {
     it('CAPA: busca pelo responsável, filtro de origem, sem exportar', async () => {
         await tela('renderCAPA');
-        expect(contagem('capa')).toMatch(/: 3$/);
+        expect(contagem('capa')).toBe('Ações: 3');
         digitar('#capa-busca', 'bruno');
         expect(linhas()).toEqual([expect.stringContaining('Aplicar patches')]);
         digitar('#capa-busca', '');
@@ -73,7 +73,7 @@ describe('listas do n.iso (grc.js)', () => {
             .toEqual(['Todos', 'Auditoria', 'Risco', 'Incidente', 'Avulsa']);
         escolher('#capa-f-origem', 'incidente');
         expect(linhas()).toEqual([expect.stringContaining('Revisar backup')]);
-        expect(contagem('capa')).toMatch(/: 1 de 3$/);
+        expect(contagem('capa')).toBe('Ações: 1 de 3');
         expect(document.getElementById('capa-f-status')).not.toBeNull();
         expect(document.getElementById('capa-f-severidade')).not.toBeNull();
         expect(exportar()).toBeNull();
@@ -116,7 +116,7 @@ describe('listas do n.iso (grc.js)', () => {
         expect(opcoes('status')).toEqual(expect.arrayContaining(['Open', 'Mitigated']));
         document.querySelector(`[data-action="toggleRiskFilter"][data-args='[1,2]']`).click();
         expect(linhas()).toHaveLength(3);
-        expect(contagem('riscos')).toMatch(/: 3$/);
+        expect(contagem('riscos')).toBe('Riscos: 3');
     });
 
     it('Riscos: sem nenhum risco, sem o botão de exportar', async () => {

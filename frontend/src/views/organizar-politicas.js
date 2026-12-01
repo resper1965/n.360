@@ -63,7 +63,7 @@ async function renderOrganizarPoliticas(c, h, a) {
         vazio: { titulo: 'Não há políticas por controle a organizar.' },
     });
     montarLista(c.querySelector('#org-sem-cobertura'), {
-        id: 'organizar-sem-cobertura',
+        id: 'organizar-sem-cobertura', unidade: 'Controles',
         linhas: semCob,
         colunas: colunasDe(['Controle', 'Ações'], (k) => [
             escapeHTML(k.title),

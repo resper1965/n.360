@@ -14,7 +14,7 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ### UX: lote CSS e atributos do frontend
 
-- Tabelas: o contêiner rola na horizontal (dica de sombra, foco por teclado, `role="region"` e nome), a primeira coluna fica fixa acima de 640 px. O cabeçalho sticky passa a colar no contêiner.
+- Tabelas: o contêiner rola na horizontal (dica de sombra, foco por teclado, `role="region"` e nome), a primeira coluna fica fixa acima de 640 px. A tabela rola dentro do contêiner (até 70vh de altura), e o cabeçalho sticky cola nele, não mais na página.
 - Celular e toque: alvos de 44 px em tela de toque, botão da gaveta e sino 44x44, gaveta com scrim e conteúdo inerte, trilha com todos os grupos e o nome sob cada ícone, painel de avisos legível em 375, régua do Painel em uma coluna.
 - Contador das listas com unidade ("Áreas: 3 de 12") e sem "0" solto; "Mostrando 15 de N" no sino; o item ativo do menu rola até a vista.
 - Textos: acentos (assessment, ciência), "Riscos/Evidências" na SoA, "Métricas do SGSI", "Voltar às auditorias", papel `client` = "Cliente", erro de Desvios com "Tentar de novo", "Sua decisão: aprovar a base", "Escolher pessoa…", "Importar do projeto" no vazio de Partes.

@@ -197,7 +197,7 @@ describe('correções P0 do RoPA', () => {
         // n.privacy: cada linha abre a página da atividade (onda 2), por um botão só
         expect(el('c').querySelectorAll('tbody [data-action="abrirAtividade"]')).toHaveLength(2);
         // a lista é a do componente: contagem e "Carregar mais"; o CSV continua no "Mais ações"
-        expect(el('ropa-contagem').textContent).toMatch(/: 2$/);
+        expect(el('ropa-contagem').textContent).toBe('Atividades: 2');
         expect(el('c').querySelector('[data-action="listaExportar"]')).toBeNull();
         expect(el('a').querySelector('.btn-primary').textContent).toBe('Nova atividade');
     });
@@ -291,12 +291,12 @@ describe('RIPD (DPIA)', () => {
         const linhas = () => [...el('ripd-lista').querySelectorAll('tbody tr')];
         expect(linhas()[0].textContent).toContain('Baixo');
         expect(el('c').innerHTML).not.toContain('<b>Exemplo</b>');
-        expect(el('ripd-contagem').textContent).toMatch(/: 2$/);
+        expect(el('ripd-contagem').textContent).toBe('RIPDs: 2');
         expect([...el('ripd-f-status').options].map((o) => o.textContent)).toEqual(['Todos', 'Rascunho', 'Em revisão', 'Aprovado']);
         el('ripd-f-status').value = 'Draft';
         el('ripd-f-status').dispatchEvent(new Event('change', { bubbles: true }));
         expect(linhas().map((l) => l.textContent)).toEqual([expect.stringContaining('ERP')]);
-        expect(el('ripd-contagem').textContent).toMatch(/: 1 de 2$/);
+        expect(el('ripd-contagem').textContent).toBe('RIPDs: 1 de 2');
     });
 
     it('Área, Responsável, busca e filtro de área na lista do RIPD', async () => {

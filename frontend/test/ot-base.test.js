@@ -45,6 +45,11 @@ describe('cabeçalho do site', () => {
         expect(render(sit('pedir_base', { etapa: 4, base_devolvida_em: '2026-11-20 10:00:00' }), EQ).textContent).toContain('Base devolvida em 20/11/2026\n');
     });
 
+    it('aguardar_base: quem pediu a base lê "Aguardando outro Gestor", não "Sua decisão"', () => {
+        expect(render(sit('aguardar_base', { eu_pedi_a_base: true }), GE).textContent).toContain('Aguardando outro Gestor aprovar a base');
+        expect(render(sit('aguardar_base', { eu_pedi_a_base: true }), GE).textContent).not.toContain('Sua decisão');
+        expect(render(sit('aguardar_base', { eu_pedi_a_base: false }), GE).textContent).toContain('Sua decisão: aprovar a base');
+    });
     it('aguardar_base: quem pediu a base (eu_pedi_a_base) não vê Aprovar, vê a nota; Devolver fica', () => {
         const c = render(sit('aguardar_base', { eu_pedi_a_base: true }), GE);
         expect(c.querySelector('[data-action="otAprovarBase"]')).toBeNull();

@@ -63,7 +63,7 @@ function desenharCorpo(L) {
     // O `ctx` chega como 2º argumento de cada `render`: com busca ou filtro ativo, a tela pode desenhar a lista plana.
     const ctx = { filtrando };
     let tabela;
-    if (itens.length) tabela = renderDataTable(L.cfg.colunas.map((c) => (c.render ? { ...c, render: (l) => c.render(l, ctx) } : c)), mostrar);
+    if (itens.length) tabela = renderDataTable(L.cfg.colunas.map((c) => (c.render ? { ...c, render: (l) => c.render(l, ctx) } : c)), mostrar, { rotulo: L.cfg.unidade });
     else if (total && L.extra && L.vazioExtra) tabela = renderEmptyState({ titulo: L.vazioExtra.titulo, texto: L.vazioExtra.dica });
     else if (total) tabela = renderEmptyState({ titulo: 'Nada encontrado com a busca ou o filtro.', texto: 'Limpe a busca ou escolha "Todos" no filtro.' });
     else tabela = renderEmptyState({ titulo: vazio.titulo, texto: vazio.dica, acao: vazio.acao, itens: vazio.itens });

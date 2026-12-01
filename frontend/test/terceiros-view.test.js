@@ -125,12 +125,12 @@ describe('lista', () => {
     it('filtros de criticidade e de situação, na própria tela e sem servidor', async () => {
         const f = await lista();
         const antes = f.mock.calls.length;
-        expect(el('tc-contagem').textContent).toMatch(/: 3$/);
+        expect(el('tc-contagem').textContent).toBe('Terceiros: 3');
         expect(el('c').querySelector('.tc-filtros')).toBeNull();
         window.listaFiltrar('tc', 'nivel', 'nao_avaliada');
         expect(linhas()).toHaveLength(1);
         expect(linhas()[0]).toContain('Terceiro c');
-        expect(el('tc-contagem').textContent).toMatch(/: 1 de 3$/);
+        expect(el('tc-contagem').textContent).toBe('Terceiros: 1 de 3');
         window.listaFiltrar('tc', 'nivel', '');
         window.listaFiltrar('tc', 'situacao', 'vencida');
         expect(linhas()).toHaveLength(1);
