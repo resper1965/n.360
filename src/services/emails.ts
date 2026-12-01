@@ -143,15 +143,17 @@ export function emailPedidoAprovacao(d: { tipo: string; titulo: string; papel: s
   const cliente = nomeDoCliente(d.quem);
   const tipo = TIPO_PEDIDO[d.tipo] ?? 'Documento';
   const papel = PAPEL_PEDIDO[d.papel] ?? d.papel;
+  // o título guardado já traz o tipo ("Política: X"): o e-mail diz o tipo à parte
+  const nome = d.titulo.replace(/^[^:\n]{2,24}:\s+/, '');
   return com(`${cliente} pede a sua aprovação: ${d.titulo}`, {
     previa: `${tipo} "${d.titulo}" aguarda a sua aprovação como ${papel}.`,
-    titulo: `Aprovação pedida: ${d.titulo}`,
+    titulo: `Aprovação pedida: ${nome}`,
     saudacao: ola(d.nome),
     paragrafos: [`${cliente} pede a sua aprovação, como ${papel}, para o item abaixo no n.360.`],
     quemPede: quemPedeBloco(d.quem),
     acao: 'Entrar no n.360, abrir Minhas aprovações, ler e aprovar ou recusar com a sua senha',
     prazo: 'Sem data marcada: o pedido fica aberto até a sua decisão',
-    dados: [['Tipo', tipo], ['Título', d.titulo], ['Papel', papel]],
+    dados: [['Tipo', tipo], ['Título', nome], ['Papel', papel]],
     botao: { rotulo: 'Abrir Minhas aprovações', url: d.link },
     notas: ['A decisão é registrada com a sua senha, no n.360. Este e-mail não aprova nada sozinho.'],
     motivo: `${cliente} indicou este endereço para aprovar um item como ${papel}.`,

@@ -18,7 +18,7 @@ mkdirSync(saida, { recursive: true });
 const bundle = join(tmpdir(), `emails-amostra-${process.pid}.mjs`);
 await build({
   stdin: {
-    contents: `export * from './src/services/emails'; export { emailResumo } from './src/services/avisos-prazo';`,
+    contents: `export * from './src/services/emails'; export { emailResumo, assuntoResumo } from './src/services/avisos-prazo';`,
     resolveDir: raiz, loader: 'ts',
   },
   bundle: true, platform: 'node', format: 'esm', outfile: bundle, logLevel: 'error',
@@ -44,11 +44,11 @@ const amostras = {
   'pedido-aprovacao': m.emailPedidoAprovacao({ tipo: 'politica', titulo: 'Política: Política de Segurança da Informação', papel: 'ciso', nome: 'Carla Dias', link: 'https://n360.ness.com.br/?tela=meus-pedidos', quem }),
   'homologacao-lembrete': m.emailLembreteHomologacao({ cliente: 'Metalúrgica Exemplo Ltda', fornecedor: 'Transportes Exemplo S.A.', enviadoEm: '2026-10-15 14:00:00', expiraEm: '2026-10-30 14:00:00', quem: ana }),
   'homologacao-respondida': m.emailHomologacaoRespondida({ nome: 'Ana Souza', fornecedor: 'Transportes Exemplo S.A.', cliente: 'Metalúrgica Exemplo Ltda', respondidas: 9, total: 12, percentual: 75, link: 'https://n360.ness.com.br/privacy?tela=terceiros' }),
-  'resumo-prazos': m.emailResumo([
+  'resumo-prazos': { ...m.emailResumo([
     { id: '1', user_id: 'u', email: 'ana.souza@ness.example', nome: 'Ana Souza', projeto: 'Metalúrgica Exemplo', fonte: 'capa', marco: 'D-7', vence_em: '2026-10-22', titulo: 'Revisar acessos de terceiros' },
     { id: '2', user_id: 'u', email: 'ana.souza@ness.example', nome: 'Ana Souza', projeto: 'Metalúrgica Exemplo', fonte: 'documento', marco: 'atraso', vence_em: '2026-10-08', titulo: 'Política de Backup' },
     { id: '3', user_id: 'u', email: 'ana.souza@ness.example', nome: 'Ana Souza', projeto: 'Clínica Exemplo', fonte: 'titular_pedido', marco: 'D0', vence_em: '2026-10-15', titulo: 'PT-2026-0007' },
-  ], 'https://n360.ness.com.br'),
+  ], 'https://n360.ness.com.br'), assunto: m.assuntoResumo(3) },
   'alerta-sonda': m.emailAlertaSonda('n.360: dependência de produção sem resposta', ['KV SESSIONS: tempo esgotado (exemplo)', 'Verificado em 15/10/2026 08:00 (Brasília).']),
 };
 
