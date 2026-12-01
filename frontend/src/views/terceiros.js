@@ -63,7 +63,7 @@ async function renderTerceiros(c, h, a) {
     // Vindo do painel, a lista abre filtrada pela situação do item, com o chip para limpar (o componente aplica o filtro).
     c.innerHTML = `${aviso}<div id="tc-lista"></div>`;
     montarLista(el('tc-lista'), {
-        id: 'tc',
+        id: 'tc', unidade: 'Terceiros',
         linhas: terceiros,
         filtroPainel: { tela: 'terceiros' },
         busca: (t) => t.nome || '',

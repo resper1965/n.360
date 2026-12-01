@@ -55,7 +55,8 @@ function desenharCorpo(L) {
     const mostrar = itens.slice(0, L.mostrando);
     const resto = itens.length - mostrar.length;
     const contagem = L.alvo.querySelector(`[id="${L.cfg.id}-contagem"]`);
-    if (contagem) contagem.textContent = itens.length !== total ? `${itens.length} de ${total}` : `${total}`;
+    // Com unidade ("Áreas: 3 de 12") e sem nada quando a lista está vazia: um "0" solto é lido como "zero" por quem usa leitor de tela.
+    if (contagem) contagem.textContent = !total ? '' : `${L.cfg.unidade || 'Registros'}: ${itens.length !== total ? `${itens.length} de ${total}` : total}`;
     const exportar = L.alvo.querySelector('[data-action="listaExportar"]');
     if (exportar) exportar.hidden = !total;
     const vazio = L.cfg.vazio || { titulo: 'Nenhum registro encontrado.' };
@@ -74,7 +75,7 @@ function desenharCorpo(L) {
 
 /**
  * Desenha em `alvo` os controles (busca, filtros, contagem, exportar) e a tabela de uma lista já carregada.
- * cfg = { id, colunas, linhas, busca?, buscaDica?, buscaMax?, filtros?, exportar?, vazio?, filtroPainel?, ordenar?, porPagina? } (spec A1).
+ * cfg = { id, colunas, linhas, busca?, buscaDica?, buscaMax?, filtros?, exportar?, vazio?, filtroPainel?, ordenar?, porPagina?, unidade? } (spec A1).
  * As opções dos filtros saem de todas as linhas. O exportar some enquanto a lista não tem linha.
  * Devolve { atualizar(linhas), filtrarPor(pred, vazio?) }: `atualizar` troca as linhas mantendo busca e filtro; `filtrarPor`
  * soma um filtro da tela (a célula da matriz) sem mexer nas opções dos selects (null tira; `vazio` é o estado sem resultado dele).

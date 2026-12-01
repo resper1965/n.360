@@ -58,7 +58,7 @@ async function renderPartes(c, h, a) {
         <h3 class="mb-3">Partes</h3>
         <div id="partes-lista"></div>`;
     montarLista(c.querySelector('#partes-lista'), {
-        id: 'partes',
+        id: 'partes', unidade: 'Partes',
         linhas: partes,
         colunas: colunasDe(['Nome', 'Tipo', 'E-mail', 'Situação', 'Ações'], p => [
             `<strong>${escapeHTML(p.nome)}</strong>`,

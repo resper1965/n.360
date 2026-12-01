@@ -1657,7 +1657,7 @@ import { classeDoControle } from '../classe-controle.js';
             <div id="evidencias-lista"></div>
         `;
         montarLista(c.querySelector('#evidencias-lista'), {
-            id: 'evidencias',
+            id: 'evidencias', unidade: 'Evidências',
             linhas: evidence,
             colunas: colunasDe(['Arquivo Evidência', 'Controle', 'Tamanho', 'Hash (SHA-256)', 'Revisão Líder SGSI', 'Assinatura CEO', 'Avaliação', 'Validade', 'Ações'], celulas),
             busca: e => `${e.file_name || e.filename || ''} ${controlesDe(e).map(id => tituloDoControle[id] || id).join(' ')}`,

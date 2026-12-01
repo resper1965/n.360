@@ -1501,7 +1501,7 @@ import { montarLista, colunasDe } from '../lista.js';
             <div id="ativos-lista"></div>
         `;
         montarLista(c.querySelector('#ativos-lista'), {
-            id: 'ativos',
+            id: 'ativos', unidade: 'Ativos',
             linhas: assets,
             colunas: colunasDe(['Nome do Ativo', 'Categoria', 'Localização', 'Responsável', 'Classificação', 'Status', 'Ações'], celulas),
             busca: ast => `${ast.name} ${ast.owner || ''}`,

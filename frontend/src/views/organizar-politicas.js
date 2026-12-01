@@ -56,7 +56,7 @@ async function renderOrganizarPoliticas(c, h, a) {
         <h3>Controles sem política</h3>
         <div id="org-sem-cobertura"></div>`;
     montarLista(c.querySelector('#org-por-controle'), {
-        id: 'organizar-politicas',
+        id: 'organizar-politicas', unidade: 'Controles',
         linhas: porControle,
         colunas: colunasDe(['Política', 'Controle', 'Situação', 'Ações'], celulas),
         busca: (d) => `${d.titulo} ${d.controle || ''}`,

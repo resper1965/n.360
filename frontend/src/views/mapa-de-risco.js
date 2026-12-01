@@ -67,7 +67,7 @@ function montarVistaLista(alvo) {
     const r = estado.riscos;
     const ed = podeEditar();
     montarLista(alvo, {
-        id: 'mr',
+        id: 'mr', unidade: 'Riscos',
         linhas: r,
         colunas: colunasDe(['Atividade', 'Motivo', 'Risco', 'Estratégia', 'Responsável', 'Prazo', 'Status', 'Ações'], (x) => [
             escapeHTML(x.atividade || '—'),

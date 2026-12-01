@@ -60,3 +60,17 @@ describe('teclado na barra lateral', () => {
         S.user = null;
     });
 });
+
+describe('painel de notificações', () => {
+    it('com mais de 15 avisos diz quantos mostra e quantos há', () => {
+        document.body.innerHTML = '<div id="notif-dropdown"></div>';
+        S.notifications = Array.from({ length: 20 }, (_, i) => ({ id: `n${i}`, title: `Aviso ${i}`, message: '', read: false, created_at: '2026-12-01T10:00:00Z' }));
+        window.renderNotifDropdown();
+        const dd = document.getElementById('notif-dropdown');
+        expect(dd.querySelectorAll('.notif-item')).toHaveLength(15);
+        expect(dd.textContent).toContain('Mostrando 15 de 20');
+        S.notifications = S.notifications.slice(0, 3);
+        window.renderNotifDropdown();
+        expect(dd.textContent).not.toContain('Mostrando');
+    });
+});
