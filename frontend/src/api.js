@@ -22,6 +22,7 @@ const MSG = {
     rede: 'Não foi possível falar com o servidor. Verifique a conexão e tente de novo.',
     formato: 'O servidor respondeu de um jeito inesperado. Tente de novo em instantes.',
     sessao: 'Sua sessão terminou. Entre de novo para continuar.',
+    rota: 'Não foi possível concluir a operação. Tente de novo em instantes.',
 };
 // Texto genérico em inglês que o servidor (ou um proxy) às vezes devolve em `error`: não serve para a tela.
 const ERRO_GENERICO = /^(unauthorized|forbidden|not found|internal server error|bad request|bad gateway|service unavailable|api error)$/i;
@@ -38,17 +39,44 @@ function falha(codigo, detalhe, extra = {}) {
 }
 
 /**
- * 401 de sessão (fora das rotas que tratam o próprio 401): age e devolve o erro a lançar. Serve a api() e aos envios multipart que
- * usam fetch direto (a planilha do n.ot). Sessão expirada NÃO é o mesmo que sessão inválida. Expirou por inatividade: o usuário
- * continua sendo quem era e pode ter edição aberta na tela — derrubar tudo perde o trabalho dele. Reautentica no lugar, preservando
- * o rascunho (ver pedirReautenticacao em globals.js).
+ * 401 de sessão (fora das rotas que tratam o próprio 401): age e devolve o erro a lançar (`throw await`). Serve a api() e aos envios
+ * multipart que usam fetch direto (a planilha do n.ot). Sessão expirada NÃO é o mesmo que sessão inválida. Expirou por inatividade: o
+ * usuário continua sendo quem era e pode ter edição aberta na tela — derrubar tudo perde o trabalho dele. Reautentica no lugar,
+ * preservando o rascunho (ver pedirReautenticacao em globals.js).
+ * Só `/auth/me` (e o teto de 24 h, que o servidor também devolve como 401) decide o fim da sessão: o 401 de outra rota registra a
+ * rota e é confirmado ali; um bug de middleware numa rota não derruba mais o usuário em silêncio. `rota` vem sem a query.
  */
-function sessaoTerminada(data, detalhe) {
+let confirmando = null; // uma confirmação (e um logout) por vez: o carregamento inicial dispara 6 chamadas e todas tomam o mesmo 401
+async function confirmarSessao() {
+    try {
+        const r = await fetch(API_BASE + '/api/v1/auth/me', { headers: cabecalhosAuth(), signal: AbortSignal.timeout(15000) });
+        if (r.status !== 401) return 'viva';
+        if ((await r.json().catch(() => ({}))).expired === 'inactivity' && window.pedirReautenticacao) { window.pedirReautenticacao(); return 'inatividade'; }
+    } catch { return 'viva'; } // sem rede a sessão não se decide: ninguém é deslogado por conexão caída
+    return 'morta';
+}
+function fimDaSessao() {
+    if (window.doLogout) window.doLogout({ forcado: true });
+    return 'morta';
+}
+async function sessaoTerminada(data, detalhe, rota) {
+    // 401 atrasado, depois do logout: a sessão já terminou; outra confirmação e outro logout forçado só resetariam a caixa de senha/MFA.
+    if (!S.token) return falha('sessao', detalhe, { status: 401 });
     if (data?.expired === 'inactivity' && window.pedirReautenticacao) {
         window.pedirReautenticacao();
         return new Error('Sessão expirada por inatividade');
     }
-    if (window.doLogout) window.doLogout();
+    const caminho = String(rota || '').split('?')[0];
+    let estado = 'morta';
+    if (caminho === '/api/v1/auth/me') fimDaSessao();
+    else {
+        // Só a rota (sem query, sem corpo): nenhum dado pessoal.
+        console.warn(`[api] 401 em ${caminho || detalhe}; confirmando a sessão em /auth/me`);
+        confirmando ||= confirmarSessao().then((e) => (e === 'morta' ? fimDaSessao() : e)).finally(() => { confirmando = null; });
+        estado = await confirmando;
+    }
+    if (estado === 'viva') return falha('rota', detalhe, { status: 401 });
+    if (estado === 'inatividade') return new Error('Sessão expirada por inatividade');
     return falha('sessao', detalhe, { status: 401 });
 }
 
@@ -96,7 +124,7 @@ async function api(m, p, b, extras) {
         throw falha('formato', `resposta HTTP ${r.status} sem JSON em ${m} ${p}`, { status: r.status });
     }
 
-    if (r.status === 401 && p !== '/api/v1/auth/login' && !autoatendimentoMfa) throw sessaoTerminada(data, `401 em ${m} ${p}`);
+    if (r.status === 401 && p !== '/api/v1/auth/login' && !autoatendimentoMfa) throw await sessaoTerminada(data, `401 em ${m} ${p}`, p);
     if (!r.ok) {
         const doServidor = data.error && !ERRO_GENERICO.test(String(data.error).trim()) ? data.error
             : (!data.error && data.details ? data.details.map(i => i.message).join(', ') : '');

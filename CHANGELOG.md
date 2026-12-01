@@ -19,6 +19,15 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - Auditor externo: "Baixar" diz o arquivo e a tabela da SoA é região focável por teclado. Portal de políticas: botão desabilitado ao pedir o código e etapa do código sem atraso. Solicitação do titular: "Escolha o tipo" como opção inicial e texto útil para o erro 400. Campos das páginas públicas com contorno 3:1.
 - E-mails: sem rolagem horizontal em 375 px (rótulo sem largura fixa, valores sem mono em negrito), título do pedido de aprovação sem o tipo repetido, assunto do resumo de prazos nas amostras. `docs/design/emails` regenerado.
 
+### Entrada E-1: sessão e retorno
+
+Sessão que termina à força (401 confirmado, teto de 24 h) mostra "Sua sessão terminou. Entre de novo para continuar." na entrada (`role="alert"`) e, ao entrar de novo, volta à mesma tela e ao mesmo projeto (`sessionStorage`, só para a mesma pessoa, no mesmo módulo e com o projeto na lista dela). Só `/auth/me` decide o fim da sessão: o 401 de outra rota registra a rota (sem query) e é confirmado ali, e falha de rede na confirmação não desloga (no boot, falha de rede em `/auth/me` ainda desloga, sem aviso). O poll de 60 s segue o mesmo caminho. Plano: `docs/superpowers/plans/2026-12-01-ux-entrada-e1-sessao-e-retorno.md`.
+
+### Questionário do fornecedor: perguntas antigas desativadas no fim da lista
+
+- No editor de modelos e em Fornecedores > Questionários, as nove perguntas genéricas desativadas pela fatia 3 apareciam intercaladas com o catálogo (guardavam a ordem antiga 10, 20, 30...). Agora vão para depois das três mantidas (`catalogo_versao = 3`). O questionário enviado ao fornecedor não muda: ele já levava só as ativas.
+- Organização já na versão 2: na próxima leitura só a ordem das desativadas muda; pergunta que a consultoria religou fica ativa e no lugar.
+
 ### Questionário do fornecedor: catálogo padrão da planilha (fatia 3 de 3)
 
 - Consultoria: os modelos de questionário passam a nascer com o catálogo da planilha "Avaliação de Fornecedores - Sugestão" (167 perguntas, com forma e condição), mais três das 12 genéricas que a planilha não cobre (certificações, DPA, transferência internacional). Por tipo: pequeno 82, médio 144, crítico 170 perguntas ativas.
