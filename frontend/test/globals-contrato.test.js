@@ -120,3 +120,69 @@ describe('doLogout encerra a sessão no servidor (auth.ts:418)', () => {
         expect(f).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('sessão que termina à força: aviso na entrada e retorno (E-1)', () => {
+    const CAIXA = `<div id="login-overlay" class="hidden"><div id="standard-login-box" style="display:none"></div>
+        <div id="reauth-box" style="display:flex"></div><p id="login-error" role="alert" style="display:none"></p></div>`;
+    beforeEach(() => {
+        document.body.innerHTML = CAIXA;
+        sessionStorage.clear();
+        window.history.pushState({}, '', '/iso');
+        S.token = 'tok'; S.user = { id: 'u1' }; S.view = 'risks'; S.activeProject = { id: 'p1' };
+        servir({});
+    });
+    afterEach(() => window.history.pushState({}, '', '/'));
+
+    it('forçado: mostra "Sua sessão terminou" com role=alert, volta ao formulário de senha e guarda o retorno', () => {
+        window.doLogout({ forcado: true });
+        const e = document.getElementById('login-error');
+        expect(e.textContent).toBe('Sua sessão terminou. Entre de novo para continuar.');
+        expect(e.getAttribute('role')).toBe('alert');
+        expect(e.style.display).toBe('block');
+        expect(document.getElementById('standard-login-box').style.display).toBe('flex');
+        expect(document.getElementById('reauth-box').style.display).toBe('none');
+        expect(JSON.parse(sessionStorage.getItem('niso_retorno'))).toEqual({ userId: 'u1', view: 'risks', projectId: 'p1', produto: 'iso' });
+    });
+
+    it('voluntário (ou argumento de despacho que não é {forcado:true}): sem aviso e apaga o retorno antigo', () => {
+        sessionStorage.setItem('niso_retorno', '{"userId":"u1"}');
+        window.doLogout(document.createElement('button'));
+        expect(document.getElementById('login-error').style.display).toBe('none');
+        expect(sessionStorage.getItem('niso_retorno')).toBeNull();
+    });
+
+    it('segundo logout forçado (já sem usuário) não apaga o retorno guardado', () => {
+        window.doLogout({ forcado: true });
+        window.doLogout({ forcado: true });
+        expect(JSON.parse(sessionStorage.getItem('niso_retorno')).projectId).toBe('p1');
+    });
+
+    describe('consumirRetorno', () => {
+        const guarda = (r) => sessionStorage.setItem('niso_retorno', JSON.stringify({ userId: 'u1', view: 'risks', projectId: 'p1', produto: 'iso', ...r }));
+        beforeEach(() => { S.projects = [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }]; });
+
+        it('mesma pessoa, mesmo módulo, projeto na lista dela: devolve tela e projeto, e apaga', () => {
+            guarda({});
+            expect(window.consumirRetorno()).toEqual({ view: 'risks', projeto: { id: 'p1', name: 'A' } });
+            expect(sessionStorage.getItem('niso_retorno')).toBeNull();
+        });
+        it('outra pessoa: nada volta (nem o projeto) e o retorno some', () => {
+            guarda({ userId: 'outra' });
+            expect(window.consumirRetorno()).toBeNull();
+            expect(sessionStorage.getItem('niso_retorno')).toBeNull();
+        });
+        it('outro módulo: não volta', () => {
+            guarda({ produto: 'privacy' });
+            expect(window.consumirRetorno()).toBeNull();
+        });
+        it('projeto fora da lista da pessoa: não volta (nunca vaza projeto)', () => {
+            guarda({ projectId: 'p9' });
+            expect(window.consumirRetorno()).toBeNull();
+        });
+        it('sem retorno guardado ou com JSON quebrado: null', () => {
+            expect(window.consumirRetorno()).toBeNull();
+            sessionStorage.setItem('niso_retorno', '{');
+            expect(window.consumirRetorno()).toBeNull();
+        });
+    });
+});

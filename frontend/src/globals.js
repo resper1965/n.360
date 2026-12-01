@@ -613,7 +613,27 @@ window.cancelMfaLogin = function cancelMfaLogin() {
         document.getElementById('login-password').value = '';
     }
 
-window.doLogout = function doLogout() {
+// Retorno depois de uma sessão que terminou à força (ENT-05): a tela e o projeto, para a MESMA pessoa no MESMO módulo. Vive em
+// sessionStorage (some com a aba) e é apagado ao ser lido, venha quem vier: outra pessoa nunca herda tela nem projeto.
+window.consumirRetorno = function consumirRetorno() {
+    let r = null;
+    try { r = JSON.parse(sessionStorage.getItem('niso_retorno') || 'null'); sessionStorage.removeItem('niso_retorno'); } catch { return null; }
+    if (!r || !S.user || r.userId !== S.user.id || r.produto !== produtoAtual()) return null;
+    const projeto = r.projectId ? (S.projects || []).find((p) => p.id === r.projectId) : null;
+    if (r.projectId && !projeto) return null;
+    return { view: r.view, projeto };
+};
+
+// `doLogout()` é a saída da pessoa (botão, atalho: o despacho de data-action passa argumentos, por isso o gatilho é este objeto
+// exato). `{ forcado: true }` é a sessão que terminou (401 confirmado em /auth/me, teto de 24 h): avisa na entrada e guarda o retorno.
+window.doLogout = function doLogout(opcoes) {
+        const forcado = !!opcoes && opcoes.forcado === true && Object.getPrototypeOf(opcoes) === Object.prototype;
+        // Só guarda quando ainda há quem guardar: a segunda chamada (chamadas em voo) não apaga o retorno da primeira.
+        if (forcado && S.user && S.user.id) {
+            try { sessionStorage.setItem('niso_retorno', JSON.stringify({ userId: S.user.id, view: S.view, projectId: S.activeProject?.id || null, produto: produtoAtual() })); } catch { /* sem storage: sem retorno */ }
+        } else if (!forcado) {
+            try { sessionStorage.removeItem('niso_retorno'); } catch { /* sem storage */ }
+        }
         // Encerra a sessão no servidor: POST /auth/logout apaga a chave no KV. Antes só o
         // navegador esquecia o token, e quem o tivesse copiado seguia usando até expirar.
         // `fetch` direto, não `api()`: um 401 ali chamaria doLogout de novo. Sem `await`: sair
@@ -631,6 +651,14 @@ window.doLogout = function doLogout() {
         localStorage.removeItem('niso_token');
         localStorage.removeItem('niso_user');
         localStorage.removeItem('niso_activeProject');
+        if (forcado) {
+            // A entrada volta ao formulário de senha (pode ter sido a reautenticação que estava aberta) e diz por que.
+            for (const [id, d] of [['standard-login-box', 'flex'], ['reauth-box', 'none'], ['mfa-login-box', 'none'], ['first-login-reset-box', 'none'], ['forgot-password-box', 'none'], ['legal-accept-box', 'none']]) {
+                const el = document.getElementById(id); if (el) el.style.display = d;
+            }
+            const aviso = document.getElementById('login-error');
+            if (aviso) { aviso.textContent = 'Sua sessão terminou. Entre de novo para continuar.'; aviso.style.display = 'block'; }
+        }
         mostrarEntrada(true);
     }
 
