@@ -1,5 +1,6 @@
 import { genId, logAudit, sha256Hex } from '../helpers';
 import { PERGUNTAS_OT_FORNECEDOR } from '../data/ot-perguntas-fornecedor';
+import { CATALOGO_FORNECEDOR } from '../data/fornecedor-perguntas';
 import { recusaDaCondicao, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
 
 /**
@@ -15,8 +16,8 @@ export const TIPOS_QUESTIONARIO = ['critico', 'medio', 'pequeno'] as const;
 export type TipoQuestionario = (typeof TIPOS_QUESTIONARIO)[number];
 
 /**
- * Modelo padrão, genérico, A VALIDAR PELA CONSULTORIA: não é texto jurídico nem modelo oficial. Semeado em cada modelo de questionário
- * da organização na primeira leitura; editar a pergunta a torna `origem = 'consultoria'`.
+ * Catálogo da versão 1 (as 12 perguntas genéricas de 2026-11), A VALIDAR PELA CONSULTORIA. Na versão 2 só três seguem no padrão
+ * (`MANTIDAS`); as outras nove ficam inativas onde ainda são o padrão. Os índices NÃO podem mudar: os ids antigos saem deles.
  */
 export const PERGUNTAS_PADRAO: ReadonlyArray<{ tema: string; texto: string }> = [
   { tema: 'Segurança da informação', texto: 'A empresa mantém uma política de segurança da informação aprovada pela direção e comunicada aos colaboradores?' },
@@ -54,19 +55,84 @@ export type Modelo = { tipo: TipoModelo; prazo_meses: number; origem: 'padrao' |
 const hash24 = async (s: string) => (await sha256Hex(s)).slice(0, 24);
 const idModelo = (orgId: string, tipo: TipoModelo) => hash24(`${orgId}:fornecedor-modelo:${tipo}`).then((h) => `fm-${h}`);
 
-/** Idempotente: cria os quatro modelos da organização que faltam, com o conteúdo padrão (ids determinísticos, INSERT OR IGNORE). */
+/**
+ * Versão do catálogo padrão: 1 = as 12 perguntas de 2026-11; 2 = o catálogo da planilha (`src/data/fornecedor-perguntas.ts`) mais as três
+ * mantidas; 3 = as nove repetidas desativadas vão para o fim da ordem (na 2 elas ficavam intercaladas com o catálogo no editor).
+ */
+export const CATALOGO_VERSAO = 3;
+/** Posições (a partir de 1) de `PERGUNTAS_PADRAO` que a planilha não cobre e seguem no padrão: certificações, DPA e transferência internacional. */
+const MANTIDAS = [4, 5, 9];
+
+/** O padrão de um tipo de questionário: o catálogo do tipo, na ordem da planilha, e as três mantidas no fim. */
+export function perguntasPadraoDoTipo(tipo: TipoQuestionario): { chave: string; tema: string; texto: string; forma: Forma; depende_de?: string; abre_com?: AbreCom }[] {
+  return [
+    ...CATALOGO_FORNECEDOR.filter((p) => p.tipos.includes(tipo)),
+    ...MANTIDAS.map((i) => ({ chave: `v1-${i}`, ...PERGUNTAS_PADRAO[i - 1], forma: 'escolha' as const })),
+  ];
+}
+
+const idAntiga = (orgId: string, tipo: TipoModelo, posicao: number) => hash24(`${orgId}:${tipo}:${posicao}`).then((h) => `fp-${h}`);
+const idDoCatalogo = (orgId: string, tipo: TipoModelo, chave: string) => hash24(`${orgId}:${tipo}:c2:${chave}`).then((h) => `fp-${h}`);
+
+/**
+ * Idempotente. Cria os quatro modelos da organização que faltam e o roteiro do grande provedor (ids determinísticos, INSERT OR IGNORE) e
+ * leva cada modelo de questionário à versão atual do catálogo, UMA vez (`catalogo_versao`): depois disso o banco é a fonte e a consultoria
+ * edita à vontade; religar uma pergunta desativada aqui não é desfeito na leitura seguinte. No regime, é uma ida ao banco.
+ */
 export async function semearModelos(db: D1Database, orgId: string): Promise<void> {
   const stmts: D1PreparedStatement[] = [];
   for (const tipo of TIPOS_MODELO) {
     const mid = await idModelo(orgId, tipo);
     stmts.push(db.prepare(`INSERT OR IGNORE INTO fornecedor_modelos (id, org_id, tipo, prazo_meses, origem) VALUES (?, ?, ?, ?, 'padrao')`).bind(mid, orgId, tipo, PRAZO_PADRAO[tipo]));
-    const conteudo = tipo === 'grande_provedor' ? ROTEIRO_TRUST_CENTER : PERGUNTAS_PADRAO;
-    for (const [i, p] of conteudo.entries()) {
+    if (tipo !== 'grande_provedor') continue;
+    for (const [i, p] of ROTEIRO_TRUST_CENTER.entries()) {
       stmts.push(db.prepare(`INSERT OR IGNORE INTO fornecedor_modelo_perguntas (id, modelo_id, tema, texto, ordem, origem) VALUES (?, ?, ?, ?, ?, 'padrao')`)
-        .bind(`fp-${await hash24(`${orgId}:${tipo}:${i + 1}`)}`, mid, p.tema, p.texto, (i + 1) * 10));
+        .bind(await idAntiga(orgId, tipo, i + 1), mid, p.tema, p.texto, (i + 1) * 10));
     }
   }
-  await db.batch(stmts);
+  stmts.push(db.prepare(`SELECT id, tipo, catalogo_versao FROM fornecedor_modelos WHERE org_id = ? AND tipo <> 'grande_provedor' AND catalogo_versao < ?`).bind(orgId, CATALOGO_VERSAO));
+  const respostas = await db.batch(stmts);
+  const pendentes = respostas[respostas.length - 1].results as { id: string; tipo: TipoQuestionario; catalogo_versao: number }[];
+  // um batch por modelo: o crítico tem perto de 180 comandos; os três num batch só passaria do razoável para uma requisição
+  for (const m of pendentes) {
+    // da 2 para a 3 só a ordem muda: refazer a 2 desativaria de novo a repetida que a consultoria religou
+    const catalogo = m.catalogo_versao < 2 ? await comandosDoCatalogo(db, orgId, m.id, m.tipo) : [];
+    await db.batch([...catalogo, ...(await repetidasNoFim(db, orgId, m.id, m.tipo)),
+      db.prepare(`UPDATE fornecedor_modelos SET catalogo_versao = ? WHERE id = ? AND catalogo_versao < ?`).bind(CATALOGO_VERSAO, m.id, CATALOGO_VERSAO)]);
+  }
+}
+
+const idsRepetidas = (orgId: string, tipo: TipoModelo) =>
+  Promise.all(PERGUNTAS_PADRAO.map((_, i) => i + 1).filter((posicao) => !MANTIDAS.includes(posicao)).map((posicao) => idAntiga(orgId, tipo, posicao)));
+
+/** As repetidas ainda desativadas e padrão vão para depois das três mantidas: no editor, a lista segue a ordem da planilha. */
+async function repetidasNoFim(db: D1Database, orgId: string, modeloId: string, tipo: TipoQuestionario): Promise<D1PreparedStatement[]> {
+  const base = CATALOGO_FORNECEDOR.filter((p) => p.tipos.includes(tipo)).length + MANTIDAS.length;
+  return (await idsRepetidas(orgId, tipo)).map((id, k) =>
+    db.prepare(`UPDATE fornecedor_modelo_perguntas SET ordem = ? WHERE id = ? AND modelo_id = ? AND ativa = 0 AND origem = 'padrao'`).bind((base + k + 1) * 10, id, modeloId));
+}
+
+async function comandosDoCatalogo(db: D1Database, orgId: string, modeloId: string, tipo: TipoQuestionario): Promise<D1PreparedStatement[]> {
+  const doTipo = CATALOGO_FORNECEDOR.filter((p) => p.tipos.includes(tipo));
+  const idDe = new Map<string, string>();
+  for (const p of doTipo) idDe.set(p.chave, await idDoCatalogo(orgId, tipo, p.chave));
+  const stmts = doTipo.map((p, i) => db.prepare(
+    `INSERT OR IGNORE INTO fornecedor_modelo_perguntas (id, modelo_id, tema, texto, ordem, origem, forma, depende_de, abre_com) VALUES (?, ?, ?, ?, ?, 'padrao', ?, ?, ?)`)
+    // a mãe está em todo tipo da filha (test/fornecedor-catalogo.test.ts), então o id dela existe neste modelo
+    .bind(idDe.get(p.chave)!, modeloId, p.tema, p.texto, (i + 1) * 10, p.forma, p.depende_de ? idDe.get(p.depende_de)! : null, p.abre_com ?? null));
+  for (const [k, posicao] of MANTIDAS.entries()) {
+    const id = await idAntiga(orgId, tipo, posicao);
+    const ordem = (doTipo.length + k + 1) * 10;
+    const p = PERGUNTAS_PADRAO[posicao - 1];
+    stmts.push(db.prepare(`INSERT OR IGNORE INTO fornecedor_modelo_perguntas (id, modelo_id, tema, texto, ordem, origem) VALUES (?, ?, ?, ?, ?, 'padrao')`).bind(id, modeloId, p.tema, p.texto, ordem));
+    // na organização que já a tinha, vai para o fim do catálogo (só se a consultoria não a editou)
+    stmts.push(db.prepare(`UPDATE fornecedor_modelo_perguntas SET ordem = ? WHERE id = ? AND origem = 'padrao'`).bind(ordem, id));
+  }
+  // as nove que a planilha cobre com outra redação: desativadas (pergunta não se apaga), só onde ainda são o padrão
+  const repetidas = await idsRepetidas(orgId, tipo);
+  stmts.push(db.prepare(`UPDATE fornecedor_modelo_perguntas SET ativa = 0, updated_at = CURRENT_TIMESTAMP
+     WHERE modelo_id = ?1 AND origem = 'padrao' AND id IN (SELECT value FROM json_each(?2))`).bind(modeloId, JSON.stringify(repetidas)));
+  return stmts;
 }
 
 const aValidar = (origem: string, perguntas: PerguntaModelo[]) => origem === 'padrao' || perguntas.some((p) => p.ativa && p.origem === 'padrao');
