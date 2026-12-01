@@ -61,7 +61,7 @@ function telaInativo() {
       de 6 dígitos gerado no seu celular — uma senha vazada deixa de ser suficiente.
     </p>
     <div class="form-group">
-      <label class="form-label">Confirme sua senha</label>
+      <label class="form-label" for="mfa-setup-pass">Confirme sua senha</label>
       <input type="password" id="mfa-setup-pass" class="form-input" autocomplete="current-password"
              placeholder="••••••••" data-action-keydown="doMfaSetup" data-key="Enter">
     </div>
@@ -112,7 +112,7 @@ function telaQr(secret, otpauthUrl) {
                    padding:0.5rem;user-select:all">${escapeHTML(secret)}</code>
     </details>
     <div class="form-group">
-      <label class="form-label">Código de 6 dígitos</label>
+      <label class="form-label" for="mfa-codigo">Código de 6 dígitos</label>
       <input type="text" id="mfa-codigo" class="form-input" inputmode="numeric" maxlength="6"
              autocomplete="one-time-code" placeholder="000000"
              style="text-align:center;letter-spacing:6px;font-weight:600"
@@ -221,7 +221,7 @@ function telaAtivo(restantes) {
       ${poucos ? '<br><span style="color:var(--danger-ink)">Estão acabando. Desative e ative de novo para gerar uma lista nova.</span>' : ''}
     </p>
     <div class="form-group">
-      <label class="form-label">Para desativar, confirme sua senha</label>
+      <label class="form-label" for="mfa-off-pass">Para desativar, confirme sua senha</label>
       <input type="password" id="mfa-off-pass" class="form-input" autocomplete="current-password"
              placeholder="••••••••" data-action-keydown="doMfaDisable" data-key="Enter">
     </div>

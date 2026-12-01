@@ -12,6 +12,14 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX/UI, Onda 0: correções de CSS e atributos (auditoria de UX/UI)
+
+- Toast de erro (`showToast(..., 'error')`) passa a ter a borda de perigo; o tipo não tinha estilo.
+- Rótulos do MFA (senha de confirmação, código de 6 dígitos, senha para desativar) ligados aos campos por `for`; a justificativa da avaliação do incidente ganha `aria-label`.
+- Busca da SoA sem `outline:none` inline e com anel de foco (`--focus`) ao navegar por teclado.
+- Celular: alvos de 44 px no link de login e no botão do painel de contexto, 24 px no resumo "Ver como tabela", cabeçalho que quebra linha, seletor de organização contido e painel do sino ancorado nas laterais; contador do sino deslocado para fora do ícone.
+- Lista de RIPD mostra o risco residual em português (Baixo, Médio, Alto, Crítico).
+
 ### Design system ness. v2, fase 2: tema claro
 
 Bloco `[data-theme="light"]` (fundo `#ffffff`, cartão `#f8fafc`, elevada `#eef2f7`, linha `#e2e8f0`, texto `#0f172a`, accent como texto `#006a8f`, estados `#065f46`/`#92400e`/`#b91c1c`, foco `#006a8f`, rampa do Painel revalidada) em `style.css` e `publico.css`, com os contrastes calculados no comentário; `@media print` usa o claro sem depender do atributo; o relatório de conformidade do n.ot imprime pelos tokens; as telas HTML de RIPD e ROPA ficam quadradas, sem sombra e claras; lavagens e cavidades fixas viram `--wash`/`--shade`; `?tema=claro` mostra o claro sem guardar preferência.
