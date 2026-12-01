@@ -35,8 +35,8 @@
 // Onda 0 da auditoria de UX/UI: o que cada correção de CSS/atributos promete, lido do próprio arquivo-fonte.
 import { describe, it, expect } from 'vitest';
 
-import { readFileSync } from 'node:fs';
-const CSS = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+// import.meta.glob (não readFileSync + URL): o Vitest daqui não serve import.meta.url como file://.
+const CSS = Object.values(import.meta.glob('../src/style.css', { query: '?raw', import: 'default', eager: true }))[0].replace(/\/\*[\s\S]*?\*\//g, '');
 // Regra cujo seletor contém `seletor` (primeira ocorrência), até a chave de fechamento.
 const bloco = (seletor) => { const i = CSS.indexOf(seletor); if (i < 0) return ''; return CSS.slice(i, CSS.indexOf('}', i) + 1); };
 
@@ -97,10 +97,9 @@ git commit -m "fix(ux): toast de erro com a cor de perigo (showToast 'error' nã
 // Onda 0: os campos de senha/código do MFA e a justificativa do incidente têm nome acessível.
 import { describe, it, expect } from 'vitest';
 
-import { readFileSync } from 'node:fs';
-const fonte = (arq) => readFileSync(new URL(`../src/views/${arq}`, import.meta.url), 'utf8');
-const security = fonte('security.js');
-const titular = fonte('titular.js');
+const VIEWS = import.meta.glob('../src/views/{security,titular}.js', { query: '?raw', import: 'default', eager: true });
+const security = VIEWS['../src/views/security.js'];
+const titular = VIEWS['../src/views/titular.js'];
 
 describe('rótulos do MFA', () => {
   it.each(['mfa-setup-pass', 'mfa-codigo', 'mfa-off-pass'])('o rótulo aponta para #%s', (id) => {
@@ -163,7 +162,7 @@ git commit -m "fix(ux): rótulos ligados aos campos do MFA e à justificativa do
 - [ ] **Step 1: Acrescentar o teste que falha** ao final de `ux-onda0-css.test.js`:
 
 ```js
-const COMPLIANCE = readFileSync(new URL('../src/views/compliance.js', import.meta.url), 'utf8');
+const COMPLIANCE = Object.values(import.meta.glob('../src/views/compliance.js', { query: '?raw', import: 'default', eager: true }))[0];
 
 describe('busca da SoA', () => {
   it('não zera o contorno por estilo inline e o campo tem foco visível', () => {
@@ -186,8 +185,10 @@ Expected: FAIL (a linha tem `outline:none`; não há `.form-input:focus-visible`
 `frontend/src/style.css`, logo depois da regra `.form-input:focus` (linha 448):
 
 ```css
-        .form-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+        .form-input:focus-visible, #soa-search:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 ```
+
+(`#soa-search` entra no seletor porque o campo não tem a classe `.form-input`.)
 
 - [ ] **Step 4: Rodar e ver passar**
 
@@ -249,11 +250,11 @@ No fim do arquivo (última `@media (max-width: 640px)` do arquivo, mesma que `ga
 
 ```css
     .header-right { flex-wrap: wrap; min-width: 0; }
-    .org-seletor select { max-width: 100%; }
-    .notif-dropdown { position: fixed; left: 8px; right: 8px; width: auto; }
+    .org-sel { max-width: 100%; }
+    .notif-dropdown { position: fixed; top: auto; left: 8px; right: 8px; width: auto; }
 ```
 
-(Se a última `@media (max-width: 640px)` não for a do menu, criar um bloco novo no fim do arquivo; o teste usa `lastIndexOf`.)
+(`top: auto` é obrigatório: com `top: 100%` herdado, o `fixed` iria para fora da tela. A última `@media (max-width: 640px)` do arquivo é a do menu, na linha ~2334. Se a última `@media (max-width: 640px)` não for a do menu, criar um bloco novo no fim do arquivo; o teste usa `lastIndexOf`.)
 
 - [ ] **Step 4: Rodar e ver passar; conferir o que mais usa essas classes**
 
@@ -282,9 +283,7 @@ git commit -m "fix(ux): alvos de 44 px, cabeçalho e sino no celular"
 
 ```js
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-
-const PRIVACY = readFileSync(new URL('../src/views/privacy.js', import.meta.url), 'utf8');
+const PRIVACY = Object.values(import.meta.glob('../src/views/privacy.js', { query: '?raw', import: 'default', eager: true }))[0];
 
 describe('lista de RIPD', () => {
   it('o risco residual passa por NIVEIS (sem "Medium/Low" cru) e o import existe', () => {
