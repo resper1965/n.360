@@ -19,13 +19,14 @@ describe('busca da SoA', () => {
   it('não zera o contorno por estilo inline e o campo tem foco visível', () => {
     const linha = COMPLIANCE.split('\n').find((l) => l.includes('id="soa-search"'));
     expect(linha).not.toMatch(/outline\s*:\s*none/);
-    expect(CSS).toMatch(/\.form-input:focus-visible/);
+    expect(CSS).toMatch(/#soa-search:focus-visible/);
   });
 });
 
 describe('alvos e cabeçalho no celular', () => {
   it('o link de login e o botão de contexto têm 44 px de alvo', () => {
     expect(bloco('.login-link {')).toMatch(/min-height:\s*44px/);
+    expect(CSS).toMatch(/\.ctx-inner\s*\{[^}]*padding-top:\s*28px/);
     expect(bloco('.toggle-context {')).toMatch(/min-height:\s*44px/);
   });
   it('o resumo "Ver como tabela" tem pelo menos 24 px', () => {
@@ -35,6 +36,7 @@ describe('alvos e cabeçalho no celular', () => {
     const i = CSS.lastIndexOf('@media (max-width: 640px)');
     const m = CSS.slice(i);
     expect(m).toMatch(/\.header-right\s*\{[^}]*flex-wrap:\s*wrap/);
-    expect(m).toMatch(/\.notif-dropdown\s*\{[^}]*position:\s*fixed/);
+    expect(m).toMatch(/\.notif-dropdown\s*\{[^}]*position:\s*fixed[^}]*top:\s*auto/);
+    expect(m).toMatch(/\.org-sel\s*\{[^}]*max-width:\s*100%/);
   });
 });

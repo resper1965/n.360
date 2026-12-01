@@ -254,7 +254,7 @@
 
         .login-error { color: var(--danger-ink); font-size: 12.5px; line-height: 1.5; margin: 0; }
         .login-note { font-size: 12px; color: var(--text-dim); line-height: 1.5; margin: 0; }
-        .login-link { font-size: 12.5px; color: var(--accent-text); text-decoration: none; background: none; border: 0; display: inline-block; min-height: 44px; padding: 12px 8px; cursor: pointer; font-family: var(--font-body); }
+        .login-link { font-size: 12.5px; color: var(--accent-text); text-decoration: none; background: none; border: 0; display: inline-block; min-height: 44px; padding: 12px 0; cursor: pointer; font-family: var(--font-body); }
         .login-link:hover { color: var(--accent-text); }
 
         /* Segundo fator: um campo só, seis dígitos, que valida ao completar. */
@@ -414,7 +414,7 @@
         .toggle-context:hover { color: var(--text); }
         .context-panel.collapsed .toggle-context { display: none; }
         .toggle-context-open { position: fixed; right: 0; top: 50%; transform: translateY(-50%); background: var(--surface); border: 1px solid var(--border); border-right: none; color: var(--text-dim); padding: 0.5rem 0.3rem; border-radius: var(--radius); cursor: pointer; z-index: 50; font-size: 0.7rem; }
-        .ctx-inner { font-size: 0.8rem; }
+        .ctx-inner { font-size: 0.8rem; padding-top: 28px; } /* o botão de 44 px cobre o topo do painel */
         .ctx-tag { display: inline-block; padding: 0.2rem 0.5rem; border-radius: var(--radius); font-size: var(--fs-xs); font-weight: 500; background: var(--surface); border: 1px solid var(--border); margin: 0.15rem; }
         .ctx-tag-green { background: rgba(34,197,94,0.1); color: var(--success); border-color: rgba(34,197,94,0.2); }
         .ctx-label { font-size: var(--fs-xs); font-weight: 500; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; margin-top: 1rem; }
