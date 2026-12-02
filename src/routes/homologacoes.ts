@@ -7,12 +7,12 @@ import { emailHomologacao } from '../services/emails';
 import { appUrl } from '../config/url';
 import {
   atualizarPergunta, cancelarHomologacao, concluirHomologacao, criarHomologacao, criarPergunta, lerHomologacao, listarHomologacoes, listarPerguntas,
-  novoLinkHomologacao, prorrogarHomologacao,
+  moverPergunta, novoLinkHomologacao, perguntasParaEnvio, prorrogarHomologacao,
 } from '../services/homologacao';
-import { TIPOS_MODELO, ajustarPerguntaDoModelo, type TipoModelo } from '../services/fornecedor-modelos';
+import { TIPOS_MODELO, ajustarPerguntaDoModelo, type TipoModelo, type TipoQuestionario } from '../services/fornecedor-modelos';
 import type { Context } from 'hono';
 import {
-  validateBody, homologacaoAjusteSchema, homologacaoConcluirSchema, homologacaoCriarSchema, homologacaoNovoLinkSchema, homologacaoPerguntaAtualizarSchema,
+  validateBody, homologacaoAjusteSchema, homologacaoConcluirSchema, homologacaoCriarSchema, homologacaoNovoLinkSchema, homologacaoPerguntaAtualizarSchema, perguntaMoverSchema,
   homologacaoPerguntaCriarSchema, homologacaoPrazoSchema,
 } from '../schemas';
 
@@ -27,6 +27,15 @@ const SO_CONSULTORIA = { error: 'Somente a consultoria conduz a homologação de
 const pid = (c: { req: { param: (k: string) => string | undefined } }) => c.req.param('projectId')!;
 
 // O questionário de um tipo (crítico, médio ou pequeno): o modelo vivo da consultoria, os ajustes e as perguntas próprias do projeto.
+homologacoesApp.get('/perguntas/previa', async (c) => {
+  try {
+    const tipo = c.req.query('tipo') || 'medio';
+    if (!['critico', 'medio', 'pequeno'].includes(tipo)) return c.json({ error: 'tipo deve ser critico, medio ou pequeno' }, 400);
+    // sem as perguntas de OT: elas dependem de o fornecedor estar ligado ao n.ot, e a tela não escolhe fornecedor
+    return c.json({ perguntas: await perguntasParaEnvio(c.env.DB, pid(c), tipo as TipoQuestionario, false) });
+  } catch (e) { return erro500(c, 'Falha ao montar a pré-visualização', e); }
+});
+
 homologacoesApp.get('/perguntas', async (c) => {
   try {
     // grande_provedor devolve o roteiro de conferência do trust center (só do modelo), que a ficha mostra
@@ -55,6 +64,17 @@ homologacoesApp.put('/perguntas/modelo/:perguntaId', async (c) => {
     const ok = await ajustarPerguntaDoModelo(c.env.DB, pid(c), c.req.param('perguntaId'), v.data.ativa, c.get('user').email);
     return ok ? c.json({ ok: true }) : c.json({ error: 'Pergunta não encontrada no modelo desta consultoria' }, 404);
   } catch (e) { return erro500(c, 'Falha ao ajustar a pergunta', e); }
+});
+
+homologacoesApp.post('/perguntas/:perguntaId/mover', async (c) => {
+  try {
+    if (!ehEquipeNess(c.get('user'))) return c.json(SO_CONSULTORIA, 403);
+    const v = await validateBody(c, perguntaMoverSchema);
+    if (!v.success) return v.response;
+    const r = await moverPergunta(c.env.DB, pid(c), c.req.param('perguntaId'), v.data.depois_de, c.get('user').email);
+    if (!r) return c.json({ error: 'Pergunta não encontrada' }, 404);
+    return r.ok ? c.json({ ok: true }) : c.json({ error: r.error }, r.status);
+  } catch (e) { return erro500(c, 'Falha ao mover a pergunta', e); }
 });
 
 homologacoesApp.put('/perguntas/:perguntaId', async (c) => {

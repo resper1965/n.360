@@ -1,7 +1,7 @@
 import { genId, logAudit, sha256Hex } from '../helpers';
 import { PERGUNTAS_OT_FORNECEDOR } from '../data/ot-perguntas-fornecedor';
 import { CATALOGO_FORNECEDOR } from '../data/fornecedor-perguntas';
-import { recusaDaCondicao, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
+import { recusaDaCondicao, reordenar, semOrfas, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
 
 /**
  * Modelos de avaliação de fornecedor da consultoria (migration 0106, spec 2026-11-09-ciclo-avaliacao-fornecedor-design, abordagem A).
@@ -174,6 +174,23 @@ export async function criarPerguntaModelo(db: D1Database, orgId: string, tipo: T
   return { ok: true, id };
 }
 
+const FORA_DO_CONJUNTO: Recusa = { ok: false, status: 400, error: 'A posição escolhida não é uma pergunta deste questionário' };
+
+/** Move a pergunta para logo depois de `depoisDe` e renumera o modelo inteiro de 10 em 10. null = não é pergunta deste modelo. Não muda a origem. */
+export async function moverPerguntaModelo(db: D1Database, orgId: string, tipo: TipoModelo, id: string, depoisDe: string | null, ator: string):
+  Promise<Recusa | { ok: true } | null> {
+  await semearModelos(db, orgId);
+  const mid = await idModelo(orgId, tipo);
+  const ids = (await db.prepare('SELECT id FROM fornecedor_modelo_perguntas WHERE modelo_id = ? ORDER BY ordem, created_at, id').bind(mid).all<{ id: string }>())
+    .results.map((r) => r.id);
+  if (!ids.includes(id)) return null;
+  const nova = reordenar(ids, id, depoisDe);
+  if (!nova) return FORA_DO_CONJUNTO;
+  await db.batch(nova.map((p, i) => db.prepare('UPDATE fornecedor_modelo_perguntas SET ordem = ? WHERE id = ? AND modelo_id = ?').bind((i + 1) * 10, p, mid)));
+  await logAudit(db, 'fornecedor_modelo.pergunta', ator, `Pergunta ${id} movida no modelo ${tipo} da organização ${orgId} (depois de ${depoisDe ?? 'início'})`, '', '');
+  return { ok: true };
+}
+
 /** null = a pergunta não é de um modelo desta organização (a rota dá 404). Texto, tema, forma ou condição editados deixam de ser o padrão. */
 export async function atualizarPerguntaModelo(db: D1Database, orgId: string, id: string, ator: string,
   d: { tema?: string; texto?: string; ordem?: number; ativa?: boolean } & MudancaCondicao): Promise<Recusa | { ok: true } | null> {
@@ -279,4 +296,10 @@ export async function semearPerguntasOt(db: D1Database, projectId: string): Prom
       .bind(ids[i], projectId, p.tema, p.texto, base + (i + 1) * 10));
   }
   return (await db.batch(stmts)).reduce((n, r) => n + (r.meta.changes ?? 0), 0);
+}
+
+/** O questionário do modelo como o fornecedor o receberia hoje: as ativas, sem filha de mãe desativada. */
+export async function previaDoModelo(db: D1Database, orgId: string, tipo: TipoQuestionario) {
+  const modelo = (await lerModelos(db, orgId)).find((m) => m.tipo === tipo)!;
+  return semOrfas(modelo.perguntas.filter((p) => p.ativa)).map(({ id, tema, texto, forma, depende_de, abre_com }) => ({ id, tema, texto, forma, depende_de, abre_com }));
 }

@@ -10,8 +10,8 @@
     const GUARDA = 'homologacao-token';
     const OPCOES = [['sim', 'Sim'], ['nao', 'Não'], ['parcial', 'Parcial'], ['na', 'Não se aplica']];
 
-    // Espelho de `visiveis` (src/services/homologacao-condicao.ts). Os dois são conferidos com os mesmos casos
-    // (test/fixtures/homologacao-visiveis.json): mudar a regra é mudar os dois.
+    // Cópia de `visiveis` (as outras: src/services/homologacao-condicao.ts e frontend/src/homologacao-visiveis.js). As três são conferidas
+    // com os mesmos casos (test/fixtures/homologacao-visiveis.json): mudar a regra é mudar as três.
     const ABRE = { positiva: ['sim', 'parcial'], negativa: ['nao'] };
     const MAX_NIVEIS = 5;
     function visiveis(perguntas, dadas) {
