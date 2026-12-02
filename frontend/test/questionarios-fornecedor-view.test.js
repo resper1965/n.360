@@ -41,6 +41,7 @@ beforeEach(() => {
     apiMock.mockImplementation(async (metodo, caminho) => {
         if (metodo === 'GET' && caminho === '/api/v1/fornecedor-modelos') return MODELOS;
         if (metodo === 'GET' && caminho.startsWith('/api/v1/projects/p1/homologacoes/perguntas?tipo=')) return QUESTIONARIO;
+        if (metodo === 'GET' && /\/previa(\?|$)/.test(caminho)) return { perguntas: [] };
         return { ok: true };
     });
     S.user = { id: 'u1', role: 'consultoria_admin' };
@@ -49,6 +50,13 @@ beforeEach(() => {
 });
 
 describe('Modelos de avaliação de fornecedor (Conta e acessos)', () => {
+    it('Ver como o fornecedor pede a prévia ao servidor', async () => {
+        await window.renderModelosFornecedor(...tela());
+        await window.mfPrevia();
+        expect(apiMock).toHaveBeenCalledWith('GET', '/api/v1/fornecedor-modelos/critico/previa');
+        expect(el('modal-content').textContent).toContain('Como o fornecedor vê');
+    });
+
     it('lista legível: texto inteiro escapado, contagem, aviso de não revisadas que filtra', async () => {
         await window.renderModelosFornecedor(...tela());
         expect(el('h').textContent).toBe('Modelos de avaliação de fornecedor');
@@ -139,6 +147,12 @@ describe('Modelos de avaliação de fornecedor (Conta e acessos)', () => {
 });
 
 describe('Questionários do projeto (n.privacy)', () => {
+    it('Ver como o fornecedor pede a prévia ao servidor', async () => {
+        await window.renderQuestionariosFornecedor(...tela());
+        await window.qfPrevia();
+        expect(apiMock).toHaveBeenCalledWith('GET', '/api/v1/projects/p1/homologacoes/perguntas/previa?tipo=medio');
+        expect(el('modal-content').textContent).toContain('Como o fornecedor vê');
+    });
     it('uma lista só: do modelo e do projeto, com selos; por padrão só as usadas', async () => {
         await window.renderQuestionariosFornecedor(...tela());
         expect(el('h').textContent).toBe('Questionários');

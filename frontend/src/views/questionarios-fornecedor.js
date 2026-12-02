@@ -1,6 +1,7 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
 import { escapeHTML, showToast } from '../ui.js';
+import { abrirPrevia } from '../questionario-previa.js';
 import { montarQuestionario, contagem, abrirEditor, descendentes } from '../questionario-editor.js';
 
 // Questionários de fornecedor do projeto (n.privacy > Fornecedores; migration 0106, spec 2026-11-09-ciclo-avaliacao-fornecedor-design).
@@ -100,6 +101,11 @@ async function gravarPropria(pergunta, corpo, depoisDe, criada = {}) {
     showToast(pergunta ? 'Pergunta salva.' : 'Pergunta adicionada.', 'success');
     await redesenhar();
 }
+
+window.qfPrevia = async () => {
+    try { abrirPrevia((await api('GET', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/previa?tipo=${estado.aba}`)).perguntas); }
+    catch (e) { falha(e, 'Não foi possível montar a pré-visualização'); }
+};
 
 window.qfNovaPergunta = () => {
     const criada = {};

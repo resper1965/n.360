@@ -1,6 +1,7 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
 import { escapeHTML, showToast } from '../ui.js';
+import { abrirPrevia } from '../questionario-previa.js';
 import { montarQuestionario, contagem, abrirEditor } from '../questionario-editor.js';
 
 // Modelos de avaliação de fornecedor (Conta e acessos, n.360; migration 0106, spec 2026-11-09-ciclo-avaliacao-fornecedor-design).
@@ -110,6 +111,11 @@ async function gravarModelo(m, pergunta, corpo, depoisDe, criada = {}) {
     showToast(pergunta ? 'Pergunta salva.' : 'Pergunta adicionada.', 'success');
     await redesenhar();
 }
+
+window.mfPrevia = async () => {
+    try { abrirPrevia((await api('GET', `/api/v1/fornecedor-modelos/${modeloAtual().tipo}/previa`)).perguntas); }
+    catch (e) { showToast((e && e.message) || 'Não foi possível montar a pré-visualização', 'error'); }
+};
 
 window.mfNovaPergunta = () => {
     const m = modeloAtual();

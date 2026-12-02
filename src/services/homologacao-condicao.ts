@@ -1,8 +1,8 @@
 // src/services/homologacao-condicao.ts
 /**
  * Pergunta condicionada do questionário do fornecedor (spec 2026-11-30-questionario-condicionado-e-anexo-design). Funções puras, sem
- * banco: o servidor decide com elas o que o fornecedor vê e o que conta; `frontend/public/homologacao.js` tem o espelho de `visiveis`,
- * conferido com os mesmos casos (`test/fixtures/homologacao-visiveis.json`).
+ * banco: o servidor decide com elas o que o fornecedor vê e o que conta; `visiveis` tem mais duas cópias (`frontend/public/homologacao.js` e
+ * `frontend/src/homologacao-visiveis.js`), conferidas com os mesmos casos (`test/fixtures/homologacao-visiveis.json`).
  */
 export type Forma = 'escolha' | 'texto' | 'documento';
 export type AbreCom = 'positiva' | 'negativa';
