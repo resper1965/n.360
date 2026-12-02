@@ -137,20 +137,20 @@ window.questionarioSalvarEditor = async function () {
         const cond = v('qe-quando-condicao').checked && v('qe-mae').value;
         Object.assign(corpo, cond ? { depende_de: v('qe-mae').value, abre_com: v('qe-abre').value } : { depende_de: null, abre_com: null });
     }
-    // desligar uma mãe que ainda está ligada tira as filhas do questionário: confirma com a contagem
-    const p = editor.pergunta;
-    const filhas = p && p.ativa && !corpo.ativa ? descendentes(editor.todas.filter((x) => x.ativa), p.id) : 0;
-    if (filhas && !(await window.confirmar(`${filhas === 1 ? 'Uma pergunta depende' : `${filhas} perguntas dependem`} desta e ${filhas === 1 ? 'sai' : 'saem'} do questionário junto.`,
-        { titulo: 'Desativar a pergunta', rotulo: 'Desativar' }))) return;
     if (editor.salvando) return; // duplo clique: um pedido só enquanto o primeiro não termina
     editor.salvando = true;
     const botao = document.querySelector('[data-action="questionarioSalvarEditor"]');
     if (botao) botao.disabled = true;
+    const liberar = () => { editor.salvando = false; if (botao) botao.disabled = false; };
+    // desligar uma mãe que ainda está ligada tira as filhas do questionário: confirma com a contagem
+    const p = editor.pergunta;
+    const filhas = p && p.ativa && !corpo.ativa ? descendentes(editor.todas.filter((x) => x.ativa), p.id) : 0;
+    if (filhas && !(await window.confirmar(`${filhas === 1 ? 'Uma pergunta depende' : `${filhas} perguntas dependem`} desta e ${filhas === 1 ? 'sai' : 'saem'} do questionário junto.`,
+        { titulo: 'Desativar a pergunta', rotulo: 'Desativar' }))) { liberar(); return; }
     try { await editor.salvar(corpo, v('qe-depois').value || null); }
     catch (e) {
         v('qe-erro').textContent = (e && e.message) || 'Não foi possível salvar.';
-        editor.salvando = false;
-        if (botao) botao.disabled = false;
+        liberar();
         return;
     }
     editor = null;

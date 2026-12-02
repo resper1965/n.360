@@ -97,10 +97,13 @@ window.mfVerNaoRevisadas = () => {
 };
 
 /** Grava os campos e, se a posição mudou, move. Erro sobe para a janela (`abrirEditor` mostra a mensagem). */
-async function gravarModelo(m, pergunta, corpo, depoisDe) {
+// `criada` guarda o id da pergunta nova depois do POST: se o mover falhar, tentar de novo não cria outra.
+async function gravarModelo(m, pergunta, corpo, depoisDe, criada = {}) {
     const base = `/api/v1/fornecedor-modelos/${m.tipo}/perguntas`;
-    const id = pergunta ? pergunta.id : (await api('POST', base, corpo)).id;
-    if (pergunta) await api('PUT', `${base}/${id}`, corpo);
+    if (!pergunta && !criada.id) criada.id = (await api('POST', base, corpo)).id;
+    const id = pergunta ? pergunta.id : criada.id;
+    if (pergunta || criada.refeita) await api('PUT', `${base}/${id}`, corpo);
+    criada.refeita = !pergunta;
     const i = m.perguntas.findIndex((x) => x.id === id);
     const antes = pergunta ? (m.perguntas[i - 1] || null) : null;
     if (!pergunta || (antes ? antes.id : null) !== depoisDe) await api('POST', `${base}/${id}/mover`, { depois_de: depoisDe });
@@ -111,7 +114,8 @@ async function gravarModelo(m, pergunta, corpo, depoisDe) {
 window.mfNovaPergunta = () => {
     const m = modeloAtual();
     const roteiro = m.tipo === 'grande_provedor';
-    abrirEditor({ pergunta: null, todas: m.perguntas, roteiro, titulo: roteiro ? 'Novo item' : 'Nova pergunta', salvar: (corpo, depoisDe) => gravarModelo(m, null, corpo, depoisDe) });
+    const criada = {};
+    abrirEditor({ pergunta: null, todas: m.perguntas, roteiro, titulo: roteiro ? 'Novo item' : 'Nova pergunta', salvar: (corpo, depoisDe) => gravarModelo(m, null, corpo, depoisDe, criada) });
 };
 
 // "Editar" da linha: a lista é a mesma das duas telas, então a ação despacha pelo id da lista.

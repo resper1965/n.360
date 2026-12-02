@@ -89,4 +89,19 @@ describe('janela de edição', () => {
         expect($('qe-abre').disabled).toBe(true);
         expect($('modal-content').textContent).toContain('Não há outra pergunta de escolha');
     });
+
+    it('duplo clique ao desativar uma mãe abre uma confirmação só; recusar libera o botão', async () => {
+        let responde;
+        window.confirmar = vi.fn(() => new Promise((r) => { responde = r; }));
+        const salvar = vi.fn();
+        abrirEditor({ pergunta: P[0], todas: P, titulo: 'Editar pergunta', salvar });
+        $('qe-ativa').checked = false;
+        const a = window.questionarioSalvarEditor();
+        const b = window.questionarioSalvarEditor();
+        expect(window.confirmar).toHaveBeenCalledTimes(1);
+        responde(false);
+        await Promise.all([a, b]);
+        expect(salvar).not.toHaveBeenCalled();
+        expect(document.querySelector('[data-action="questionarioSalvarEditor"]').disabled).toBe(false);
+    });
 });

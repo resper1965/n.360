@@ -89,6 +89,26 @@ describe('Modelos de avaliação de fornecedor (Conta e acessos)', () => {
         expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/fornecedor-modelos/critico/perguntas/novo/mover', { depois_de: null });
     });
 
+    it('mover falha depois de criar: Salvar de novo não cria a pergunta outra vez', async () => {
+        let moveu = 0;
+        apiMock.mockImplementation(async (metodo, caminho) => {
+            if (metodo === 'GET') return MODELOS;
+            if (metodo === 'POST' && caminho.endsWith('/perguntas')) return { id: 'novo' };
+            if (caminho.endsWith('/mover') && moveu++ === 0) throw new Error('mover falhou');
+            return { ok: true };
+        });
+        await window.renderModelosFornecedor(...tela());
+        el('mf-nova').click();
+        el('qe-tema').value = 'A';
+        el('qe-texto').value = 'Há relatório?';
+        await window.questionarioSalvarEditor();
+        expect(el('qe-erro').textContent).toBe('mover falhou');
+        await window.questionarioSalvarEditor();
+        const criou = apiMock.mock.calls.filter(([m, c]) => m === 'POST' && c === '/api/v1/fornecedor-modelos/critico/perguntas');
+        expect(criou.length).toBe(1);
+        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/novo', expect.objectContaining({ texto: 'Há relatório?' }));
+    });
+
     it('o consultor só lê: sem Editar nem Nova pergunta; o prazo aparece em texto', async () => {
         apiMock.mockImplementation(async () => ({ ...MODELOS, pode_editar: false }));
         await window.renderModelosFornecedor(...tela());
