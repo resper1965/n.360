@@ -4,19 +4,19 @@ Como o código sai da `main` para `https://n360.ness.com.br`, o que fazer quando
 roda, e o que muda quando o repositório ficar privado. Incidente em produção é o
 [`runbook-incidente.md`](runbook-incidente.md); restauração de banco, o [`backups/README.md`](../backups/README.md).
 
-## 0. O que vale hoje (conferido em 23/11/2026 pela API do GitHub)
+## 0. O que vale hoje (conferido em 02/12/2026 pela API do GitHub e no painel da Cloudflare)
 
 - O repositório é **público** (`gh api repos/resper1965/n.360 --jq .visibility`).
-- O deploy da `main` é o workflow **Deploy** (`.github/workflows/deploy.yml`, ativo), disparado pelo merge; ele **recusa publicar com
-  migration pendente**. Passo a passo na seção 1.
+- O deploy da `main` é o **Workers Builds** da Cloudflare (Worker `niso`, Settings > Build): build command `bash scripts/ci/build.sh`
+  (na `main` roda `scripts/ci/publicar.sh`: tipos, build e **recusa publicar com migration pendente**), deploy command
+  `npx wrangler deploy --var VERSAO_SHA:...`. O workflow **Deploy** (`deploy.yml`) está `disabled_manually` desde 02/12/2026: os dois
+  publicavam o mesmo SHA. A seção 1 descreve o Deploy do Actions, para quando ele for religado.
 - Migration: workflow manual **Apply DB migrations** (`.github/workflows/db-migrate.yml`; digitar `APLICAR`; faz o backup antes) ou pelo
-  terminal, com `npm run db:backup` antes. Seção 2.
+  terminal, com `npm run db:backup` antes, ANTES do merge. Build recusado por migration pendente: aplicar e "Retry build" no painel. Seção 2.
 - O ruleset vivo é o **25554528** ("main protegida", `gh api repos/resper1965/n.360/rulesets/25554528`): exige PR, branch em dia e só o
   status **`gate/local`**, gravado pelo portão local abaixo; bloqueia deleção e force-push.
-- Workflows ativos (`gh api repos/resper1965/n.360/actions/workflows`): Deploy, Apply DB migrations, Sonda externa e Dependabot. Os
-  demais (`ci.yml`, `codeql.yml`, `slo.yml`, `db-backup.yml`, `schema-drift.yml`, `conferencia-dados.yml`) estão `disabled_manually`.
-- **Workers Builds da Cloudflare: não confirmado.** Nem este repositório nem a API do GitHub dizem se o Worker `niso` ainda está ligado
-  ao Workers Builds e se ele também publica a `main`. Confira no painel da Cloudflare antes de afirmar qualquer uma das duas coisas.
+- Workflows ativos (`gh api repos/resper1965/n.360/actions/workflows`): Apply DB migrations, Sonda externa e Dependabot. Os
+  demais (`deploy.yml`, `ci.yml`, `codeql.yml`, `slo.yml`, `db-backup.yml`, `schema-drift.yml`, `conferencia-dados.yml`) estão `disabled_manually`.
 
 **Portão local (desde 16/10/2026).** O build de branch do Workers Builds levava ~14 min por PR (e de novo a cada merge, pela
 regra de branch em dia), falhava sem log legível pela linha de comando e nunca rodava o E2E. Agora:
