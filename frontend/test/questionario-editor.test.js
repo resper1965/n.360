@@ -66,4 +66,27 @@ describe('janela de edição', () => {
         await window.questionarioSalvarEditor();
         expect(salvar).toHaveBeenCalledTimes(2);
     });
+
+    it('duplo clique em Salvar envia uma vez só; o erro reabre o botão', async () => {
+        let solta;
+        const salvar = vi.fn(() => new Promise((_, rej) => { solta = rej; }));
+        abrirEditor({ pergunta: P[3], todas: P, titulo: 'Editar pergunta', salvar });
+        const a = window.questionarioSalvarEditor();
+        const b = window.questionarioSalvarEditor();
+        expect(salvar).toHaveBeenCalledTimes(1);
+        expect(document.querySelector('[data-action="questionarioSalvarEditor"]').disabled).toBe(true);
+        solta(new Error('falhou'));
+        await Promise.all([a, b]);
+        expect(document.querySelector('[data-action="questionarioSalvarEditor"]').disabled).toBe(false);
+        expect($('qe-erro').textContent).toBe('falhou');
+    });
+
+    it('sem mãe possível, "Só quando" e os seletores ficam desligados com a explicação', () => {
+        const so = [P[3]];
+        abrirEditor({ pergunta: P[3], todas: so, titulo: 'Editar pergunta', salvar: vi.fn() });
+        expect($('qe-quando-condicao').disabled).toBe(true);
+        expect($('qe-mae').disabled).toBe(true);
+        expect($('qe-abre').disabled).toBe(true);
+        expect($('modal-content').textContent).toContain('Não há outra pergunta de escolha');
+    });
 });

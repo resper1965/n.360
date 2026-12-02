@@ -91,7 +91,7 @@ export function montarQuestionario(alvo, { id, modo, perguntas, editar, roteiro 
     });
 }
 
-let editor = null; // { pergunta, todas, salvar }
+let editor = null; // { pergunta, todas, salvar, roteiro, salvando }
 
 /** Janela de edição de uma pergunta (null = nova). `salvar(corpo, depoisDe)` grava; se rejeitar, a mensagem fica na janela. */
 export function abrirEditor({ pergunta, todas, roteiro = false, titulo, salvar }) {
@@ -100,16 +100,18 @@ export function abrirEditor({ pergunta, todas, roteiro = false, titulo, salvar }
     const proibidas = pergunta ? idsDescendentes(todas, pergunta.id) : new Set();
     const maes = todas.filter((x) => !proibidas.has(x.id) && x.forma === 'escolha');
     const temFilhas = pergunta && descendentes(todas, pergunta.id) > 0;
+    const semMae = maes.length === 0;
     const anterior = pergunta ? todas[todas.findIndex((x) => x.id === pergunta.id) - 1] : todas.at(-1);
     const forma = roteiro ? '' : `<fieldset class="form-group"><legend class="form-label">Resposta</legend>
         ${FORMAS.map(([v, r]) => `<label class="d-block"><input type="radio" name="qe-forma" id="qe-forma-${v}" value="${v}"${v === (p.forma || 'escolha') ? ' checked' : ''}${temFilhas && v !== 'escolha' ? ' disabled' : ''}> ${r}</label>`).join('')}
         ${temFilhas ? '<p class="t-dim">Esta pergunta tem perguntas que dependem dela: a resposta fica sim, não, parcial ou não se aplica.</p>' : ''}</fieldset>
         <fieldset class="form-group"><legend class="form-label">Quando mostrar</legend>
         <label class="d-block"><input type="radio" name="qe-quando" id="qe-quando-sempre" value="sempre"${p.depende_de ? '' : ' checked'}> Sempre</label>
-        <label class="d-block"><input type="radio" name="qe-quando" id="qe-quando-condicao" value="condicao"${p.depende_de ? ' checked' : ''}> Só quando a resposta a</label>
-        <select class="form-input" id="qe-mae" aria-label="Pergunta que decide">${maes.map((x) => `<option value="${escapeHTML(x.id)}"${x.id === p.depende_de ? ' selected' : ''}>${escapeHTML(curto(x.texto))}</option>`).join('')}</select>
+        <label class="d-block"><input type="radio" name="qe-quando" id="qe-quando-condicao" value="condicao"${p.depende_de && !semMae ? ' checked' : ''}${semMae ? ' disabled' : ''}> Só quando a resposta a</label>
+        ${semMae ? '<p class="t-dim">Não há outra pergunta de escolha que possa decidir esta.</p>' : ''}
+        <select class="form-input" id="qe-mae" aria-label="Pergunta que decide"${semMae ? ' disabled' : ''}>${maes.map((x) => `<option value="${escapeHTML(x.id)}"${x.id === p.depende_de ? ' selected' : ''}>${escapeHTML(curto(x.texto))}</option>`).join('')}</select>
         <label class="form-label" for="qe-abre">for</label>
-        <select class="form-input" id="qe-abre">${ABRE_COM.map(([v]) => `<option value="${v}"${v === (p.abre_com || 'positiva') ? ' selected' : ''}>${v === 'negativa' ? 'não' : 'sim ou parcial'}</option>`).join('')}</select></fieldset>`;
+        <select class="form-input" id="qe-abre"${semMae ? ' disabled' : ''}>${ABRE_COM.map(([v]) => `<option value="${v}"${v === (p.abre_com || 'positiva') ? ' selected' : ''}>${v === 'negativa' ? 'não' : 'sim ou parcial'}</option>`).join('')}</select></fieldset>`;
     const outras = todas.filter((x) => !pergunta || x.id !== pergunta.id);
     openModal(`<h2 class="modal-title">${escapeHTML(titulo)}</h2>
         <div class="form-group"><label class="form-label" for="qe-tema">Tema</label><input class="form-input" id="qe-tema" maxlength="80" value="${escapeHTML(p.tema)}"></div>
@@ -140,8 +142,17 @@ window.questionarioSalvarEditor = async function () {
     const filhas = p && p.ativa && !corpo.ativa ? descendentes(editor.todas.filter((x) => x.ativa), p.id) : 0;
     if (filhas && !(await window.confirmar(`${filhas === 1 ? 'Uma pergunta depende' : `${filhas} perguntas dependem`} desta e ${filhas === 1 ? 'sai' : 'saem'} do questionário junto.`,
         { titulo: 'Desativar a pergunta', rotulo: 'Desativar' }))) return;
+    if (editor.salvando) return; // duplo clique: um pedido só enquanto o primeiro não termina
+    editor.salvando = true;
+    const botao = document.querySelector('[data-action="questionarioSalvarEditor"]');
+    if (botao) botao.disabled = true;
     try { await editor.salvar(corpo, v('qe-depois').value || null); }
-    catch (e) { v('qe-erro').textContent = (e && e.message) || 'Não foi possível salvar.'; return; }
+    catch (e) {
+        v('qe-erro').textContent = (e && e.message) || 'Não foi possível salvar.';
+        editor.salvando = false;
+        if (botao) botao.disabled = false;
+        return;
+    }
     editor = null;
     forceCloseModal();
 };

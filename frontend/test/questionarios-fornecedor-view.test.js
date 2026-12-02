@@ -8,11 +8,12 @@ vi.mock('../src/router.js', () => ({ navigate: vi.fn(), render: vi.fn() }));
 
 import { S } from '../src/state.js';
 import '../src/globals.js';
+import { initDelegation } from '../src/delegation.js';
 import '../src/views/modelos-fornecedor.js';
 import '../src/views/questionarios-fornecedor.js';
 import { SECOES_PRIVACY, TELAS_DA_CONTA, SO_PRIVACY } from '../src/produto.js';
 
-const pergunta = (id, extra = {}) => ({ id, tema: 'Segurança', texto: `Há <b>política</b> ${id}?`, ordem: 10, ativa: 1, origem: 'padrao', ...extra });
+const pergunta = (id, extra = {}) => ({ id, tema: 'Segurança', texto: `Há <b>política</b> ${id}?`, ordem: 10, ativa: 1, origem: 'padrao', forma: 'escolha', depende_de: null, abre_com: null, ...extra });
 const MODELOS = {
     pode_editar: true,
     modelos: [
@@ -30,11 +31,12 @@ const QUESTIONARIO = {
         { id: 'q9', tema: 'Local', texto: 'Própria <i>deste</i> projeto', ordem: 10, ativa: 1, fonte: 'projeto', usada: true, tipo: null, origem: 'projeto' },
     ],
 };
+initDelegation();
 const el = (id) => document.getElementById(id);
 const tela = () => ['content', 'h', 'a'].map((id) => el(id));
 
 beforeEach(() => {
-    document.body.innerHTML = '<h1 id="h"></h1><div id="a"></div><div id="content"></div>';
+    document.body.innerHTML = '<h1 id="h"></h1><div id="a"></div><div id="content"></div><div id="modal-overlay"><div id="modal"><div id="modal-content"></div></div></div>';
     apiMock.mockReset();
     apiMock.mockImplementation(async (metodo, caminho) => {
         if (metodo === 'GET' && caminho === '/api/v1/fornecedor-modelos') return MODELOS;
@@ -47,57 +49,72 @@ beforeEach(() => {
 });
 
 describe('Modelos de avaliação de fornecedor (Conta e acessos)', () => {
-    it('abas por tipo, aviso de modelo a validar, texto escapado; o grande provedor é roteiro', async () => {
+    it('lista legível: texto inteiro escapado, contagem, aviso de não revisadas que filtra', async () => {
         await window.renderModelosFornecedor(...tela());
         expect(el('h').textContent).toBe('Modelos de avaliação de fornecedor');
         expect([...document.querySelectorAll('[role="tab"]')].map((b) => b.textContent)).toEqual(['Crítico', 'Médio', 'Pequeno', 'Grande provedor']);
-        expect(el('content').textContent).toContain('conteúdo padrão');
         expect(el('content').querySelector('b')).toBeNull();
-        window.modelosFornecedorAba(null, 'grande_provedor');
-        expect(el('content').textContent).toContain('Não vai ao fornecedor');
+        expect(el('content').textContent).toContain('1 ativa · 0 desativadas');
+        expect(el('content').textContent).toContain('1 pergunta ainda não revisada');
+        el('mf-ver-nao-revisadas').click();
+        expect(el('mf-lista-f-situacao').value).toBe('nao_revisada');
+        expect(el('content').querySelectorAll('input.form-input[id^="mf-texto-"]').length).toBe(0); // sem campos na lista
+        expect(el('content').querySelectorAll('.btn-primary').length).toBe(1);
     });
 
-    it('o admin salva o prazo, edita e cria pergunta pelas rotas da organização', async () => {
+    it('Editar abre a janela; Salvar grava pelo PUT e move quando a posição mudou', async () => {
         await window.renderModelosFornecedor(...tela());
-        window.modelosFornecedorAba(null, 'critico');
+        window.questionarioEditar('mf-lista', 'c1');
+        expect(el('modal-content').textContent).toContain('Editar pergunta');
+        el('qe-texto').value = 'Texto novo';
+        el('qe-depois').value = '';
+        await window.questionarioSalvarEditor();
+        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/c1', expect.objectContaining({ texto: 'Texto novo' }));
+        expect(apiMock).not.toHaveBeenCalledWith('POST', '/api/v1/fornecedor-modelos/critico/perguntas/c1/mover', expect.anything()); // já era a primeira
+    });
+
+    it('Nova pergunta cria e depois move para a posição escolhida', async () => {
+        apiMock.mockImplementation(async (metodo, caminho) => {
+            if (metodo === 'GET') return MODELOS;
+            if (metodo === 'POST' && caminho.endsWith('/perguntas')) return { id: 'novo' };
+            return { ok: true };
+        });
+        await window.renderModelosFornecedor(...tela());
+        el('mf-nova').click();
+        el('qe-tema').value = 'Auditoria';
+        el('qe-texto').value = 'Há relatório?';
+        el('qe-depois').value = '';
+        await window.questionarioSalvarEditor();
+        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/fornecedor-modelos/critico/perguntas', expect.objectContaining({ tema: 'Auditoria', texto: 'Há relatório?' }));
+        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/fornecedor-modelos/critico/perguntas/novo/mover', { depois_de: null });
+    });
+
+    it('o consultor só lê: sem Editar nem Nova pergunta; o prazo aparece em texto', async () => {
+        apiMock.mockImplementation(async () => ({ ...MODELOS, pode_editar: false }));
+        await window.renderModelosFornecedor(...tela());
+        expect(el('mf-nova')).toBeNull();
+        expect(el('content').querySelector('[data-action="questionarioEditar"]')).toBeNull();
+        expect(el('content').textContent).toContain('Validade máxima da avaliação: 12 meses');
+    });
+
+    it('o grande provedor é roteiro: sem coluna Resposta', async () => {
+        await window.renderModelosFornecedor(...tela());
+        window.modelosFornecedorAba(null, 'grande_provedor');
+        expect(el('content').textContent).toContain('Não vai ao fornecedor');
+        expect([...el('content').querySelectorAll('th')].map((t) => t.textContent)).not.toContain('Resposta');
+        expect(el('mf-previa')).toBeNull();
+    });
+
+    it('o admin salva o prazo; as abas andam pelo teclado', async () => {
+        await window.renderModelosFornecedor(...tela());
         el('mf-prazo').value = '18';
         await window.salvarPrazoModelo('critico');
         expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico', { prazo_meses: 18 });
-        el('mf-ativa-c1').checked = false;
-        await window.salvarPerguntaModelo('critico', 'c1');
-        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/c1', { tema: 'Segurança', texto: 'Há <b>política</b> c1?', ativa: false, ordem: 10, forma: 'escolha', depende_de: null, abre_com: null });
-        // reordenar: a ordem vai no mesmo PUT; o botão diz qual pergunta salva
-        el('mf-ordem-c1').value = '5';
-        await window.salvarPerguntaModelo('critico', 'c1');
-        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/c1', expect.objectContaining({ ordem: 5 }));
-        expect(document.querySelector('[data-action="salvarPerguntaModelo"]').getAttribute('aria-label')).toBe('Salvar: Há <b>política</b> c1?');
-        el('mf-novo-tema').value = 'Auditoria'; el('mf-novo-texto').value = 'Há relatório?';
-        await window.criarPerguntaModelo('critico');
-        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/fornecedor-modelos/critico/perguntas', { tema: 'Auditoria', texto: 'Há relatório?', forma: 'escolha' });
-    });
-
-    it('abas pelo teclado: setas, Home e End trocam de aba e o foco vai junto', async () => {
-        await window.renderModelosFornecedor(...tela());
-        window.modelosFornecedorAba(null, 'critico');
         const tecla = (key) => ({ key, preventDefault: vi.fn() });
         window.modelosFornecedorTecla(tecla('ArrowRight'), 'critico');
         expect(document.activeElement.id).toBe('mf-aba-medio');
-        expect(el('mf-aba-medio').getAttribute('aria-selected')).toBe('true');
         window.modelosFornecedorTecla(tecla('End'), 'medio');
         expect(document.activeElement.id).toBe('mf-aba-grande_provedor');
-        window.modelosFornecedorTecla(tecla('ArrowRight'), 'grande_provedor');
-        expect(document.activeElement.id).toBe('mf-aba-critico');
-        const outra = tecla('a');
-        window.modelosFornecedorTecla(outra, 'critico');
-        expect(outra.preventDefault).not.toHaveBeenCalled();
-    });
-
-    it('sem pode_editar (consultor) não há campo nem botão', async () => {
-        apiMock.mockImplementation(async () => ({ ...MODELOS, pode_editar: false }));
-        await window.renderModelosFornecedor(...tela());
-        expect(el('mf-prazo')).toBeNull();
-        expect(el('content').querySelector('[data-action="salvarPerguntaModelo"]')).toBeNull();
-        expect(el('content').textContent).toContain('Validade máxima da avaliação: 12 meses');
     });
 });
 
@@ -176,27 +193,6 @@ describe('pergunta condicionada no editor (migration 0123)', () => {
         });
     });
 
-    it('modelo: a forma aparece e é salva; o seletor de mãe não oferece pergunta de texto', async () => {
-        await window.renderModelosFornecedor(...tela());
-        window.modelosFornecedorAba(null, 'critico');
-        expect(el('mf-forma-t').value).toBe('texto');
-        expect([...el('mf-forma-m').options].map((o) => o.value)).toEqual(['escolha', 'texto', 'documento']);
-        expect([...el('mf-mae-f').options].map((o) => o.value)).not.toContain('t');
-        el('mf-forma-f').value = 'documento';
-        await window.salvarPerguntaModelo('critico', 'f');
-        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/f', expect.objectContaining({ forma: 'documento' }));
-    });
-    it('modelo: a pergunta nova leva a forma escolhida; o roteiro não tem o campo', async () => {
-        await window.renderModelosFornecedor(...tela());
-        window.modelosFornecedorAba(null, 'critico');
-        el('mf-novo-tema').value = 'T';
-        el('mf-novo-texto').value = 'Envie o contrato';
-        el('mf-novo-forma').value = 'documento';
-        await window.criarPerguntaModelo('critico');
-        expect(apiMock).toHaveBeenCalledWith('POST', '/api/v1/fornecedor-modelos/critico/perguntas', { tema: 'T', texto: 'Envie o contrato', forma: 'documento' });
-        window.modelosFornecedorAba(null, 'grande_provedor');
-        expect(el('mf-novo-forma')).toBeNull();
-    });
     it('projeto: a pergunta nova nasce com a forma escolhida; a própria salva a forma; o modelo mostra a forma', async () => {
         await window.renderQuestionariosFornecedor(...tela());
         el('qf-novo-tema').value = 'T';
@@ -208,29 +204,6 @@ describe('pergunta condicionada no editor (migration 0123)', () => {
         el('qf-forma-q2').value = 'texto';
         await window.salvarPerguntaProjeto('q2');
         expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/projects/p1/homologacoes/perguntas/q2', expect.objectContaining({ forma: 'texto' }));
-    });
-
-    it('modelo: o seletor vem com a mãe escolhida e só oferece pergunta de escolha, nunca ela mesma', async () => {
-        await window.renderModelosFornecedor(...tela());
-        window.modelosFornecedorAba(null, 'critico');
-        expect(el('mf-mae-f').value).toBe('m');
-        expect([...el('mf-mae-f').options].map((o) => o.value)).toEqual(['', 'm']);
-        expect(el('mf-abre-f').value).toBe('positiva');
-        expect([...el('mf-mae-m').options].map((o) => o.value)).toEqual(['', 'f']);
-    });
-
-    it('modelo: salvar manda a condição; "Nenhuma" manda os dois nulos; o roteiro não tem os campos', async () => {
-        await window.renderModelosFornecedor(...tela());
-        window.modelosFornecedorAba(null, 'critico');
-        el('mf-mae-f').value = '';
-        await window.salvarPerguntaModelo('critico', 'f');
-        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/f', expect.objectContaining({ depende_de: null, abre_com: null }));
-        el('mf-mae-t').value = 'm';
-        el('mf-abre-t').value = 'negativa';
-        await window.salvarPerguntaModelo('critico', 't');
-        expect(apiMock).toHaveBeenCalledWith('PUT', '/api/v1/fornecedor-modelos/critico/perguntas/t', expect.objectContaining({ depende_de: 'm', abre_com: 'negativa' }));
-        window.modelosFornecedorAba(null, 'grande_provedor');
-        expect(el('mf-mae-r')).toBeNull();
     });
 
     it('projeto: a filha do modelo diz de quem depende; a própria do projeto tem os seletores e salva a condição', async () => {
@@ -333,13 +306,5 @@ describe('pergunta recusada pelo servidor', () => {
         await window.salvarPerguntaProjeto('q9');
         expect(document.body.textContent).toContain('Recusado pelo servidor');
         expect(el('qf-texto-q9').value).toBe('Própria <i>deste</i> projeto');
-    });
-    it('modelo da organização: a linha volta ao valor do servidor', async () => {
-        await window.renderModelosFornecedor(...tela());
-        window.modelosFornecedorAba(null, 'critico');
-        recusa();
-        el('mf-texto-c1').value = 'Texto recusado';
-        await window.salvarPerguntaModelo('critico', 'c1');
-        expect(el('mf-texto-c1').value).toBe('Há <b>política</b> c1?');
     });
 });
