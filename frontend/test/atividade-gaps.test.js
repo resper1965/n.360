@@ -168,11 +168,11 @@ describe('aba Controle de GAPs', () => {
         digitar('at-gap-rec', 'Usar login pessoal.');
         digitar('at-gap-plano', 'Criar contas individuais.');
         escolher('at-gap-resp', 'pt-1');
-        digitar('at-gap-prazo', '2026-12-01');
+        digitar('at-gap-prazo', '2030-12-01');
         escolher('at-gap-status', 'In Progress');
         el('at-gap-confirmar').click();
         await esperar(() => escritas(reqs).length === 1);
-        expect(escritas(reqs)[0]).toEqual({ k: `POST ${P}/gaps`, corpo: { gap: 'Login genérico (exemplo)', recomendacao: 'Usar login pessoal.', plano_acao: 'Criar contas individuais.', responsavel_parte_id: 'pt-1', prazo: '2026-12-01', status: 'In Progress' } });
+        expect(escritas(reqs)[0]).toEqual({ k: `POST ${P}/gaps`, corpo: { gap: 'Login genérico (exemplo)', recomendacao: 'Usar login pessoal.', plano_acao: 'Criar contas individuais.', responsavel_parte_id: 'pt-1', prazo: '2030-12-01', status: 'In Progress' } });
         await esperar(() => !el('modal-overlay').classList.contains('open'));
         expect(el('modal-overlay').classList.contains('open')).toBe(false);
         expect(painel.querySelector('[data-gap="g2"]').textContent).toContain('Status: Em andamento');
@@ -184,7 +184,7 @@ describe('aba Controle de GAPs', () => {
         painel.querySelector('[data-gap="g1"] button[aria-label^="Editar"]').click();
         expect(el('at-gap-gap').value).toBe('Ausência de exclusão dos dados após a finalidade (exemplo)');
         expect(el('at-gap-resp').value).toBe('pt-1');
-        expect(el('at-gap-prazo').value).toBe('2026-12-01');
+        expect(el('at-gap-prazo').value).toBe('2030-12-01');
         expect(el('at-gap-status').value).toBe('Open');
         expect(el('at-gap-confirmar').disabled).toBe(false);
         expect(el('at-gap-anexos').textContent).toContain('plano.pdf');
