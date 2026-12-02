@@ -14,7 +14,8 @@ import { DEFAULT_FINANCIAL_MODEL } from '../services/pricing';
 import { exigirOrg, somenteOrgNess, resolverOrg, orgDoUsuario, ORG_NESS } from '../services/organizacao';
 import { TOKENS_CLAROS } from '../services/documento-claro';
 import { dataBr } from '../services/email-layout';
-import { NIVEL, traduz } from '../services/exportacao';
+// RIPD: só estes três; rótulo fora deles (ex.: 'Very High', 'Critical') sai como veio.
+const NIVEL_RIPD: Record<string, string> = { Low: 'Baixo', Medium: 'Médio', High: 'Alto' };
 
 export const platformApp = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
@@ -233,7 +234,7 @@ platformApp.get('/projects/:id/dpia/:assessmentId/report', async (c) => {
       ['Nível de Risco Residual', dpia.residual_risk_level],
       ['Parecer do Encarregado (DPO)', dpia.dpo_recommendations || dpia.dpo_opinion || 'Pendente de avaliação.'],
     ] as [string, unknown][]).filter(([, v]) => v != null && v !== '')
-      .map(([rotulo, v]) => `<div class="field-label">${rotulo}</div><div class="field-value">${escapeHtml(rotulo === 'Nível de Risco Residual' ? traduz(NIVEL, String(v).charAt(0).toUpperCase() + String(v).slice(1).toLowerCase()) : String(v))}</div>`)
+      .map(([rotulo, v]) => `<div class="field-label">${rotulo}</div><div class="field-value">${escapeHtml(rotulo === 'Nível de Risco Residual' ? (NIVEL_RIPD[String(v).charAt(0).toUpperCase() + String(v).slice(1).toLowerCase()] ?? String(v)) : String(v))}</div>`)
       .join('\n');
 
     const html = `

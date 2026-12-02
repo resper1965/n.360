@@ -33,4 +33,11 @@ describe('relatórios do servidor: RoPA e RIPD', () => {
     expect(html).not.toContain('>Medium<');
     expect(html).toContain('em 11/10/2026');
   });
+
+  it('RIPD: rótulo de risco residual fora do mapa sai como veio (sem normalizar caixa nem traduzir)', async () => {
+    await env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, system_name, residual_risk_level, status) VALUES ('d-ux2', ?, 'ERP', 'Very High', 'Draft')`).bind(P).run();
+    const html = await (await chamar(s.consultor, 'GET', `/api/v1/projects/${P}/dpia/d-ux2/report`)).text();
+    expect(html).toContain('>Very High<');
+    expect(html).not.toContain('>Very high<');
+  });
 });

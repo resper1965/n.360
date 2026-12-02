@@ -19,6 +19,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - Auditor externo: "Baixar" diz o arquivo e a tabela da SoA é região focável por teclado. Portal de políticas: botão desabilitado ao pedir o código e etapa do código sem atraso. Solicitação do titular: "Escolha o tipo" como opção inicial e texto útil para o erro 400. Campos das páginas públicas com contorno 3:1.
 - E-mails: sem rolagem horizontal em 375 px (rótulo sem largura fixa, valores sem mono em negrito), título do pedido de aprovação sem o tipo repetido, assunto do resumo de prazos nas amostras. `docs/design/emails` regenerado.
 
+### UX/UI, PR-31: leitor somente leitura (UX-T23, CL-glob-03, CL-glob-04, UX-T18)
+
+- `somenteLeitura(user)` (`frontend/src/somente-leitura.js`: `client` e `org_user`) decide, em Riscos, Análise crítica, Evidências e SoA, quais botões de escrita aparecem; o aviso "Somente leitura" entra em Riscos, Análise crítica e SoA. O servidor já recusava essas escritas com 403 (`auth.ts`); agora a tela não as oferece e mostra "Somente leitura". Sem mudança de permissão no servidor (D-30 segue aberta).
+- SoA: a justificativa só grava ao sair do campo se o texto mudou; para o leitor o campo é `readonly`, a maturidade fica travada e a barra de lote não aparece.
+- `loadAssessments` só pede `/assessments` para a equipe (e o comercial); o leitor e o cliente deixam de gerar 403 a cada carga.
+- Painel: quem só lê vê "Ver dados da empresa". Cartão do usuário: papel `client` aparece como "Leitor".
+
 ### Entrada E-1: sessão e retorno
 
 Sessão que termina à força (401 confirmado, teto de 24 h) mostra "Sua sessão terminou. Entre de novo para continuar." na entrada (`role="alert"`) e, ao entrar de novo, volta à mesma tela e ao mesmo projeto (`sessionStorage`, só para a mesma pessoa, no mesmo módulo e com o projeto na lista dela). Só `/auth/me` decide o fim da sessão: o 401 de outra rota registra a rota (sem query) e é confirmado ali, e falha de rede na confirmação não desloga (no boot, falha de rede em `/auth/me` ainda desloga, sem aviso). O poll de 60 s segue o mesmo caminho. Plano: `docs/superpowers/plans/2026-12-01-ux-entrada-e1-sessao-e-retorno.md`.
