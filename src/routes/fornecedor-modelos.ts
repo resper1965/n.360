@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import type { Bindings, Variables } from '../index';
 import { ehEquipeNess, erro500, podeAdministrarOrg } from '../helpers';
 import { exigirOrg } from '../services/organizacao';
-import { TIPOS_MODELO, atualizarPerguntaModelo, criarPerguntaModelo, lerModelos, salvarPrazo, type TipoModelo } from '../services/fornecedor-modelos';
-import { validateBody, fornecedorModeloPerguntaAtualizarSchema, fornecedorModeloPerguntaSchema, fornecedorModeloPrazoSchema } from '../schemas';
+import { TIPOS_MODELO, atualizarPerguntaModelo, criarPerguntaModelo, moverPerguntaModelo, lerModelos, salvarPrazo, type TipoModelo } from '../services/fornecedor-modelos';
+import { validateBody, fornecedorModeloPerguntaAtualizarSchema, fornecedorModeloPerguntaSchema, fornecedorModeloPrazoSchema, perguntaMoverSchema } from '../schemas';
 
 /**
  * Modelos de avaliação de fornecedor da consultoria (migration 0106, spec 2026-11-09-ciclo-avaliacao-fornecedor-design). Montado em
@@ -47,6 +47,19 @@ fornecedorModelosApp.post('/:tipo/perguntas', async (c) => {
     const r = await criarPerguntaModelo(c.env.DB, c.get('orgId'), tipo, c.get('user').email, v.data);
     return r.ok ? c.json({ id: r.id }, 201) : c.json({ error: r.error }, r.status);
   } catch (e) { return erro500(c, 'Falha ao criar a pergunta do modelo', e); }
+});
+
+fornecedorModelosApp.post('/:tipo/perguntas/:perguntaId/mover', async (c) => {
+  try {
+    const tipo = c.req.param('tipo');
+    if (!tipoValido(tipo)) return c.json({ error: 'tipo deve ser critico, medio, pequeno ou grande_provedor' }, 400);
+    if (!podeAdministrarOrg(c.get('user'), c.get('orgId'))) return c.json(SO_ADMIN, 403);
+    const v = await validateBody(c, perguntaMoverSchema);
+    if (!v.success) return v.response;
+    const r = await moverPerguntaModelo(c.env.DB, c.get('orgId'), tipo, c.req.param('perguntaId'), v.data.depois_de, c.get('user').email);
+    if (!r) return c.json({ error: 'Pergunta não encontrada' }, 404);
+    return r.ok ? c.json({ ok: true }) : c.json({ error: r.error }, r.status);
+  } catch (e) { return erro500(c, 'Falha ao mover a pergunta do modelo', e); }
 });
 
 fornecedorModelosApp.put('/:tipo/perguntas/:perguntaId', async (c) => {

@@ -7,12 +7,12 @@ import { emailHomologacao } from '../services/emails';
 import { appUrl } from '../config/url';
 import {
   atualizarPergunta, cancelarHomologacao, concluirHomologacao, criarHomologacao, criarPergunta, lerHomologacao, listarHomologacoes, listarPerguntas,
-  novoLinkHomologacao, prorrogarHomologacao,
+  moverPergunta, novoLinkHomologacao, prorrogarHomologacao,
 } from '../services/homologacao';
 import { TIPOS_MODELO, ajustarPerguntaDoModelo, type TipoModelo } from '../services/fornecedor-modelos';
 import type { Context } from 'hono';
 import {
-  validateBody, homologacaoAjusteSchema, homologacaoConcluirSchema, homologacaoCriarSchema, homologacaoNovoLinkSchema, homologacaoPerguntaAtualizarSchema,
+  validateBody, homologacaoAjusteSchema, homologacaoConcluirSchema, homologacaoCriarSchema, homologacaoNovoLinkSchema, homologacaoPerguntaAtualizarSchema, perguntaMoverSchema,
   homologacaoPerguntaCriarSchema, homologacaoPrazoSchema,
 } from '../schemas';
 
@@ -55,6 +55,17 @@ homologacoesApp.put('/perguntas/modelo/:perguntaId', async (c) => {
     const ok = await ajustarPerguntaDoModelo(c.env.DB, pid(c), c.req.param('perguntaId'), v.data.ativa, c.get('user').email);
     return ok ? c.json({ ok: true }) : c.json({ error: 'Pergunta não encontrada no modelo desta consultoria' }, 404);
   } catch (e) { return erro500(c, 'Falha ao ajustar a pergunta', e); }
+});
+
+homologacoesApp.post('/perguntas/:perguntaId/mover', async (c) => {
+  try {
+    if (!ehEquipeNess(c.get('user'))) return c.json(SO_CONSULTORIA, 403);
+    const v = await validateBody(c, perguntaMoverSchema);
+    if (!v.success) return v.response;
+    const r = await moverPergunta(c.env.DB, pid(c), c.req.param('perguntaId'), v.data.depois_de, c.get('user').email);
+    if (!r) return c.json({ error: 'Pergunta não encontrada' }, 404);
+    return r.ok ? c.json({ ok: true }) : c.json({ error: r.error }, r.status);
+  } catch (e) { return erro500(c, 'Falha ao mover a pergunta', e); }
 });
 
 homologacoesApp.put('/perguntas/:perguntaId', async (c) => {

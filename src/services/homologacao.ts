@@ -8,7 +8,7 @@ import { PODE_QUESTIONARIO, registrarAvaliacao, type Avaliacao, type TipoTerceir
 import { escolherDestinatarios, pessoasDoProjeto } from './avisos-prazo';
 import { modulosDaPessoa, recusaDaPessoa } from '../modulos';
 import { emailLembreteHomologacao } from './emails';
-import { recusaDaCondicao, visiveis, respondida, semOrfas, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
+import { recusaDaCondicao, reordenar, visiveis, respondida, semOrfas, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
 import { anexosDaHomologacao, contagemPorPergunta, type AnexoLido } from './homologacao-anexos';
 import { perguntasDoEnvio, idsDasPerguntasOt, perguntasDoProjeto, type TipoModelo, type TipoQuestionario } from './fornecedor-modelos';
 
@@ -83,6 +83,18 @@ export async function atualizarPergunta(db: D1Database, projectId: string, pergu
     .bind(...vals, perguntaId, projectId).run();
   if (!r.meta.changes) return null;
   await logAudit(db, 'homologacao.perguntas', ator, `Pergunta ${perguntaId} alterada (${Object.keys(d).join(', ')})`, '', '', projectId);
+  return { ok: true };
+}
+
+/** Move uma pergunta própria do projeto e renumera as próprias (todos os tipos) de 10 em 10. null = não é pergunta própria deste projeto. */
+export async function moverPergunta(db: D1Database, projectId: string, id: string, depoisDe: string | null, ator: string): Promise<Recusa | { ok: true } | null> {
+  const ids = (await db.prepare(`SELECT id FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto' ORDER BY ordem, created_at, id`)
+    .bind(projectId).all<{ id: string }>()).results.map((r) => r.id);
+  if (!ids.includes(id)) return null;
+  const nova = reordenar(ids, id, depoisDe);
+  if (!nova) return { ok: false, status: 400, error: 'A posição escolhida não é uma pergunta deste questionário' };
+  await db.batch(nova.map((p, i) => db.prepare(`UPDATE homologacao_perguntas SET ordem = ? WHERE id = ? AND project_id = ? AND origem = 'projeto'`).bind((i + 1) * 10, p, projectId)));
+  await logAudit(db, 'homologacao.pergunta', ator, `Pergunta ${id} movida no questionário do projeto (depois de ${depoisDe ?? 'início'})`, '', '', projectId);
   return { ok: true };
 }
 

@@ -87,3 +87,11 @@ export function recusaDaCondicao(irmas: LinhaCondicao[], id: string | null, d: M
   }
   return null;
 }
+
+/** A ordem nova de um conjunto: `id` sai do lugar e entra logo depois de `depoisDe` (null = no início). null = id ou depoisDe fora do conjunto. */
+export function reordenar(ids: string[], id: string, depoisDe: string | null): string[] | null {
+  if (!ids.includes(id) || depoisDe === id || (depoisDe !== null && !ids.includes(depoisDe))) return null;
+  const resto = ids.filter((x) => x !== id);
+  const pos = depoisDe === null ? 0 : resto.indexOf(depoisDe) + 1;
+  return [...resto.slice(0, pos), id, ...resto.slice(pos)];
+}

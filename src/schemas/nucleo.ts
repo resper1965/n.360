@@ -197,6 +197,8 @@ export const homologacaoPerguntaAtualizarSchema = z.object({
   ...condicaoPergunta,
   tema: temaPergunta.optional(), texto: textoPergunta.optional(), ordem: z.number().int().min(0).max(100_000).optional(), ativa: z.boolean().optional(),
 }).strict().refine((d) => Object.keys(d).length > 0, 'Informe ao menos um campo');
+/** Mover pergunta do questionário (spec 2026-12-02): entra logo depois de `depois_de`; null = no início. */
+export const perguntaMoverSchema = z.object({ depois_de: z.string().min(1).max(64).nullable() }).strict();
 export const homologacaoCriarSchema = z.object({
   parte_id: z.string().trim().min(1).max(100),
   dias: z.number().int().min(1).max(60).optional(),
