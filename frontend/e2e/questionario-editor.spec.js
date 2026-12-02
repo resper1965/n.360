@@ -21,7 +21,7 @@ async function mockApi(page) {
     if (path === '/api/v1/fornecedor-modelos' && method === 'GET') return json({ pode_editar: true, modelos: ['critico', 'medio', 'pequeno', 'grande_provedor'].map(modelo) });
     if (path === '/api/v1/fornecedor-modelos/critico/previa') return json({ perguntas: perguntas.filter((p) => p.ativa) });
     const editar = path.match(/^\/api\/v1\/fornecedor-modelos\/critico\/perguntas\/([^/]+)$/);
-    if (editar && method === 'PUT') { Object.assign(perguntas.find((p) => p.id === editar[1]), route.request().postDataJSON(), { origem: 'consultoria' }); return json({ ok: true }); }
+    if (editar && method === 'PUT') { const body = route.request().postDataJSON(); Object.assign(perguntas.find((p) => p.id === editar[1]), body, ['tema', 'texto', 'forma', 'depende_de', 'abre_com'].some((k) => k in body) ? { origem: 'consultoria' } : {}); return json({ ok: true }); }
     const mover = path.match(/^\/api\/v1\/fornecedor-modelos\/critico\/perguntas\/([^/]+)\/mover$/);
     if (mover) {
       const { depois_de } = route.request().postDataJSON();

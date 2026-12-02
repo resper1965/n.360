@@ -43,3 +43,12 @@ describe('pré-visualização', () => {
         expect(document.getElementById('modal-content').textContent).toContain('Nenhuma pergunta ativa neste questionário.');
     });
 });
+
+describe('pré-visualização: fechar não pergunta por descarte', () => {
+    it('o conteúdo leva data-sem-rascunho', () => {
+        document.body.innerHTML = '<div id="modal-overlay"><div id="modal"><div id="modal-content"></div></div></div>';
+        abrirPrevia([{ id: 'm', tema: 'N', texto: 'Q?', forma: 'escolha', depende_de: null, abre_com: null }]);
+        const r = document.querySelector('[name="qp-m"]');
+        expect(r.closest('[data-sem-rascunho]')).not.toBeNull();
+    });
+});

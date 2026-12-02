@@ -30,7 +30,7 @@ export function abrirPrevia(lista) {
         <p id="qp-contagem" role="status"></p>
         ${lista.map((p) => `<fieldset class="form-group" data-previa="${escapeHTML(p.id)}"><legend class="form-label">${escapeHTML(p.tema)}: ${escapeHTML(p.texto)}</legend>${controle(p)}</fieldset>`).join('')}`
         : '<p>Nenhuma pergunta ativa neste questionário.</p>';
-    openModal(`<h2 class="modal-title">Como o fornecedor vê</h2>${corpo}`, 'modal-large');
+    openModal(`<div data-sem-rascunho><h2 class="modal-title">Como o fornecedor vê</h2>${corpo}</div>`, 'modal-large');
     if (lista.length) atualizar();
 }
 

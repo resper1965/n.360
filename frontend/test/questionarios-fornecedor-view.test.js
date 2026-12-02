@@ -50,6 +50,13 @@ beforeEach(() => {
 });
 
 describe('Modelos de avaliação de fornecedor (Conta e acessos)', () => {
+    it('modelo com prazo padrão mostra o aviso mesmo sem pergunta não revisada', async () => {
+        apiMock.mockImplementation(async (m, c) => (c === '/api/v1/fornecedor-modelos'
+            ? { pode_editar: true, modelos: MODELOS.modelos.map((x) => ({ ...x, perguntas: x.perguntas.map((p) => ({ ...p, origem: 'consultoria' })) })) } : { ok: true }));
+        await window.renderModelosFornecedor(...tela());
+        expect(el('mf-painel').textContent).toContain('Prazo padrão, ainda não revisado.');
+        expect(el('mf-painel').textContent).not.toContain('ainda não revisada');
+    });
     it('Ver como o fornecedor pede a prévia ao servidor', async () => {
         await window.renderModelosFornecedor(...tela());
         await window.mfPrevia();
@@ -147,6 +154,19 @@ describe('Modelos de avaliação de fornecedor (Conta e acessos)', () => {
 });
 
 describe('Questionários do projeto (n.privacy)', () => {
+    it('pergunta própria de todos os tipos mostra o selo; a janela traz a nota da posição', async () => {
+        await window.renderQuestionariosFornecedor(...tela());
+        expect(el('qf-lista-corpo').textContent).toContain('Todos os tipos');
+        window.questionarioEditar('qf-lista', 'q9');
+        expect(el('modal-content').textContent).toContain('As perguntas do projeto vão depois das perguntas do modelo.');
+    });
+    it('Editar sem mudar o texto só move: nenhum PUT', async () => {
+        await window.renderQuestionariosFornecedor(...tela());
+        window.questionarioEditar('qf-lista', 'q9');
+        document.getElementById('qe-depois').value = '';
+        await window.questionarioSalvarEditor();
+        expect(apiMock.mock.calls.some((c) => c[0] === 'PUT')).toBe(false);
+    });
     it('Ver como o fornecedor pede a prévia ao servidor', async () => {
         await window.renderQuestionariosFornecedor(...tela());
         await window.qfPrevia();

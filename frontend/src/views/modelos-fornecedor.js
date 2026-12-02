@@ -28,6 +28,7 @@ function painel(m, editar) {
     return `<p class="t-dim">${roteiro ? 'Roteiro que a equipe confere no trust center do grande provedor. Não vai ao fornecedor.'
         : 'O fornecedor deste tipo recebe este questionário. Um envio já feito guarda as perguntas da época.'}</p>
         ${prazo}
+        ${m.origem === 'padrao' ? '<p class="t-aviso">Prazo padrão, ainda não revisado.</p>' : ''}
         ${naoRevisadas ? `<p class="t-aviso">${naoRevisadas === 1 ? '1 pergunta ainda não revisada' : `${naoRevisadas} perguntas ainda não revisadas`}.
             <button type="button" class="btn btn-ghost btn-sm" id="mf-ver-nao-revisadas" data-action="mfVerNaoRevisadas">Ver quais</button></p>` : ''}
         <div class="qe-topo"><span>${escapeHTML(contagem(m.perguntas, 'modelo'))}</span>
@@ -103,7 +104,7 @@ async function gravarModelo(m, pergunta, corpo, depoisDe, criada = {}) {
     const base = `/api/v1/fornecedor-modelos/${m.tipo}/perguntas`;
     if (!pergunta && !criada.id) criada.id = (await api('POST', base, corpo)).id;
     const id = pergunta ? pergunta.id : criada.id;
-    if (pergunta || criada.refeita) await api('PUT', `${base}/${id}`, corpo);
+    if ((pergunta && Object.keys(corpo).length) || criada.refeita) await api('PUT', `${base}/${id}`, corpo);
     criada.refeita = !pergunta;
     const i = m.perguntas.findIndex((x) => x.id === id);
     const antes = pergunta ? (m.perguntas[i - 1] || null) : null;

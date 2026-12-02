@@ -93,7 +93,7 @@ async function gravarPropria(pergunta, corpo, depoisDe, criada = {}) {
     const lista = proprias();
     if (!pergunta && !criada.id) criada.id = (await api('POST', base, { ...corpo, tipo: estado.aba })).id;
     const id = pergunta ? pergunta.id : criada.id;
-    if (pergunta || criada.refeita) await api('PUT', `${base}/${id}`, corpo);
+    if ((pergunta && Object.keys(corpo).length) || criada.refeita) await api('PUT', `${base}/${id}`, corpo);
     criada.refeita = !pergunta;
     const i = lista.findIndex((x) => x.id === id);
     const antes = pergunta ? (lista[i - 1] || null) : null;
@@ -109,11 +109,12 @@ window.qfPrevia = async () => {
 
 window.qfNovaPergunta = () => {
     const criada = {};
-    abrirEditor({ pergunta: null, todas: proprias(), titulo: 'Nova pergunta deste projeto', salvar: (corpo, d) => gravarPropria(null, corpo, d, criada) });
+    abrirEditor({ pergunta: null, todas: proprias(), titulo: 'Nova pergunta deste projeto', salvar: (corpo, d) => gravarPropria(null, corpo, d, criada), notaPosicao: NOTA_POSICAO });
 };
+const NOTA_POSICAO = 'As perguntas do projeto vão depois das perguntas do modelo.';
 const editores = (window.__editoresQuestionario ||= {});
 editores['qf-lista'] = (id) => {
     const p = proprias().find((x) => x.id === id);
-    if (p) abrirEditor({ pergunta: p, todas: proprias(), titulo: 'Editar pergunta deste projeto', salvar: (corpo, d) => gravarPropria(p, corpo, d) });
+    if (p) abrirEditor({ pergunta: p, todas: proprias(), titulo: 'Editar pergunta deste projeto', salvar: (corpo, d) => gravarPropria(p, corpo, d), notaPosicao: NOTA_POSICAO });
 };
 window.questionarioEditar = (lista, id) => (window.__editoresQuestionario[lista] || (() => {}))(id);

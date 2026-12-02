@@ -29,8 +29,8 @@ export const descendentes = (perguntas, id) => idsDescendentes(perguntas, id).si
 
 const ligada = (p, modo) => (modo === 'projeto' ? !!p.usada : !!p.ativa);
 export function situacoesDe(p, modo) {
-    if (modo === 'projeto') return [p.usada ? 'usada' : 'fora', p.fonte === 'modelo' ? 'do_modelo' : 'do_projeto'];
-    return [p.ativa ? 'ativa' : 'desativada', ...(p.origem === 'padrao' ? ['nao_revisada'] : [])];
+    if (modo === 'projeto') return [p.usada ? 'usada' : 'fora', p.fonte === 'modelo' ? 'do_modelo' : 'do_projeto', ...(p.fonte === 'projeto' && p.tipo === null ? ['todos_tipos'] : [])];
+    return [p.ativa ? 'ativa' : 'desativada', ...(p.ativa && p.origem === 'padrao' ? ['nao_revisada'] : [])];
 }
 const OPCOES = {
     modelo: [['ativa', 'Ativas'], ['desativada', 'Desativadas'], ['nao_revisada', 'Não revisadas']],
@@ -38,7 +38,7 @@ const OPCOES = {
 };
 const SELO = {
     ativa: ['Ativa', 'success'], desativada: ['Desativada', 'neutral'], nao_revisada: ['Não revisada', 'warning'],
-    usada: ['Usada', 'success'], fora: ['Fora deste projeto', 'neutral'], do_modelo: ['Do modelo', 'info'], do_projeto: ['Do projeto', 'info'],
+    usada: ['Usada', 'success'], todos_tipos: ['Todos os tipos', 'info'], fora: ['Fora deste projeto', 'neutral'], do_modelo: ['Do modelo', 'info'], do_projeto: ['Do projeto', 'info'],
 };
 
 export function contagem(perguntas, modo) {
@@ -94,7 +94,8 @@ export function montarQuestionario(alvo, { id, modo, perguntas, editar, roteiro 
 let editor = null; // { pergunta, todas, salvar, roteiro, salvando }
 
 /** Janela de edição de uma pergunta (null = nova). `salvar(corpo, depoisDe)` grava; se rejeitar, a mensagem fica na janela. */
-export function abrirEditor({ pergunta, todas, roteiro = false, titulo, salvar }) {
+const v = (id) => document.getElementById(id);
+export function abrirEditor({ pergunta, todas, roteiro = false, titulo, salvar, notaPosicao = '' }) {
     editor = { pergunta, todas, salvar, roteiro };
     const p = pergunta || { tema: '', texto: '', forma: 'escolha', depende_de: null, abre_com: null, ativa: 1 };
     const proibidas = pergunta ? idsDescendentes(todas, pergunta.id) : new Set();
@@ -115,19 +116,35 @@ export function abrirEditor({ pergunta, todas, roteiro = false, titulo, salvar }
     const outras = todas.filter((x) => !pergunta || x.id !== pergunta.id);
     openModal(`<h2 class="modal-title">${escapeHTML(titulo)}</h2>
         <div class="form-group"><label class="form-label" for="qe-tema">Tema</label><input class="form-input" id="qe-tema" maxlength="80" value="${escapeHTML(p.tema)}"></div>
-        <div class="form-group"><label class="form-label" for="qe-texto">${roteiro ? 'Item' : 'Pergunta'}</label><textarea class="form-input" id="qe-texto" maxlength="500" rows="3">${escapeHTML(p.texto)}</textarea></div>
+        ${pergunta && pergunta.tipo === null && !roteiro ? '<p class="t-dim">Vale para todos os tipos de fornecedor.</p>' : ''}
+        <div class="form-group"><label class="form-label" for="qe-texto">${roteiro ? 'Item' : 'Pergunta'}</label><textarea class="form-input" id="qe-texto" maxlength="500" rows="3">${escapeHTML(p.texto)}</textarea>
+            <p class="t-dim" id="qe-contador" aria-live="polite">${p.texto.length} de 500</p></div>
         ${forma}
         <div class="form-group"><label class="form-label" for="qe-depois">Posição</label><select class="form-input" id="qe-depois">
-            <option value="">No início</option>${outras.map((x) => `<option value="${escapeHTML(x.id)}"${anterior && x.id === anterior.id ? ' selected' : ''}>Depois de: ${escapeHTML(curto(x.texto))}</option>`).join('')}</select></div>
+            <option value="">No início</option>${outras.map((x) => `<option value="${escapeHTML(x.id)}"${anterior && x.id === anterior.id ? ' selected' : ''}>Depois de: ${escapeHTML(curto(x.texto))}</option>`).join('')}</select>${notaPosicao ? `<p class="t-dim">${escapeHTML(notaPosicao)}</p>` : ''}</div>
         <label class="d-block mb-4"><input type="checkbox" id="qe-ativa"${p.ativa ? ' checked' : ''}> Usar no questionário</label>
         <p class="t-erro" id="qe-erro" role="alert"></p>
         <div class="d-flex gap-3"><button type="button" class="btn btn-primary" data-action="questionarioSalvarEditor">Salvar</button>
         <button type="button" class="btn" data-action="closeModal">Cancelar</button></div>`, 'modal-large');
+    v('qe-texto').addEventListener('input', (e) => { v('qe-contador').textContent = `${e.target.value.length} de 500`; });
+}
+
+const nulo = (x) => x || null;
+const IGUAL = {
+    tema: (a, b) => a === b, texto: (a, b) => a === b, forma: (a, b) => (a || 'escolha') === (b || 'escolha'),
+    ativa: (a, b) => !!a === !!b, depende_de: (a, b) => nulo(a) === nulo(b),
+    abre_com: (a, b, o) => (o.depende_de ? nulo(a) === nulo(b) : true), // sem mãe, a resposta que abre não conta
+};
+/** Pergunta existente: só o que mudou (o servidor marca "revisada" quando tema, texto, forma ou condição vêm no PUT). */
+function soOQueMudou(corpo, p) {
+    if (!p) return corpo;
+    const m = Object.keys(corpo).filter((k) => !IGUAL[k](corpo[k], p[k], corpo));
+    if (m.includes('depende_de') || m.includes('abre_com')) for (const k of ['depende_de', 'abre_com']) if (!m.includes(k)) m.push(k);
+    return Object.fromEntries(m.map((k) => [k, corpo[k]]));
 }
 
 window.questionarioSalvarEditor = async function () {
     if (!editor) return;
-    const v = (id) => document.getElementById(id);
     const tema = v('qe-tema').value.trim();
     const texto = v('qe-texto').value.trim();
     if (!tema || !texto) { v('qe-erro').textContent = 'Informe o tema e o texto.'; return; }
@@ -147,7 +164,7 @@ window.questionarioSalvarEditor = async function () {
     const filhas = p && p.ativa && !corpo.ativa ? descendentes(editor.todas.filter((x) => x.ativa), p.id) : 0;
     if (filhas && !(await window.confirmar(`${filhas === 1 ? 'Uma pergunta depende' : `${filhas} perguntas dependem`} desta e ${filhas === 1 ? 'sai' : 'saem'} do questionário junto.`,
         { titulo: 'Desativar a pergunta', rotulo: 'Desativar' }))) { liberar(); return; }
-    try { await editor.salvar(corpo, v('qe-depois').value || null); }
+    try { await editor.salvar(soOQueMudou(corpo, p), v('qe-depois').value || null); }
     catch (e) {
         v('qe-erro').textContent = (e && e.message) || 'Não foi possível salvar.';
         liberar();

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import '../src/globals.js';
-import { niveis, descendentes, contagem, montarQuestionario, abrirEditor } from '../src/questionario-editor.js';
+import { niveis, descendentes, contagem, montarQuestionario, abrirEditor, situacoesDe } from '../src/questionario-editor.js';
 
 const P = [
     { id: 'm', tema: 'Nuvem', texto: 'Usa <b>nuvem</b>?', ordem: 10, ativa: 1, origem: 'padrao', forma: 'escolha', depende_de: null, abre_com: null },
@@ -61,7 +61,7 @@ describe('janela de edição', () => {
         $('qe-depois').value = 'm';
         await window.questionarioSalvarEditor();
         expect(salvar).toHaveBeenLastCalledWith(
-            { tema: 'Outros', texto: 'Tem seguro de responsabilidade?', forma: 'escolha', depende_de: 'm', abre_com: 'negativa', ativa: true }, 'm');
+            { texto: 'Tem seguro de responsabilidade?', depende_de: 'm', abre_com: 'negativa' }, 'm');
         expect($('qe-erro').textContent).toBe('A cadeia passa de 5 níveis');
         await window.questionarioSalvarEditor();
         expect(salvar).toHaveBeenCalledTimes(2);
@@ -103,5 +103,49 @@ describe('janela de edição', () => {
         await Promise.all([a, b]);
         expect(salvar).not.toHaveBeenCalled();
         expect(document.querySelector('[data-action="questionarioSalvarEditor"]').disabled).toBe(false);
+    });
+});
+
+describe('só o que mudou, contador e notas', () => {
+    it('só a posição mudou: o corpo vai vazio (a tela não faz PUT)', async () => {
+        const salvar = vi.fn().mockResolvedValue(undefined);
+        abrirEditor({ pergunta: P[3], todas: P, titulo: 'Editar pergunta', salvar });
+        $('qe-depois').value = 'm';
+        await window.questionarioSalvarEditor();
+        expect(salvar).toHaveBeenCalledWith({}, 'm');
+    });
+    it('só desmarcar Ativa: o corpo é exatamente {ativa:false}', async () => {
+        const salvar = vi.fn().mockResolvedValue(undefined);
+        abrirEditor({ pergunta: P[3], todas: P, titulo: 'Editar pergunta', salvar });
+        $('qe-ativa').checked = false;
+        await window.questionarioSalvarEditor();
+        expect(salvar.mock.calls[0][0]).toEqual({ ativa: false });
+    });
+    it('pergunta nova manda tudo', async () => {
+        const salvar = vi.fn().mockResolvedValue(undefined);
+        abrirEditor({ pergunta: null, todas: P, titulo: 'Nova pergunta', salvar });
+        $('qe-tema').value = 'X'; $('qe-texto').value = 'Y?';
+        await window.questionarioSalvarEditor();
+        expect(salvar.mock.calls[0][0]).toEqual({ tema: 'X', texto: 'Y?', forma: 'escolha', depende_de: null, abre_com: null, ativa: true });
+    });
+    it('contador N de 500 acompanha a digitação', () => {
+        abrirEditor({ pergunta: P[3], todas: P, titulo: 'Editar pergunta', salvar: vi.fn() });
+        expect($('qe-contador').getAttribute('aria-live')).toBe('polite');
+        expect($('qe-contador').textContent).toBe('11 de 500');
+        $('qe-texto').value = 'abc';
+        $('qe-texto').dispatchEvent(new Event('input', { bubbles: true }));
+        expect($('qe-contador').textContent).toBe('3 de 500');
+    });
+    it('"Não revisada" só vale para pergunta ativa: filtro e banner concordam', () => {
+        expect(situacoesDe(P[2], 'modelo')).toEqual(['desativada']);
+        expect(situacoesDe(P[0], 'modelo')).toContain('nao_revisada');
+    });
+    it('pergunta própria de todos os tipos: selo na lista e nota na janela; nota da posição', () => {
+        const q = { id: 'q', tema: 'L', texto: 'Própria?', ativa: 1, usada: 1, fonte: 'projeto', tipo: null, origem: 'projeto', forma: 'escolha', depende_de: null, abre_com: null };
+        montarQuestionario($('alvo'), { id: 'qe', modo: 'projeto', perguntas: [q], editar: true });
+        expect($('qe-corpo').textContent).toContain('Todos os tipos');
+        abrirEditor({ pergunta: q, todas: [q], titulo: 'Editar', salvar: vi.fn(), notaPosicao: 'As perguntas do projeto vão depois das perguntas do modelo.' });
+        expect($('modal-content').textContent).toContain('Vale para todos os tipos de fornecedor.');
+        expect($('modal-content').textContent).toContain('vão depois das perguntas do modelo');
     });
 });
