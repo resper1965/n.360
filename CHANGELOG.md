@@ -12,6 +12,11 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Questionário do fornecedor: padrão só com a planilha
+
+- Organização nova nasce só com as perguntas da planilha (pequeno 79, médio 141, crítico 167). As três genéricas que seguiam ativas (certificações, Contrato e DPA, transferência internacional) saem do padrão, como as outras nove.
+- Em produção (ness e bekaa) as três foram desativadas à mão em 02/12/2026, com registro na trilha; questionário já enviado não muda.
+
 ### UX/UI, PR-31: leitor somente leitura (UX-T23, CL-glob-03, CL-glob-04, UX-T18)
 
 - `somenteLeitura(user)` (`frontend/src/somente-leitura.js`: `client` e `org_user`) decide, em Riscos, Análise crítica, Evidências e SoA, quais botões de escrita aparecem; o aviso "Somente leitura" entra em Riscos, Análise crítica e SoA. O servidor já recusava essas escritas com 403 (`auth.ts`); agora a tela não as oferece e mostra "Somente leitura". Sem mudança de permissão no servidor (D-30 segue aberta).
