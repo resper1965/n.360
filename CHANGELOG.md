@@ -12,6 +12,10 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Editor do questionário de fornecedor (spec 2026-12-02)
+
+- Modelos de avaliação e Questionários do projeto: lista legível com filtros, edição numa janela, posição da pergunta pela rota `mover` e "Ver como o fornecedor" (prévia que aplica a mesma regra de `visiveis`, agora com três cópias conferidas pela mesma fixture).
+
 ### Questionário do fornecedor: padrão só com a planilha
 
 - Organização nova nasce só com as perguntas da planilha (pequeno 79, médio 141, crítico 167). As três genéricas que seguiam ativas (certificações, Contrato e DPA, transferência internacional) saem do padrão, como as outras nove.
