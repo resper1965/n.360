@@ -1137,7 +1137,7 @@ testes do backend e E2E, uma suite por vez, `--retry=1`), grava o status `gate/l
 SHA. O ruleset vivo e o **25554528** e exige so esse status (mais PR e branch em dia). Deploy da `main`: **Workers Builds da Cloudflare**
 (Worker `niso`, Settings > Build: build command `bash scripts/ci/build.sh`, que na `main` roda `scripts/ci/publicar.sh`: tipos,
 build e recusa com migration pendente; deploy command `npx wrangler deploy --var VERSAO_SHA:...`). O `deploy.yml` do Actions esta
-`disabled_manually` desde 02/12/2026 (os dois publicavam o mesmo SHA: dois `deployment_id` no `/health` em 35 s). Migration: pelo
+`disabled_manually` desde 02/12/2026 (os dois publicavam o mesmo SHA: o `/health` mostrou outro `deployment_id` depois do Deploy do Actions, cuja hora sai de `gh api "repos/resper1965/n.360/actions/runs?branch=main&per_page=1"`). Migration: pelo
 terminal ANTES do merge (`npm run db:backup`, depois `npx wrangler d1 migrations apply niso-db --remote`), ou o workflow manual
 `db-migrate.yml` (digitar `APLICAR`; faz backup antes); build recusado por migration pendente: aplicar e "Retry build" no painel.
 Workflows ativos: Apply DB migrations, Sonda externa e Dependabot; os outros estao `disabled_manually`

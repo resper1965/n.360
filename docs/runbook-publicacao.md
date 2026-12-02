@@ -33,12 +33,12 @@ regra de branch em dia), falhava sem log legível pela linha de comando e nunca 
 ### Histórico: Workers Builds de 15 a 16/10/2026
 
 O que segue descreve o arranjo de 15 e 16/10/2026 e **não** é o estado conferido de hoje (acima). Em 16/10 a coluna "PR" da tabela
-deixou de valer e os builds de branch foram desligados na Cloudflare (Settings > Builds > Branch control); se a `main` ainda builda e
-publica por lá é o "não confirmado" acima.
+deixou de valer e os builds de branch foram desligados na Cloudflare (Settings > Builds > Branch control); a `main` segue buildando e
+publicando por lá (o estado de hoje, acima).
 
 Em 15/10/2026 o repositório ficou privado (hoje é público) e o dono decidiu não pagar minutos do GitHub Actions. O portão de PR e o
 deploy passaram para o **Workers Builds** da Cloudflare, ligado ao Worker `niso`. Os workflows foram desabilitados
-(`gh workflow disable`), não apagados; hoje Deploy e Apply DB migrations estão ativos de novo e as seções 1 e 2 descrevem o que vale.
+(`gh workflow disable`), não apagados; o Apply DB migrations voltou a ficar ativo e o Deploy foi desligado de novo em 02/12/2026 (seção 0).
 
 | Momento | O que roda | Onde está |
 |---|---|---|
@@ -85,7 +85,7 @@ acima continua obrigatório.
 O Workers Builds usa **um só build command** para a `main` e para as outras branches; por isso
 [`scripts/ci/build.sh`](../scripts/ci/build.sh) escolhe o script pela variável `WORKERS_CI_BRANCH`.
 
-## 1. Publicação normal (pelo Actions)
+## 1. Publicação pelo Actions (desligada desde 02/12/2026; o que vale hoje é a seção 0)
 
 1. PR para a `main` e portão local: `bash scripts/ci/ship.sh <PR>` roda o `scripts/ci/gate.sh` e grava o status **`gate/local`**,
    que é o único que o ruleset exige (seção 0), com a branch em dia com a base. O CI do Actions (`.github/workflows/ci.yml`:
