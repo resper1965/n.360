@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { Bindings, Variables } from '../index';
 import { ehEquipeNess, erro500, podeAdministrarOrg } from '../helpers';
 import { exigirOrg } from '../services/organizacao';
-import { TIPOS_MODELO, atualizarPerguntaModelo, criarPerguntaModelo, moverPerguntaModelo, lerModelos, salvarPrazo, type TipoModelo } from '../services/fornecedor-modelos';
+import { TIPOS_MODELO, atualizarPerguntaModelo, criarPerguntaModelo, moverPerguntaModelo, lerModelos, previaDoModelo, salvarPrazo, type TipoModelo, type TipoQuestionario } from '../services/fornecedor-modelos';
 import { validateBody, fornecedorModeloPerguntaAtualizarSchema, fornecedorModeloPerguntaSchema, fornecedorModeloPrazoSchema, perguntaMoverSchema } from '../schemas';
 
 /**
@@ -17,6 +17,15 @@ fornecedorModelosApp.use('*', exigirOrg);
 const SO_EQUIPE = { error: 'Os modelos de avaliação de fornecedor são da equipe da consultoria' };
 const SO_ADMIN = { error: 'Só o administrador da consultoria altera os modelos de avaliação de fornecedor' };
 const tipoValido = (t: string | undefined): t is TipoModelo => !!t && (TIPOS_MODELO as readonly string[]).includes(t);
+
+fornecedorModelosApp.get('/:tipo/previa', async (c) => {
+  try {
+    if (!ehEquipeNess(c.get('user'))) return c.json(SO_EQUIPE, 403);
+    const tipo = c.req.param('tipo');
+    if (!['critico', 'medio', 'pequeno'].includes(tipo)) return c.json({ error: 'tipo deve ser critico, medio ou pequeno' }, 400);
+    return c.json({ perguntas: await previaDoModelo(c.env.DB, c.get('orgId'), tipo as TipoQuestionario) });
+  } catch (e) { return erro500(c, 'Falha ao montar a pré-visualização', e); }
+});
 
 fornecedorModelosApp.get('/', async (c) => {
   try {

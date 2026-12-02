@@ -36,7 +36,7 @@ beforeAll(async () => {
   orgAdmin = await sessionFor({ id: 'qmp-cli', email: 'cli@cliente.teste', role: 'org_admin', client_project_id: P, org_id: 'qmp-a' });
 });
 
-type Pergunta = { id: string; ordem: number; origem: string; ativa: number };
+type Pergunta = { id: string; ordem: number; origem: string; ativa: number; depende_de: string | null };
 type Modelos = { modelos: { tipo: string; perguntas: Pergunta[] }[] };
 const pequeno = async () => ((await (await chamar(adminA, 'GET', M)).json()) as Modelos).modelos.find((m) => m.tipo === 'pequeno')!.perguntas;
 
@@ -85,5 +85,34 @@ describe('mover pergunta própria do projeto', () => {
     }), { ...workerEnv(), AGENTE: { userId: 'qmp-cons', email: 'cons@a.teste', projectId: P, concessaoId: 'qmp-c' } } as any);
     expect(comoAgente.status).toBe(403);
     expect(((await comoAgente.json()) as { error: string }).error).toContain('fora do alcance do agente');
+  });
+});
+
+type Previa = { perguntas: { id: string; depende_de: string | null }[] };
+
+describe('pré-visualização', () => {
+  it('modelo: só ativas e sem filha de mãe desativada; consultor lê; grande provedor é 400', async () => {
+    const todas = await pequeno();
+    const filha = todas.find((p) => p.depende_de)!;
+    const mae = filha.depende_de!;
+    expect((await chamar(adminA, 'PUT', `${M}/pequeno/perguntas/${mae}`, { ativa: false })).status).toBe(200);
+    const r = await chamar(consultor, 'GET', `${M}/pequeno/previa`);
+    expect(r.status).toBe(200);
+    const ids = ((await r.json()) as Previa).perguntas.map((p) => p.id);
+    expect(ids).not.toContain(mae);
+    expect(ids).not.toContain(filha.id);
+    const { semOrfas } = await import('../src/services/homologacao-condicao');
+    expect(ids).toEqual(semOrfas((await pequeno()).filter((p) => p.ativa) as never).map((p: { id: string }) => p.id));
+    expect((await chamar(adminA, 'GET', `${M}/grande_provedor/previa`)).status).toBe(400);
+    await chamar(adminA, 'PUT', `${M}/pequeno/perguntas/${mae}`, { ativa: true });
+  });
+
+  it('projeto: o mesmo que o envio congelaria sem o n.ot; o cliente lê', async () => {
+    const r = await chamar(orgAdmin, 'GET', `${H}/perguntas/previa?tipo=pequeno`);
+    expect(r.status).toBe(200);
+    const { perguntasParaEnvio } = await import('../src/services/homologacao');
+    const esperado = (await perguntasParaEnvio(env.DB, P, 'pequeno', false)).map((p) => p.id);
+    expect(((await r.json()) as Previa).perguntas.map((p) => p.id)).toEqual(esperado);
+    expect((await chamar(orgAdmin, 'GET', `${H}/perguntas/previa?tipo=grande_provedor`)).status).toBe(400);
   });
 });

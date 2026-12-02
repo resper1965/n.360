@@ -1,7 +1,7 @@
 import { genId, logAudit, sha256Hex } from '../helpers';
 import { PERGUNTAS_OT_FORNECEDOR } from '../data/ot-perguntas-fornecedor';
 import { CATALOGO_FORNECEDOR } from '../data/fornecedor-perguntas';
-import { recusaDaCondicao, reordenar, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
+import { recusaDaCondicao, reordenar, semOrfas, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
 
 /**
  * Modelos de avaliação de fornecedor da consultoria (migration 0106, spec 2026-11-09-ciclo-avaliacao-fornecedor-design, abordagem A).
@@ -296,4 +296,10 @@ export async function semearPerguntasOt(db: D1Database, projectId: string): Prom
       .bind(ids[i], projectId, p.tema, p.texto, base + (i + 1) * 10));
   }
   return (await db.batch(stmts)).reduce((n, r) => n + (r.meta.changes ?? 0), 0);
+}
+
+/** O questionário do modelo como o fornecedor o receberia hoje: as ativas, sem filha de mãe desativada. */
+export async function previaDoModelo(db: D1Database, orgId: string, tipo: TipoQuestionario) {
+  const modelo = (await lerModelos(db, orgId)).find((m) => m.tipo === tipo)!;
+  return semOrfas(modelo.perguntas.filter((p) => p.ativa)).map(({ id, tema, texto, forma, depende_de, abre_com }) => ({ id, tema, texto, forma, depende_de, abre_com }));
 }

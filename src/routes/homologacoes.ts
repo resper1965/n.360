@@ -7,9 +7,9 @@ import { emailHomologacao } from '../services/emails';
 import { appUrl } from '../config/url';
 import {
   atualizarPergunta, cancelarHomologacao, concluirHomologacao, criarHomologacao, criarPergunta, lerHomologacao, listarHomologacoes, listarPerguntas,
-  moverPergunta, novoLinkHomologacao, prorrogarHomologacao,
+  moverPergunta, novoLinkHomologacao, perguntasParaEnvio, prorrogarHomologacao,
 } from '../services/homologacao';
-import { TIPOS_MODELO, ajustarPerguntaDoModelo, type TipoModelo } from '../services/fornecedor-modelos';
+import { TIPOS_MODELO, ajustarPerguntaDoModelo, type TipoModelo, type TipoQuestionario } from '../services/fornecedor-modelos';
 import type { Context } from 'hono';
 import {
   validateBody, homologacaoAjusteSchema, homologacaoConcluirSchema, homologacaoCriarSchema, homologacaoNovoLinkSchema, homologacaoPerguntaAtualizarSchema, perguntaMoverSchema,
@@ -27,6 +27,15 @@ const SO_CONSULTORIA = { error: 'Somente a consultoria conduz a homologação de
 const pid = (c: { req: { param: (k: string) => string | undefined } }) => c.req.param('projectId')!;
 
 // O questionário de um tipo (crítico, médio ou pequeno): o modelo vivo da consultoria, os ajustes e as perguntas próprias do projeto.
+homologacoesApp.get('/perguntas/previa', async (c) => {
+  try {
+    const tipo = c.req.query('tipo') || 'medio';
+    if (!['critico', 'medio', 'pequeno'].includes(tipo)) return c.json({ error: 'tipo deve ser critico, medio ou pequeno' }, 400);
+    // sem as perguntas de OT: elas dependem de o fornecedor estar ligado ao n.ot, e a tela não escolhe fornecedor
+    return c.json({ perguntas: await perguntasParaEnvio(c.env.DB, pid(c), tipo as TipoQuestionario, false) });
+  } catch (e) { return erro500(c, 'Falha ao montar a pré-visualização', e); }
+});
+
 homologacoesApp.get('/perguntas', async (c) => {
   try {
     // grande_provedor devolve o roteiro de conferência do trust center (só do modelo), que a ficha mostra

@@ -21,6 +21,12 @@ import { perguntasDoEnvio, idsDasPerguntasOt, perguntasDoProjeto, type TipoModel
 export const RESPOSTAS = ['sim', 'nao', 'parcial', 'na'] as const;
 export type Resposta = { resposta?: (typeof RESPOSTAS)[number]; justificativa?: string | null };
 export type Respostas = Record<string, Resposta>;
+/** O que o envio congela: as perguntas usadas, sem as de OT quando o fornecedor não está ligado ao n.ot, e sem filha de mãe que ficou de fora. */
+export async function perguntasParaEnvio(db: D1Database, projectId: string, tipo: TipoQuestionario, comOt: boolean): Promise<PerguntaCongelada[]> {
+  const deOt = comOt ? new Set<string>() : new Set(await idsDasPerguntasOt(projectId));
+  return semOrfas((await perguntasDoEnvio(db, projectId, tipo)).filter((p) => !deOt.has(p.id)));
+}
+
 export type PerguntaCongelada = { id: string; tema: string; texto: string; forma?: Forma; depende_de?: string | null; abre_com?: AbreCom | null };
 
 // O conteúdo padrão mora nos modelos da consultoria (migration 0106); reexportado para quem já o importava daqui.
@@ -181,9 +187,7 @@ export async function criarHomologacao(db: D1Database, projectId: string, ator: 
   // Decisão do dono (19/11): as perguntas de OT só vão ao fornecedor ligado ao n.ot. Quem não tem o n.ot pode notar que um questionário
   // tem perguntas a mais (texto genérico, sem citar OT, site ou norma): pista fraca aceita pelo dono.
   const ligadoAoOt = !!(await db.prepare('SELECT 1 FROM ot_fornecedores WHERE project_id = ? AND parte_id = ? LIMIT 1').bind(projectId, parte.id).first());
-  const deOt = ligadoAoOt ? new Set<string>() : new Set(await idsDasPerguntasOt(projectId));
-  // filha cuja mãe ficou de fora (inativa, desligada no projeto, ou de OT filtrada) sai junto
-  const ativas: PerguntaCongelada[] = semOrfas((await perguntasDoEnvio(db, projectId, tipo)).filter((p) => !deOt.has(p.id)));
+  const ativas = await perguntasParaEnvio(db, projectId, tipo, ligadoAoOt);
   if (!ativas.length) return falha(400, 'O questionário deste tipo não tem pergunta ativa');
   const token = genToken();
   const id = genId();
