@@ -101,14 +101,13 @@ window.mfVerNaoRevisadas = () => {
 /** Grava os campos e, se a posição mudou, move. Erro sobe para a janela (`abrirEditor` mostra a mensagem). */
 // `criada` guarda o id da pergunta nova depois do POST: se o mover falhar, tentar de novo não cria outra.
 async function gravarModelo(m, pergunta, corpo, depoisDe, criada = {}) {
-    const base = `/api/v1/fornecedor-modelos/${m.tipo}/perguntas`;
-    if (!pergunta && !criada.id) criada.id = (await api('POST', base, corpo)).id;
+    if (!pergunta && !criada.id) criada.id = (await api('POST', `/api/v1/fornecedor-modelos/${m.tipo}/perguntas`, corpo)).id;
     const id = pergunta ? pergunta.id : criada.id;
-    if ((pergunta && Object.keys(corpo).length) || criada.refeita) await api('PUT', `${base}/${id}`, corpo);
+    if ((pergunta && Object.keys(corpo).length) || criada.refeita) await api('PUT', `/api/v1/fornecedor-modelos/${m.tipo}/perguntas/${id}`, corpo);
     criada.refeita = !pergunta;
     const i = m.perguntas.findIndex((x) => x.id === id);
     const antes = pergunta ? (m.perguntas[i - 1] || null) : null;
-    if (!pergunta || (antes ? antes.id : null) !== depoisDe) await api('POST', `${base}/${id}/mover`, { depois_de: depoisDe });
+    if (!pergunta || (antes ? antes.id : null) !== depoisDe) await api('POST', `/api/v1/fornecedor-modelos/${m.tipo}/perguntas/${id}/mover`, { depois_de: depoisDe });
     showToast(pergunta ? 'Pergunta salva.' : 'Pergunta adicionada.', 'success');
     await redesenhar();
 }

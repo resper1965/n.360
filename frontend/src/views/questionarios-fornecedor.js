@@ -89,15 +89,14 @@ window.questionarioUsar = async function (id, usar) {
 // Pergunta própria: os campos e, se a posição mudou entre as próprias, o mover. A posição só ordena entre as próprias (o modelo vem antes no envio).
 // `criada` guarda o id da pergunta nova depois do POST: se o mover falhar, tentar de novo não cria outra.
 async function gravarPropria(pergunta, corpo, depoisDe, criada = {}) {
-    const base = `/api/v1/projects/${estado.projeto}/homologacoes/perguntas`;
     const lista = proprias();
-    if (!pergunta && !criada.id) criada.id = (await api('POST', base, { ...corpo, tipo: estado.aba })).id;
+    if (!pergunta && !criada.id) criada.id = (await api('POST', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas`, { ...corpo, tipo: estado.aba })).id;
     const id = pergunta ? pergunta.id : criada.id;
-    if ((pergunta && Object.keys(corpo).length) || criada.refeita) await api('PUT', `${base}/${id}`, corpo);
+    if ((pergunta && Object.keys(corpo).length) || criada.refeita) await api('PUT', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/${id}`, corpo);
     criada.refeita = !pergunta;
     const i = lista.findIndex((x) => x.id === id);
     const antes = pergunta ? (lista[i - 1] || null) : null;
-    if (!pergunta || (antes ? antes.id : null) !== depoisDe) await api('POST', `${base}/${id}/mover`, { depois_de: depoisDe });
+    if (!pergunta || (antes ? antes.id : null) !== depoisDe) await api('POST', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/${id}/mover`, { depois_de: depoisDe });
     showToast(pergunta ? 'Pergunta salva.' : 'Pergunta adicionada.', 'success');
     await redesenhar();
 }
