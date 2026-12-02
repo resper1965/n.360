@@ -107,12 +107,15 @@ describe('catálogo versão 2', () => {
     await env.DB.batch([
       ...repetidas.map((id, k) => env.DB.prepare('UPDATE fornecedor_modelo_perguntas SET ordem = ? WHERE id = ?').bind((k + 1) * 10, id)),
       env.DB.prepare('UPDATE fornecedor_modelo_perguntas SET ativa = 1 WHERE id = ?').bind(repetidas[0]),
+      // pergunta que a consultoria criou depois da versão 2, na faixa fixa onde as repetidas iriam (840 = a 2ª delas na conta antiga)
+      env.DB.prepare(`INSERT INTO fornecedor_modelo_perguntas (id, modelo_id, tema, texto, ordem, origem) VALUES ('fp-cat-propria', ?, 'T', 'Pergunta da consultoria', 840, 'consultoria')`).bind(mid),
       env.DB.prepare('UPDATE fornecedor_modelos SET catalogo_versao = 2 WHERE id = ?').bind(mid),
     ]);
     await semearModelos(env.DB, V2);
     const todas = (await lerModelos(env.DB, V2)).find((m) => m.tipo === 'pequeno')!.perguntas;
-    expect(todas.filter((p) => p.ativa)).toHaveLength(83);
+    expect(todas.filter((p) => p.ativa)).toHaveLength(84);
     expect(todas.slice(-8).every((p) => !p.ativa)).toBe(true);
+    expect(todas[todas.length - 9].id).toBe('fp-cat-propria');
     expect(todas.find((p) => p.id === repetidas[0])).toMatchObject({ ativa: 1, ordem: 10 });
     const versao = await env.DB.prepare('SELECT catalogo_versao FROM fornecedor_modelos WHERE id = ?').bind(mid).first<number>('catalogo_versao');
     expect(versao).toBe(CATALOGO_VERSAO);
