@@ -1,4 +1,5 @@
 import { S } from '../state.js';
+import { somenteLeitura, AVISO_SOMENTE_LEITURA } from '../somente-leitura.js';
 import { api } from '../api.js';
 import { showToast, openModal, closeModal, escapeHTML, renderEmptyState, renderSemProjeto, formatarData, traduzStatus, tituloDaTela } from '../ui.js';
 import { produtoAtual } from '../produto.js';
@@ -1137,8 +1138,8 @@ import { montarLista, colunasDe } from '../lista.js';
             return; 
         }
         
-        const isOrgUser = S.user && S.user.role === 'org_user';
-        a.innerHTML = isOrgUser ? '' : `<button data-action="openNewMgmtReviewModal" class="btn btn-primary">+ Nova Análise Crítica</button>`;
+        const isOrgUser = somenteLeitura(S.user);
+        a.innerHTML = isOrgUser ? AVISO_SOMENTE_LEITURA : `<button data-action="openNewMgmtReviewModal" class="btn btn-primary">+ Nova Análise Crítica</button>`;
         
         let list = [];
         try {
@@ -1264,7 +1265,7 @@ import { montarLista, colunasDe } from '../lista.js';
         });
         agendaHtml += `</div>`;
 
-        const isOrgUser = S.user && S.user.role === 'org_user';
+        const isOrgUser = somenteLeitura(S.user);
         const decisionsText = review.decisions || 'Nenhuma decisão registrada ainda.';
         const actionItemsText = review.action_items || 'Nenhuma ação corretiva ou oportunidade definida ainda.';
 
