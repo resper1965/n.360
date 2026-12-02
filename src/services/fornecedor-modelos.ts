@@ -105,11 +105,16 @@ export async function semearModelos(db: D1Database, orgId: string): Promise<void
 const idsRepetidas = (orgId: string, tipo: TipoModelo) =>
   Promise.all(PERGUNTAS_PADRAO.map((_, i) => i + 1).filter((posicao) => !MANTIDAS.includes(posicao)).map((posicao) => idAntiga(orgId, tipo, posicao)));
 
-/** As repetidas ainda desativadas e padrão vão para depois das três mantidas: no editor, a lista segue a ordem da planilha. */
+/**
+ * As repetidas ainda desativadas e padrão vão para o fim do modelo, depois de tudo o que não é repetida (as mantidas e a pergunta que a
+ * consultoria tenha criado): a faixa sai do maior `ordem` atual, na própria instrução, para não colidir com nenhuma.
+ */
 async function repetidasNoFim(db: D1Database, orgId: string, modeloId: string, tipo: TipoQuestionario): Promise<D1PreparedStatement[]> {
-  const base = CATALOGO_FORNECEDOR.filter((p) => p.tipos.includes(tipo)).length + MANTIDAS.length;
-  return (await idsRepetidas(orgId, tipo)).map((id, k) =>
-    db.prepare(`UPDATE fornecedor_modelo_perguntas SET ordem = ? WHERE id = ? AND modelo_id = ? AND ativa = 0 AND origem = 'padrao'`).bind((base + k + 1) * 10, id, modeloId));
+  const ids = await idsRepetidas(orgId, tipo);
+  const lista = JSON.stringify(ids);
+  return ids.map((id, k) => db.prepare(`UPDATE fornecedor_modelo_perguntas
+      SET ordem = (SELECT COALESCE(MAX(ordem), 0) FROM fornecedor_modelo_perguntas WHERE modelo_id = ?1 AND id NOT IN (SELECT value FROM json_each(?3))) + ?4
+    WHERE id = ?2 AND modelo_id = ?1 AND ativa = 0 AND origem = 'padrao'`).bind(modeloId, id, lista, (k + 1) * 10));
 }
 
 async function comandosDoCatalogo(db: D1Database, orgId: string, modeloId: string, tipo: TipoQuestionario): Promise<D1PreparedStatement[]> {

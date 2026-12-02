@@ -25,7 +25,7 @@ Sessão que termina à força (401 confirmado, teto de 24 h) mostra "Sua sessão
 
 ### Questionário do fornecedor: perguntas antigas desativadas no fim da lista
 
-- No editor de modelos e em Fornecedores > Questionários, as nove perguntas genéricas desativadas pela fatia 3 apareciam intercaladas com o catálogo (guardavam a ordem antiga 10, 20, 30...). Agora vão para depois das três mantidas (`catalogo_versao = 3`). O questionário enviado ao fornecedor não muda: ele já levava só as ativas.
+- No editor de modelos e em Fornecedores > Questionários, as nove perguntas genéricas desativadas pela fatia 3 apareciam intercaladas com o catálogo (guardavam a ordem antiga 10, 20, 30...). Agora vão para o fim do modelo, depois das três mantidas e de qualquer pergunta criada pela consultoria (`catalogo_versao = 3`). O questionário enviado ao fornecedor não muda: ele já levava só as ativas.
 - Organização já na versão 2: na próxima leitura só a ordem das desativadas muda; pergunta que a consultoria religou fica ativa e no lugar.
 
 ### Questionário do fornecedor: catálogo padrão da planilha (fatia 3 de 3)
