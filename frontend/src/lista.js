@@ -75,13 +75,14 @@ function desenharCorpo(L) {
 /**
  * Desenha em `alvo` os controles (busca, filtros, contagem, exportar) e a tabela de uma lista já carregada.
  * cfg = { id, colunas, linhas, busca?, buscaDica?, buscaMax?, filtros?, exportar?, vazio?, filtroPainel?, ordenar?, porPagina? } (spec A1).
+ * filtros[] = { chave, rotulo, valor, opcoes?, padrao? }: `padrao` e o valor já escolhido ao montar (a lista abre filtrada).
  * As opções dos filtros saem de todas as linhas. O exportar some enquanto a lista não tem linha.
  * Devolve { atualizar(linhas), filtrarPor(pred, vazio?) }: `atualizar` troca as linhas mantendo busca e filtro; `filtrarPor`
  * soma um filtro da tela (a célula da matriz) sem mexer nas opções dos selects (null tira; `vazio` é o estado sem resultado dele).
  */
 export function montarLista(alvo, cfg) {
     const porPagina = cfg.porPagina || 25;
-    const L = { alvo, cfg, linhas: cfg.linhas || [], busca: '', filtros: {}, porPagina, mostrando: porPagina };
+    const L = { alvo, cfg, linhas: cfg.linhas || [], busca: '', filtros: Object.fromEntries((cfg.filtros || []).filter((f) => f.padrao).map((f) => [f.chave, f.padrao])), porPagina, mostrando: porPagina };
     LISTAS.set(cfg.id, L);
     const args = (...v) => escapeHTML(JSON.stringify(v));
     const campos = [
@@ -89,7 +90,7 @@ export function montarLista(alvo, cfg) {
             <input type="search" class="form-input" id="${escapeHTML(cfg.id)}-busca" maxlength="${Number(cfg.buscaMax) || 120}"${cfg.buscaDica ? ` placeholder="${escapeHTML(cfg.buscaDica)}"` : ''} data-action-input="listaBuscar" data-args='${args(cfg.id)}' data-arg-val></label>` : '',
         ...(cfg.filtros || []).map((f) => `<label class="co-campo"><span class="co-campo-rotulo">${escapeHTML(f.rotulo)}</span>
             <select class="form-select" id="${escapeHTML(cfg.id)}-f-${escapeHTML(f.chave)}" data-action-change="listaFiltrar" data-args='${args(cfg.id, f.chave)}' data-arg-val>
-            <option value="">Todos</option>${opcoesDe(f, L.linhas).map(([v, r]) => `<option value="${escapeHTML(v)}">${escapeHTML(r)}</option>`).join('')}</select></label>`),
+            <option value="">Todos</option>${opcoesDe(f, L.linhas).map(([v, r]) => `<option value="${escapeHTML(v)}"${v === f.padrao ? ' selected' : ''}>${escapeHTML(r)}</option>`).join('')}</select></label>`),
         `<span class="co-contagem" id="${escapeHTML(cfg.id)}-contagem" role="status"></span>`,
         cfg.exportar ? `<button type="button" class="btn btn-secondary btn-sm" data-action="listaExportar" data-args='${args(cfg.id)}'>${escapeHTML(cfg.exportar.rotulo || 'Exportar CSV')}</button>` : '',
     ].join('');
