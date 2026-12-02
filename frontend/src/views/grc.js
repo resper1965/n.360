@@ -1,5 +1,6 @@
 import { rotuloDe } from '../rotulos.js';
 import { S } from '../state.js';
+import { somenteLeitura, AVISO_SOMENTE_LEITURA } from '../somente-leitura.js';
 import { api, API_BASE } from '../api.js';
 import { showToast, openModal, closeModal, escapeHTML, traduzStatus, formatarData, tituloDaTela } from '../ui.js';
 import { navigate } from '../router.js';
@@ -29,8 +30,8 @@ window.__grcCloseExecAudit = function (id) {
         h.textContent = 'Riscos';
         const proj = S.activeProject || S.projects[0];
         if (!proj) { c.innerHTML = window.renderSemProjeto(); return; }
-        const isOrgUser = S.user && S.user.role === 'org_user';
-        a.innerHTML = isOrgUser ? '' : `<button class="btn btn-primary" data-action="openNewRiskModal" data-args='["${proj.id}"]'>+ Novo Risco</button>`;
+        const isOrgUser = somenteLeitura(S.user);
+        a.innerHTML = isOrgUser ? AVISO_SOMENTE_LEITURA : `<button class="btn btn-primary" data-action="openNewRiskModal" data-args='["${proj.id}"]'>+ Novo Risco</button>`;
         
         let risks = [];
         try { risks = await api('GET', `/api/v1/projects/${proj.id}/risks`); } catch (e) { window.falhaDeCarga(c, a, 'Não foi possível carregar os riscos.', e); return; }
