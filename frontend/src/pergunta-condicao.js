@@ -3,7 +3,7 @@ import { escapeHTML } from './ui.js';
 // Editor da condição de uma pergunta do questionário de fornecedor (migration 0123), comum aos modelos da consultoria
 // (prefixo `mf`) e às perguntas do projeto (prefixo `qf`).
 export const ABRE_COM = [['positiva', 'Resposta positiva (sim ou parcial)'], ['negativa', 'Resposta negativa (não)']];
-export const FORMAS = [['escolha', 'Escolha (sim, não, parcial)'], ['texto', 'Texto'], ['documento', 'Documento (arquivo)']];
+export const FORMAS = [['escolha', 'Sim, não, parcial ou não se aplica'], ['texto', 'Resposta escrita'], ['documento', 'Anexo']];
 export const seletorDeForma = (id, atual, rotulo) => `<select class="form-input" id="${id}" aria-label="${escapeHTML(rotulo)}">
     ${FORMAS.map(([v, r]) => `<option value="${v}"${v === (atual || 'escolha') ? ' selected' : ''}>${r}</option>`).join('')}</select>`;
 export const rotuloDaForma = (f) => (FORMAS.find(([v]) => v === f) || FORMAS[0])[1];
