@@ -1,0 +1,64 @@
+name: Gate
+
+# Roda `scripts/ci/gate.sh` (o mesmo portao que o dono e os agentes rodam na maquina) em cada PR do proprio repositorio e grava
+# o status `gate/local` no SHA DA CABECA do PR, que e o que a ruleset da `main` exige. Plano: docs/superpowers/plans/2026-12-03-gate-no-actions.md.
+#
+# NAO use `pull_request_target`, nao dispare em PR de fork e nao de `secrets` a este job: o job executa codigo do PR com um token
+# que escreve status. `test/workflows-gate.test.ts` trava isso.
+#
+# Desligado por padrao no GitHub (o dono habilita; veja docs/runbook-publicacao.md). Em repositorio privado o minuto e cobrado.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Minimo: ler o codigo e gravar o status. Nada mais (sem `checks`, `pull-requests`, `id-token`).
+permissions:
+  contents: read
+  statuses: write
+
+# Push novo no mesmo PR cancela a execucao antiga: o status que conta e o do ultimo commit.
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    # So PR do proprio repositorio (fork nao recebe token com escrita, e nao se executa codigo de fora aqui) e fora de rascunho.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # O padrao em `pull_request` e o merge commit sintetico, que nao e o SHA que a ruleset olha. O checkout do SHA da cabeca faz o
+      # `git rev-parse HEAD` do gate.sh devolver exatamente o SHA onde o status vai. Nao exigimos que contenha a `main` atual:
+      # a ruleset ja barra o merge de branch desatualizada (strict), e o "Atualizar branch" cria outro SHA, que roda de novo.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+            mcp-server-niso/package-lock.json
+      - name: Portao
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_REPO: ${{ github.repository }}
+          GATE_PLAYWRIGHT_DEPS: '1'
+        # Workers pelo nº de CPUs do runner (4 em repo publico, 2 em privado), em vez dos 8 da maquina do dono.
+        run: |
+          export GATE_BACKEND_WORKERS=$(nproc)
+          bash scripts/ci/gate.sh
+      # O gate.sh so avisa quando falha ao gravar o status. Aqui a falta do status derruba o job.
+      - name: Conferir o status gravado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          estado=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/statuses" --jq '[.[] | select(.context == "gate/local")][0].state')
+          echo "gate/local em $HEAD_SHA: $estado"
+          [ "$estado" = "success" ]
