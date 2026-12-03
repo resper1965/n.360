@@ -577,25 +577,35 @@ test('painel: "Por site" a 1280px não estoura o quadro e o botão Abrir é clic
   await expect(page.locator('#content').getByRole('heading', { name: 'SE Norte', exact: true })).toBeVisible();
 });
 
-// Celular: o menu nasce recolhido; o conteúdo fica com a largura útil e o botão abre o menu como gaveta, sem espremer o conteúdo.
-test('375px: o menu lateral nasce recolhido e abre como gaveta sobre o conteúdo', async ({ page }) => {
+// Celular (DS 2.5): não há trilha. O menu fica escondido, o conteúdo ocupa os 375 px e "Abrir menu" abre a gaveta modal por cima.
+test('375px: sem trilha; "Abrir menu" abre a gaveta sobre o conteúdo e Esc, scrim e escolha de item a fecham', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
   await entrar(page);
   await abrirOt(page);
   const larg = (sel) => page.locator(sel).evaluate((x) => Math.round(x.getBoundingClientRect().width));
-  expect(await larg('#sidebar')).toBeLessThanOrEqual(80);
+  const abrir = page.locator('#abrir-menu');
+  await expect(page.locator('#sidebar')).toBeHidden();
+  await expect(abrir).toHaveAccessibleName('Abrir menu');
+  await expect(abrir).toHaveAttribute('aria-expanded', 'false');
   const conteudo = await larg('#content');
-  expect(conteudo).toBeGreaterThanOrEqual(260);
-  await page.locator('#toggle-sidebar').click();
+  expect(conteudo).toBeGreaterThanOrEqual(340); // sem recuo de trilha
+  await abrir.click();
+  await expect(page.locator('#sidebar')).toBeVisible();
   expect(await larg('#sidebar')).toBeGreaterThan(200);
+  await expect(abrir).toHaveAttribute('aria-expanded', 'true');
   expect(await larg('#content')).toBe(conteudo); // a gaveta cobre, não empurra
   await page.keyboard.press('Escape');
-  expect(await larg('#sidebar')).toBeLessThanOrEqual(80); // Esc fecha
-  await expect(page.locator('#toggle-sidebar')).toBeFocused();
-  await page.locator('#toggle-sidebar').click();
+  await expect(page.locator('#sidebar')).toBeHidden(); // Esc fecha
+  await expect(abrir).toBeFocused();
+  await abrir.click();
+  await page.mouse.click(350, 400); // scrim
+  await expect(page.locator('#sidebar')).toBeHidden();
+  await expect(abrir).toBeFocused();
+  await abrir.click();
   await page.locator('#nav-ot-sites').click();
-  expect(await larg('#sidebar')).toBeLessThanOrEqual(80); // escolher um item fecha a gaveta
+  await expect(page.locator('#sidebar')).toBeHidden(); // escolher um item fecha a gaveta
+  await expect(abrir).toBeFocused();
 });
 
 // Deep link /ot/desvios/<id>: abre o site do desvio, em Operação, na aba Desvios, com a linha marcada; recarregar mantém a aba.
