@@ -201,6 +201,6 @@ describe('filtro com valor inicial', () => {
         expect(document.getElementById('lp-f-s').value).toBe('ativa');
         expect(document.getElementById('lp-corpo').textContent).toContain('A');
         expect(document.getElementById('lp-corpo').textContent).not.toContain('B');
-        expect(document.getElementById('lp-contagem').textContent).toBe('1 de 2');
+        expect(document.getElementById('lp-contagem').textContent).toBe('Registros: 1 de 2');
     });
 });

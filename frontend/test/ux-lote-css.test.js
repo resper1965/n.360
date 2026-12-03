@@ -56,11 +56,20 @@ describe('gaveta e trilha no celular (PR-04b)', () => {
         const m = media('(max-width: 640px)');
         expect(m).toMatch(/\.gaveta-scrim:not\(\[hidden\]\)\s*\{[^}]*position:\s*fixed[^}]*inset:\s*0[^}]*background:\s*rgb\(var\(--shade\)/);
     });
-    it('na trilha todos os grupos aparecem e cada item mostra o rótulo sob o ícone', () => {
+    it('até 640 px não há trilha: o conteúdo sem recuo, a gaveta fixa sobre ele e fechada fora do teclado', () => {
         const m = media('(max-width: 640px)');
-        expect(m).toMatch(/\.sidebar\.collapsed \.sidebar-group\s*\{[^}]*max-height:\s*none[^}]*visibility:\s*visible/);
-        expect(m).toMatch(/\.sidebar\.collapsed \.sidebar-nav\s*\{[^}]*flex-direction:\s*column/);
-        expect(m).toMatch(/\.sidebar\.collapsed \.sidebar-nav-text\s*\{[^}]*position:\s*static[^}]*width:\s*auto[^}]*clip-path:\s*none/);
+        expect(m).toMatch(/body\s*\{[^}]*padding-left:\s*0/);
+        expect(m).toMatch(/\.sidebar\s*\{[^}]*position:\s*fixed/);
+        expect(m).toMatch(/\.sidebar\.collapsed\s*\{[^}]*visibility:\s*hidden/);
+        expect(m).not.toMatch(/side-w-rail|sidebar-nav-text/);
+    });
+    it('o botão "Abrir menu" tem 44x44, só aparece no celular e o HTML o declara com nome e aria-expanded', () => {
+        const base = bloco('.menu-abrir {');
+        expect(base).toMatch(/display:\s*none/);
+        expect(base).toMatch(/width:\s*44px[^}]*height:\s*44px/);
+        expect(media('(max-width: 640px)')).toMatch(/\.menu-abrir\s*\{[^}]*display:\s*inline-flex/);
+        const html = Object.values(import.meta.glob('../login.html', { query: '?raw', import: 'default', eager: true }))[0];
+        expect(html).toMatch(/<button[^>]*id="abrir-menu"[^>]*aria-label="Abrir menu"[^>]*aria-expanded="false"[^>]*aria-controls="sidebar"/);
     });
     it('o painel de notificações cabe na tela e os avisos têm alvo de 44 px', () => {
         const m = media('(max-width: 640px)');

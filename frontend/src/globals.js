@@ -715,6 +715,7 @@ window.toggleSidebar = function toggleSidebar() {
             btn.setAttribute('aria-label', label + ' navegação');
             btn.setAttribute('aria-expanded', String(!collapsed));
         }
+        document.getElementById('abrir-menu')?.setAttribute('aria-expanded', String(!collapsed));
         // Recolhida o menu de conta não cabe ancorado no rodapé estreito.
         if (collapsed && typeof closeAccountMenu === 'function') closeAccountMenu();
         const dica = document.getElementById('sidebar-dica');

@@ -278,6 +278,10 @@
         .sidebar { flex: 0 0 var(--side-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100vh; overflow: hidden; z-index: 100; transition: flex-basis var(--normal) var(--ease-out); }
         .sidebar.collapsed { flex-basis: var(--side-w-rail); }
         .gaveta-scrim { display: none; }
+        /* "Abrir menu": só no celular (a trilha e o menu expandido não precisam dele) */
+        .menu-abrir { display: none; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; background: none; border: 1px solid var(--border); color: var(--text); cursor: pointer; }
+        .menu-abrir svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+        .menu-abrir:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
         .sidebar.collapsed .sidebar-label, .sidebar.collapsed .sidebar-brand { display: none; }
         /* Recolhida, o texto do item sai só da vista (nunca display:none): o link continua com nome acessível, e a dica
            (.sidebar-dica, globals.js) mostra o nome ao passar o mouse e ao focar. Vale para os três produtos. */
@@ -2343,12 +2347,13 @@ ul.at-ajuda { padding-left: 1.25em; }
 .tc-leitura dt { font-weight: 600; margin-top: 8px; }
 .tc-leitura dd { margin: 0; }
 
-/* Celular (até 640px): o menu lateral nasce recolhido (trilha de ícones) e o botão « / » o abre por cima do conteúdo, como gaveta;
-   o conteúdo ganha a largura toda menos a trilha. Acima de 640px nada muda. */
+/* Celular (até 640px, NESS Design System 2.5): não há trilha. O menu é uma gaveta modal que o botão "Abrir menu" do cabeçalho abre por cima
+   do conteúdo; fechada, sai da tela e do teclado (visibility). O conteúdo ocupa a largura toda. Acima de 640px nada muda. */
 @media (max-width: 640px) {
-    body { padding-left: var(--side-w-rail); }
-    .sidebar { position: fixed; top: 0; left: 0; flex: none; width: var(--side-w-rail); }
-    .sidebar:not(.collapsed) { width: var(--side-w); }
+    body { padding-left: 0; }
+    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; flex: none; width: min(var(--side-w), 85vw); height: auto; box-shadow: var(--shadow-lg); }
+    .sidebar.collapsed { visibility: hidden; }
+    .menu-abrir { display: inline-flex; }
     .header { height: auto; min-height: var(--hdr-h); padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
     .header-left { gap: 8px; flex-wrap: wrap; flex-basis: 100%; }
     .header-actions { flex-wrap: wrap; }
@@ -2359,15 +2364,10 @@ ul.at-ajuda { padding-left: 1.25em; }
     .header-title { font-size: 18px; overflow-wrap: normal; word-break: normal; }
     #content.content { padding: 16px 12px !important; }
     .sidebar-toggle { width: 44px; height: 44px; }
-    .sidebar.collapsed .sidebar-logo { padding: 0 14px; }
     .notif-badge { min-width: 44px; min-height: 44px; }
     .pn-regua { grid-template-columns: 1fr; }
     /* Gaveta: o fundo escurece e o clique nele fecha (gaveta.js); o conteúdo atrás fica inerte. */
     .gaveta-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 90; background: rgb(var(--shade) / 0.5); }
-    /* Trilha: todos os grupos à vista (os títulos dos grupos não cabem em 72 px) e o nome de cada item sob o ícone, em até 2 linhas. */
-    .sidebar.collapsed .sidebar-group { max-height: none; visibility: visible; border-bottom: 1px solid var(--border); }
-    .sidebar.collapsed .sidebar-nav { flex-direction: column; justify-content: center; height: auto; gap: 2px; padding: 6px 4px; }
-    .sidebar.collapsed .sidebar-nav-text { position: static; width: auto; height: auto; overflow: hidden; clip: auto; clip-path: none; white-space: normal; text-align: center; font-size: var(--fs-xs); line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
     .notif-dropdown { max-height: 60vh; }
     .notif-item { min-height: 44px; padding: 12px 16px; font-size: 0.8rem; }
     .ot-regua { gap: 0.25rem 1rem; }

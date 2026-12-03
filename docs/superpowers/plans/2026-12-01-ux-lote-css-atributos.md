@@ -18,7 +18,7 @@ Arquivo de teste novo: `frontend/test/ux-lote-css.test.js`. Rodar: `cd frontend 
 
 ## Tarefa 3 - Gaveta (PR-04 b, D-01: completar a gaveta)
 - `gaveta.js`: scrim (`.gaveta-scrim`) e `inert` no `.main` enquanto a gaveta está aberta (observa a classe `collapsed`).
-- ≤640 px a trilha mostra todos os grupos e o rótulo de cada item sob o ícone; painel de notificações com 60vh e itens de 44 px.
+- Revisto (DS 2.5): ≤640 px não há trilha. Botão "Abrir menu" (`#abrir-menu`) no cabeçalho, gaveta modal com foco preso, Esc, clique no scrim e escolha de item fechando e devolvendo o foco; `body{padding-left:0}`. Painel de notificações com 60vh e itens de 44 px.
 
 ## Tarefa 4 - Listas e menu
 - `lista.js`: contador com unidade ("Itens: 12 de 30"), some em lista vazia. "Mostrando 15 de N" no sino.
