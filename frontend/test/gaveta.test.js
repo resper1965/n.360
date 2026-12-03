@@ -143,4 +143,20 @@ describe('gaveta do menu no celular', () => {
         mq.matches = false; mudou(); await tick();
         expect(document.getElementById('toggle-sidebar').getAttribute('aria-label')).toBe('Recolher navegação');
     });
+
+    it('com a entrada/reautenticação visível o Tab e o Esc não são da gaveta', async () => {
+        abrir(); iniciar(document, { matches: true });
+        abrir(); await tick();
+        document.body.insertAdjacentHTML('beforeend', '<div id="login-overlay"><input id="reauth-password"></div>');
+        document.getElementById('reauth-password').focus();
+        const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        document.dispatchEvent(tab);
+        expect(tab.defaultPrevented).toBe(false);
+        expect(document.activeElement.id).toBe('reauth-password');
+        tecla('Escape');
+        expect(fechada()).toBe(false);
+        document.getElementById('login-overlay').classList.add('hidden'); // escondida de novo: a gaveta volta a prender o foco
+        tecla('Escape');
+        expect(fechada()).toBe(true);
+    });
 });

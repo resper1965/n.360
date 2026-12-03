@@ -42,7 +42,9 @@ export function iniciarGaveta(doc = document, mq = window.matchMedia('(max-width
     menu.addEventListener('click', (e) => { if (aberta() && e.target.closest('.sidebar-nav')) setTimeout(fechar, 0); }, { signal });
     doc.addEventListener('keydown', (e) => {
         // com modal ou pergunta de descarte aberto (menu de conta), o Esc e o Tab são deles
-        if (!aberta() || e.defaultPrevented || doc.querySelector('.modal-overlay.open, .confirmar')) return;
+        // idem a entrada/reautenticação (#login-overlay visível): o Tab e o Esc são dela, a barra está inert
+        const entrada = doc.getElementById('login-overlay');
+        if (!aberta() || e.defaultPrevented || doc.querySelector('.modal-overlay.open, .confirmar') || (entrada && !entrada.classList.contains('hidden'))) return;
         if (e.key === 'Escape') { fechar(); return; }
         if (e.key !== 'Tab') return;
         // foco preso: Tab no último volta ao primeiro, Shift+Tab no primeiro vai ao último

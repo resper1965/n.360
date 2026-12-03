@@ -1493,6 +1493,10 @@ window.pedirReautenticacao = function pedirReautenticacao() {
         ['standard-login-box', 'first-login-reset-box', 'mfa-login-box', 'forgot-password-box', 'legal-accept-box']
             .forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
         caixa.style.display = 'flex';
+        // No celular a gaveta aberta ficaria com o inert do conteúdo e o Tab preso nela: fecha-a antes de mostrar a entrada
+        const sb = document.getElementById('sidebar');
+        if (window.matchMedia?.('(max-width: 640px)').matches && sb && !sb.classList.contains('collapsed')) window.toggleSidebar();
+        document.querySelector('.main')?.removeAttribute('inert');
         mostrarEntrada(true);
         document.getElementById('reauth-password')?.focus();
     };

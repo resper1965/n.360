@@ -89,3 +89,15 @@ describe('menu de conta dentro da gaveta (celular)', () => {
         delete window.matchMedia;
     });
 });
+
+describe('reautenticação com a gaveta aberta (celular)', () => {
+    it('fecha a gaveta antes de mostrar a entrada e o foco vai à senha', () => {
+        document.body.innerHTML = `<div id="login-overlay" class="hidden"><div id="reauth-box" style="display:none"><span id="reauth-email"></span><input id="reauth-password"></div></div>
+            <nav id="sidebar" class="sidebar"><button id="toggle-sidebar"></button></nav><main class="main" inert></main>`;
+        window.matchMedia = () => ({ matches: true });
+        window.pedirReautenticacao();
+        expect(document.getElementById('sidebar').classList.contains('collapsed')).toBe(true);
+        expect(document.activeElement.id).toBe('reauth-password');
+        delete window.matchMedia;
+    });
+});
