@@ -2019,7 +2019,7 @@ window.renderSelfServiceBlock = function renderSelfServiceBlock(c, blocks) {
                 <div style="font-size:0.75rem;color:var(--muted)">Assessment Self-Service para ${escapeHTML(window._ssData.client_name)}</div>
                 <div style="margin-top:0.5rem;font-size:var(--fs-xs);color:var(--muted)">Bloco ${idx + 1} de ${total}</div>
                 <div style="height:4px;background:rgb(var(--wash) / 0.1);margin-top:0.75rem">
-                    <div style="width:100%;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(${((idx + 1) / total).toFixed(3)});transition:transform 0.3s"></div>
+                    <div style="width:100%;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(${((idx + 1) / total).toFixed(3)});transition:transform var(--slow)"></div>
                 </div>
             </div>
             <div class="card" style="padding:1.5rem">

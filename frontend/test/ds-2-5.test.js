@@ -18,11 +18,19 @@ describe('tokens (DS 2.5)', () => {
         expect(bloco(':root {')).toMatch(/--dur-exit:\s*150ms/);
         expect(bloco(':root {')).toMatch(/--slow:\s*250ms/);
         const longas = [];
-        for (const m of CSS.matchAll(/\b(?:transition|animation)\s*:[^;{}]*/g)) {
-            if (/infinite|pulse-highlight/.test(m[0])) continue; // laços (esqueleto, pulso) e o realce de 3 s de um item novo não são transição de interface
+        // inline de globals.js e ui.js (style="...transition:transform 0.3s")
+        const JS = Object.values(import.meta.glob(['../src/globals.js', '../src/ui.js'], { query: '?raw', import: 'default', eager: true })).join('\n');
+        for (const m of (CSS + '\n' + JS).matchAll(/\b(?:transition|animation)\s*:[^;{}]*/g)) {
+            if (/infinite|pulse-highlight/.test(m[0]) && !/pulse-node/.test(m[0])) continue; // laços (esqueleto, pulso) e o realce de 3 s de um item novo não são transição de interface
             for (const d of m[0].matchAll(/(?<![\w.-])(\d*\.?\d+)(ms|s)\b/g)) if (parseFloat(d[1]) * (d[2] === 's' ? 1000 : 1) > 250) longas.push(m[0].trim());
         }
         expect(longas).toEqual([]);
+    });
+});
+
+describe('sem laço decorativo', () => {
+    it('só o esqueleto pulsa: pulse-node (roadmap) não anima em laço', () => {
+        expect(CSS).not.toMatch(/animation:[^;}]*pulse-node/);
     });
 });
 
@@ -50,6 +58,14 @@ describe('saída animada (Dialog, Drawer, Menu)', () => {
         expect(r?.[1]).toMatch(/\.mais-acoes-lista/);
         expect(r?.[1]).toMatch(/\.account-menu/);
         expect(r?.[1]).toMatch(/\.notif-dropdown/);
+    });
+    it('o scrim tem posição e fundo próprios (esmaece de verdade) e não captura clique ao sair', () => {
+        const m = CSS.slice(CSS.lastIndexOf('@media (max-width: 640px)'));
+        expect(m).toMatch(/\n\s*\.gaveta-scrim \{ position:\s*fixed[^}]*inset:\s*0[^}]*z-index:\s*90[^}]*background:/);
+        expect(bloco('.gaveta-scrim[hidden]', m)).toMatch(/pointer-events:\s*none/);
+    });
+    it('movimento reduzido tira também o atraso de visibility da gaveta', () => {
+        expect(CSS).toMatch(/prefers-reduced-motion: reduce\)\s*\{[^}]*\.sidebar\.collapsed\s*\{[^}]*visibility 0s/);
     });
     it('movimento reduzido continua zerando as durações', () => {
         expect(CSS).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\*, \*::before, \*::after\s*\{[^}]*transition-duration:\s*0\.01ms/);
@@ -90,11 +106,16 @@ describe('quebra de linha em 320 px (DS 2.5)', () => {
         const r = bloco('.btn-primary, .btn-secondary, .btn-ghost, .btn {') || bloco('.btn, .btn-primary');
         expect(r).toMatch(/white-space:\s*normal/);
         expect(r).toMatch(/max-width:\s*100%/);
-        expect(r).toMatch(/overflow-wrap:\s*anywhere/);
+        expect(r).toMatch(/overflow-wrap:\s*break-word/);
+    });
+    it('não usa overflow-wrap: anywhere em botão nem título (tira a largura mínima e quebra palavra no meio)', () => {
+        expect(bloco('.btn, .btn-primary, .btn-secondary, .btn-ghost {')).toMatch(/overflow-wrap:\s*break-word/);
+        expect(bloco('.page-title {')).not.toMatch(/anywhere/);
+        expect(bloco('.btn, .btn-primary, .btn-secondary, .btn-ghost {')).not.toMatch(/anywhere/);
     });
     it('cabeçalho de página: título e ações quebram sem se sobrepor', () => {
         expect(bloco('.page-title {')).toMatch(/min-width:\s*0/);
-        expect(bloco('.page-title {')).toMatch(/overflow-wrap:\s*anywhere/);
+        expect(bloco('.page-title {')).toMatch(/overflow-wrap:\s*break-word/);
         expect(bloco('.page-header-band .header-actions-group {')).toMatch(/flex-wrap:\s*wrap/);
     });
     it('tooltip da trilha recolhida quebra em até 240 px', () => {

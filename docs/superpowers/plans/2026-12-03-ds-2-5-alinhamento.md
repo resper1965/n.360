@@ -23,7 +23,9 @@ Fonte: `CHANGELOG.md` 2.5.0 e `tokens.json` do DS. Testes de fonte em `frontend/
 
 `#7fd6f6` sobre `#16191f` 10,8:1, sobre `#0e1116` 11,6:1, sobre `#1e232b` 9,7:1 (calculado; teste novo). `--slow` 300 -> 250 ms e os
 `0.3s`/`0.4s` soltos (`modalIn`, `scaleIn`, `fadeIn`, `.sidebar-group`) passam a `var(--slow)`: nada acima de 250 ms no produto. Ficam
-fora da regra os laços (`infinite`) e o realce de 3 s `pulse-highlight` de item novo.
+fora da regra os laços do esqueleto (`infinite`) e o realce de 3 s `pulse-highlight` de item novo (exceção deliberada: um único pulso de destaque, não transição de interface). O laço decorativo `pulse-node` do roadmap foi removido (o DS só permite laço no esqueleto); o nó em andamento fica estático. A varredura do teste lê também o `style="..."` inline de `globals.js` e `ui.js`.
+
+Revisão no Chrome: `overflow-wrap: anywhere` tirava a largura mínima do botão e quebrava palavra no meio; vale `break-word`. O scrim leva posição e fundo na regra base (senão não esmaece). Com movimento reduzido o atraso de `visibility` da gaveta também é zerado.
 
 ```css
 --accent-text-strong: #7fd6f6; /* texto de destaque / hover de texto: 10,8:1 sobre o card */
@@ -61,8 +63,8 @@ Quem passa `render` próprio ou HTML pronto em linha-array de texto não é alte
 
 ## Tarefa 4: quebra de linha em 320 px
 
-`.btn`/`.btn-primary`/`.btn-secondary`/`.btn-ghost`: `max-width:100%; white-space:normal; overflow-wrap:anywhere` (a regra `td .acoes-linha .btn`
-com `nowrap` é mais específica e continua). `.page-title` com `min-width:0; overflow-wrap:anywhere`; `.header-actions-group` com `flex-wrap`.
+`.btn`/`.btn-primary`/`.btn-secondary`/`.btn-ghost`: `max-width:100%; white-space:normal; overflow-wrap:break-word` (a regra `td .acoes-linha .btn`
+com `nowrap` é mais específica e continua). `.page-title` com `min-width:0; overflow-wrap:break-word`; `.header-actions-group` com `flex-wrap`.
 `.sidebar-nav .tooltip` com `white-space:normal; width:max-content; max-width:240px`.
 
 ## Verificação

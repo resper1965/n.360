@@ -1,6 +1,6 @@
 // Menu como gaveta modal no celular (até 640px, NESS Design System 2.5): não há trilha. O botão "Abrir menu" do cabeçalho abre a
 // navegação por cima do conteúdo; scrim, foco preso, Esc, clique fora e escolha de item fecham e devolvem o foco ao botão.
-// O CSS cobre o layout; aqui ficam o estado inicial, o scrim, o inert e o foco. Sem animação: a gaveta abre e fecha também pelo teclado.
+// O CSS cobre o layout; aqui ficam o estado inicial, o scrim, o inert e o foco. A saída animada (150 ms) é só CSS e só com ponteiro; pelo teclado a gaveta abre e fecha sem animação.
 const FOCAVEL = 'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 // Fora da vista = não recebe foco: grupo de menu recolhido, hidden ou display:none inline (itens que o papel não usa).
 const visivel = (el) => !el.closest('[hidden], [style*="display:none"], [style*="display: none"]') && el.closest('.sidebar-group')?.classList.contains('expanded') !== false;
