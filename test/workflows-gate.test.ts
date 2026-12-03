@@ -48,12 +48,15 @@ describe('gate.yml', () => {
       expect(j, n).toMatch(/if: .*vars\.GATE_NO_ACTIONS == 'true'/);
       expect(j, n).toMatch(/github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
       expect(j, n).toMatch(/github\.event\.pull_request\.draft == false/);
+      // `edited` so vale quando mudou a base; titulo/descricao nao re-disparam o gate de 25-35 min.
+      expect(j, n).toMatch(/\(github\.event\.action != 'edited' \|\| github\.event\.changes\.base != null\)/);
     }
   });
 
   it('o job status roda mesmo com o gate reprovado, mas nao quando cancelado', () => {
     expect(job('status')).toMatch(/needs: gate/);
-    expect(job('status')).toMatch(/if: always\(\) && needs\.gate\.result != 'cancelled' &&/);
+    expect(job('status')).toMatch(/if: !cancelled\(\) &&/);
+    expect(job('status')).not.toMatch(/always\(\)/);
   });
 
   it('permissao padrao so le; statuses write apenas em pendente e status', () => {
