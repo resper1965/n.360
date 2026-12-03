@@ -377,7 +377,7 @@ export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', 
         return `<li><span>${escapeHTML(t)}</span>${ac || ''}</li>`;
     }).join('')}</ul>` : '';
     return `<div class="empty-state fade-in"${id ? ` id="${escapeHTML(id)}"` : ''}>`
-        + (titulo ? `<h3>${escapeHTML(titulo)}</h3>` : '')
+        + (titulo ? `<h2>${escapeHTML(titulo)}</h2>` : '')
         + (texto ? `<p class="empty-hint">${escapeHTML(texto)}</p>` : '')
         + lista
         + (acao ? `<div class="empty-action">${acao}</div>` : '')
@@ -396,8 +396,23 @@ export function renderErrorState(mensagem, { texto = '', acao = 'render', args =
     const semAcesso = !!erro && erro.status === 403;
     const botao = semAcesso || !acao ? ''
         : `<div class="empty-action"><button type="button" class="btn btn-primary" data-action="${escapeHTML(acao)}"${args ? ` data-args='${escapeHTML(JSON.stringify(args))}'` : ''}>Tentar de novo</button></div>`;
-    return `<div class="error-state" role="alert"><h3>${escapeHTML(mensagem)}</h3>`
-        + `<p>${escapeHTML(semAcesso ? TEXTO_SEM_ACESSO : (texto || TEXTO_FALHA))}</p>${botao}</div>`;
+    return `<div class="error-state" role="alert"><h2>${escapeHTML(mensagem)}</h2>`
+        + `<p>${escapeHTML(semAcesso ? TEXTO_SEM_ACESSO : (texto || TEXTO_FALHA))}</p>${codigoDoErro(erro)}${botao}</div>`;
+}
+
+// Código curto para o usuário citar ao suporte: status e início do request_id do servidor. Nunca a mensagem nem o corpo.
+function codigoDoErro(erro) {
+    const status = Number.isInteger(erro?.status) ? erro.status : 0;
+    const rid = String(erro?.body?.request_id ?? '').match(/^[0-9a-f]{8}/i)?.[0] || '';
+    const cod = [status ? `Código ${status}` : '', rid].filter(Boolean).join(' · ');
+    return cod ? `<p class="error-codigo">${escapeHTML(cod)}</p>` : '';
+}
+
+/** Carregando é skeleton (o desenho da tela final, DS 2.5), nunca spinner. `o` diz o quê: "Carregando os riscos…". */
+export function renderCarregando(o = '') {
+    const b = (cls) => `<div class="pn-esq ${cls}"></div>`;
+    return `<div class="carregando" role="status" aria-busy="true"><p class="carregando-texto">Carregando${o ? ` ${escapeHTML(o)}` : ''}…</p>`
+        + `${b('pn-esq-titulo')}${b('pn-esq-texto')}${b('pn-esq-linha')}${b('pn-esq-linha')}${b('pn-esq-linha')}</div>`;
 }
 
 /** A carga principal da tela falhou: limpa as ações do cabeçalho ("Novo…" sobre dado que não carregou) e mostra o erro. */

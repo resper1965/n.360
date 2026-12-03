@@ -552,8 +552,11 @@
 
         /* ——— STATES ——————————————————————————————————————— */
         .loading { text-align: center; padding: 3rem; color: var(--text-dim); font-size: 0.85rem; }
-        .loading::after { content: ''; display: block; width: 24px; height: 24px; margin: 1rem auto 0; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
+        /* Carregando é skeleton, não spinner (DS 2.5): o markup antigo `<div class="loading">` vira três barras pulsando. */
+        .loading::after { content: ''; display: block; height: 108px; margin: 0 auto; max-width: 720px; background: repeating-linear-gradient(to bottom, var(--surface-2) 0 28px, transparent 28px 40px); animation: pn-pulso 1.4s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .loading::after { animation: none; } }
+        .carregando { padding: 1rem 0; }
+        .carregando-texto { margin: 0 0 1rem; font-size: 0.85rem; color: var(--text-dim); }
 
         /* --- ROADMAP DE ADEQUAÃ‡ÃƒO (MONITOR) --- */
 
@@ -593,7 +596,7 @@
         .error { color: var(--danger-ink); text-align: center; padding: 2rem; font-size: 0.85rem; }
         /* Estado vazio único (renderEmptyState em ui.js): o que falta, por que importa, a ação. */
         .empty-state { text-align: center; padding: 3rem 1.5rem; color: var(--text-dim); border: 1px dashed var(--border); }
-        .empty-state h3 { font-family: var(--font-head); font-weight: 500; font-size: 1rem; margin: 0; color: var(--text); }
+        .empty-state h2 { font-family: var(--font-head); font-weight: 500; font-size: 1rem; margin: 0; color: var(--text); }
         .empty-state p { margin: 0.5rem auto 0; max-width: 65ch; font-size: 0.85rem; line-height: 1.5; color: var(--text-dim); }
         .empty-action { margin-top: 1.25rem; display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
         .empty-list { list-style: none; margin: 1rem auto 0; padding: 0; max-width: 65ch; text-align: left; font-size: 0.85rem; line-height: 1.5; color: var(--text); }
@@ -607,8 +610,9 @@
         .empty-state-compacto .empty-action { justify-content: flex-start; margin-top: 8px; }
         /* Estado de erro único (renderErrorState em ui.js): a carga falhou, nunca o vazio; "Tentar de novo" refaz a tela. */
         .error-state { text-align: center; padding: 3rem 1.5rem; border: 1px solid color-mix(in oklab, var(--danger) 45%, var(--border)); background: color-mix(in oklab, var(--danger) 7%, transparent); }
-        .error-state h3 { font-family: var(--font-head); font-weight: 600; font-size: 1rem; margin: 0; color: var(--text); }
+        .error-state h2 { font-family: var(--font-head); font-weight: 600; font-size: 1rem; margin: 0; color: var(--text); }
         .error-state p { margin: 0.5rem auto 0; max-width: 65ch; font-size: 0.85rem; line-height: 1.5; color: var(--text-2); }
+        .error-state .error-codigo { margin-top: 0.5rem; font-family: var(--font-mono, monospace); font-size: 12px; color: var(--text-dim); }
         /* Erro de campo de formulário: junto do campo, ligado por aria-describedby; vazio não ocupa espaço. */
         .campo-erro { margin: 4px 0 0; font-size: 12px; color: var(--danger-ink); }
         .campo-erro:empty { display: none; }
