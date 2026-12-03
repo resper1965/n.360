@@ -124,7 +124,7 @@ async function renderDocumentos(c, h, a) {
             <ul class="t-sm">${cob.sem_cobertura.map((x) => `<li>${escapeHTML(x.title)}</li>`).join('')}</ul></details>` : ''}` : '';
     c.innerHTML = indicador + aviso + '<div id="documentos-lista"></div>';
     montarLista(c.querySelector('#documentos-lista'), {
-        id: 'documentos',
+        id: 'documentos', unidade: 'Documentos',
         linhas: arvore(docs),
         colunas: colunasDe(['Documento', 'Tipo', 'Controles', 'Situação', 'Versão', 'Revisão', 'Dono', 'Aprovação', 'Ações'], celulas),
         busca: ({ doc: d }) => `${d.titulo} ${nomeDaParte(d.dono_parte_id)}`,

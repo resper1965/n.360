@@ -94,7 +94,7 @@ describe('as listas de destino abrem filtradas, com o chip', () => {
         await window.renderTitular(el('c'), el('h'), el('a'));
         expect(linhas()).toHaveLength(1);
         expect(linhas()[0]).toContain('PT-2');
-        expect(el('pt-contagem').textContent).toBe('1 de 2');
+        expect(el('pt-contagem').textContent).toBe('Pedidos: 1 de 2');
         expect(chip().getAttribute('role')).toBe('status');
         expect(chip().textContent.replace(/\s+/g, ' ')).toContain('Filtro: atrasados — limpar');
         const limpar = chip().querySelector('[data-action="limparFiltroPainel"]');
@@ -129,7 +129,7 @@ describe('as listas de destino abrem filtradas, com o chip', () => {
         ], 'GET /api/v1/parametros-legais': [] });
         await window.renderTitular(el('c'), el('h'), el('a'));
         expect(linhas().map((t) => t.includes('IN-2'))).toEqual([true]);
-        expect(el('in-contagem').textContent).toBe('1 de 2');
+        expect(el('in-contagem').textContent).toBe('Incidentes: 1 de 2');
         expect(chip().textContent).toContain('comunicação atrasada');
     });
 

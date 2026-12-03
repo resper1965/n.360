@@ -187,7 +187,7 @@ window.__grcCloseExecAudit = function (id) {
             </div>
         `;
         listaRiscos = montarLista(c.querySelector('#riscos-lista'), {
-            id: 'riscos',
+            id: 'riscos', unidade: 'Riscos',
             // Todas as linhas (as opções dos filtros vêm da lista inteira); a célula da matriz entra por `filtrarPor`.
             linhas: risks,
             colunas: colunasDe(['Ameaça', 'Ativo', 'Nível', 'Residual', 'Tratamento', 'Status', 'Aceite', 'Responsável', ''], (r) => [
@@ -601,7 +601,7 @@ window.__grcCloseExecAudit = function (id) {
             <div id="fornecedores-lista"></div>
         `;
         montarLista(c.querySelector('#fornecedores-lista'), {
-            id: 'fornecedores',
+            id: 'fornecedores', unidade: 'Fornecedores',
             linhas: vendors,
             colunas: colunasDe(['Fornecedor', 'Categoria', 'Índice de confiança', 'DPA', 'Certificações', 'Nível de diligência', 'Ações'], celulas),
             busca: v => v.name,
@@ -964,7 +964,7 @@ window.__grcCloseExecAudit = function (id) {
             <div id="treinamento-lista"></div>
         `;
         montarLista(c.querySelector('#treinamento-lista'), {
-            id: 'treinamento',
+            id: 'treinamento', unidade: 'Treinamentos',
             linhas: records,
             colunas: colunasDe(['Treinamento', 'Colaborador', 'Pontuação (%)', 'Data de conclusão', 'Evidência', 'Status', 'Ações'], celulas),
             busca: r => `${r.employee_name} ${r.training_name}`,
@@ -1276,7 +1276,7 @@ window.__grcCloseExecAudit = function (id) {
         `;
         // Vindo do painel, a lista abre filtrada pela situação do item, com o chip para limpar (filtroPainel do componente).
         montarLista(c.querySelector('#capa-lista'), {
-            id: 'capa',
+            id: 'capa', unidade: 'Ações',
             linhas: items,
             colunas: colunasDe(['Título da Ação', 'Responsável', 'Prazo', 'Severidade', 'Status', 'Ações'], celulas),
             busca: ca => `${ca.title} ${ca.assigned_to_parte_nome || ca.assigned_to || ''}`,
@@ -1602,7 +1602,7 @@ window.__grcCloseExecAudit = function (id) {
         const tipo = au => au.audit_type || 'Internal';
         const situacao = au => au.status || 'Planned';
         montarLista(c.querySelector('#auditorias-lista'), {
-            id: 'auditorias',
+            id: 'auditorias', unidade: 'Auditorias',
             linhas: audits,
             colunas: colunasDe(['Título da Auditoria', 'Tipo', 'Auditor Responsável', 'Data Agendada', 'Achados', 'Status', 'Ações'], celulas),
             busca: au => au.title,
@@ -1757,7 +1757,7 @@ window.__grcCloseExecAudit = function (id) {
 
     async function renderAuditExecution(c, h, a) {
         h.textContent = 'Executar Auditoria Interna';
-        a.innerHTML = `<button data-action="navigate" data-args='["audits"]' class="btn borda-cor">Voltar ao Calendário</button>`;
+        a.innerHTML = `<button data-action="navigate" data-args='["audits"]' class="btn borda-cor">Voltar às auditorias</button>`;
         if (!S.activeAuditId) {
             c.innerHTML = '<div class="p-8 t-center t-dim">Selecione uma auditoria no calendário.</div>';
             return;
@@ -1862,7 +1862,7 @@ window.__grcCloseExecAudit = function (id) {
             `;
             c.innerHTML = html;
         } catch(e) {
-            // `a` fica: "Voltar ao Calendário" continua valendo.
+            // `a` fica: "Voltar às auditorias" continua valendo.
             window.falhaDeCarga(c, null, 'Não foi possível carregar a execução da auditoria.', e);
         }
     }

@@ -45,6 +45,11 @@ describe('cabeçalho do site', () => {
         expect(render(sit('pedir_base', { etapa: 4, base_devolvida_em: '2026-11-20 10:00:00' }), EQ).textContent).toContain('Base devolvida em 20/11/2026\n');
     });
 
+    it('aguardar_base: quem pediu a base lê "Aguardando outro Gestor", não "Sua decisão"', () => {
+        expect(render(sit('aguardar_base', { eu_pedi_a_base: true }), GE).textContent).toContain('Aguardando outro Gestor aprovar a base');
+        expect(render(sit('aguardar_base', { eu_pedi_a_base: true }), GE).textContent).not.toContain('Sua decisão');
+        expect(render(sit('aguardar_base', { eu_pedi_a_base: false }), GE).textContent).toContain('Sua decisão: aprovar a base');
+    });
     it('aguardar_base: quem pediu a base (eu_pedi_a_base) não vê Aprovar, vê a nota; Devolver fica', () => {
         const c = render(sit('aguardar_base', { eu_pedi_a_base: true }), GE);
         expect(c.querySelector('[data-action="otAprovarBase"]')).toBeNull();
@@ -61,7 +66,7 @@ describe('cabeçalho do site', () => {
         ['aguardar_lote', { lote_em_revisao_id: 'k1' }, 'Aguardando o Gestor decidir o lote', 'otIrParaLote'],
         ['levantar', {}, 'Levante os ativos do site', 'otNovoLevantamentoDoSite'],
         ['pedir_base', {}, 'Tudo aprovado: peça a aprovação da base', 'otPedirBase'],
-        ['aguardar_base', {}, 'Aguardando o Gestor aprovar a base', 'otAprovarBase'],
+        ['aguardar_base', {}, 'Sua decisão: aprovar a base', 'otAprovarBase'],
     ])('%s: texto e um só primário', (passo, extra, texto, acao) => {
         const c = render(sit(passo, extra), GE);
         expect(c.textContent).toContain(texto);

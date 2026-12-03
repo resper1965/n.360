@@ -55,14 +55,15 @@ function desenharCorpo(L) {
     const mostrar = itens.slice(0, L.mostrando);
     const resto = itens.length - mostrar.length;
     const contagem = L.alvo.querySelector(`[id="${L.cfg.id}-contagem"]`);
-    if (contagem) contagem.textContent = itens.length !== total ? `${itens.length} de ${total}` : `${total}`;
+    // Com unidade ("Áreas: 3 de 12") e sem nada quando a lista está vazia: um "0" solto é lido como "zero" por quem usa leitor de tela.
+    if (contagem) contagem.textContent = !total ? '' : `${L.cfg.unidade || 'Registros'}: ${itens.length !== total ? `${itens.length} de ${total}` : total}`;
     const exportar = L.alvo.querySelector('[data-action="listaExportar"]');
     if (exportar) exportar.hidden = !total;
     const vazio = L.cfg.vazio || { titulo: 'Nenhum registro encontrado.' };
     // O `ctx` chega como 2º argumento de cada `render`: com busca ou filtro ativo, a tela pode desenhar a lista plana.
     const ctx = { filtrando };
     let tabela;
-    if (itens.length) tabela = renderDataTable(L.cfg.colunas.map((c) => (c.render ? { ...c, render: (l) => c.render(l, ctx) } : c)), mostrar);
+    if (itens.length) tabela = renderDataTable(L.cfg.colunas.map((c) => (c.render ? { ...c, render: (l) => c.render(l, ctx) } : c)), mostrar, { rotulo: L.cfg.unidade });
     else if (total && L.extra && L.vazioExtra) tabela = renderEmptyState({ titulo: L.vazioExtra.titulo, texto: L.vazioExtra.dica });
     else if (total) tabela = renderEmptyState({ titulo: 'Nada encontrado com a busca ou o filtro.', texto: 'Limpe a busca ou escolha "Todos" no filtro.' });
     else tabela = renderEmptyState({ titulo: vazio.titulo, texto: vazio.dica, acao: vazio.acao, itens: vazio.itens });
@@ -74,7 +75,7 @@ function desenharCorpo(L) {
 
 /**
  * Desenha em `alvo` os controles (busca, filtros, contagem, exportar) e a tabela de uma lista já carregada.
- * cfg = { id, colunas, linhas, busca?, buscaDica?, buscaMax?, filtros?, exportar?, vazio?, filtroPainel?, ordenar?, porPagina? } (spec A1).
+ * cfg = { id, colunas, linhas, busca?, buscaDica?, buscaMax?, filtros?, exportar?, vazio?, filtroPainel?, ordenar?, porPagina?, unidade? } (spec A1).
  * filtros[] = { chave, rotulo, valor, opcoes?, padrao? }: `padrao` e o valor já escolhido ao montar (a lista abre filtrada).
  * As opções dos filtros saem de todas as linhas. O exportar some enquanto a lista não tem linha.
  * Devolve { atualizar(linhas), filtrarPor(pred, vazio?) }: `atualizar` troca as linhas mantendo busca e filtro; `filtrarPor`

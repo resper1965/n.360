@@ -63,7 +63,7 @@ async function renderTerceiros(c, h, a) {
     // Vindo do painel, a lista abre filtrada pela situação do item, com o chip para limpar (o componente aplica o filtro).
     c.innerHTML = `${aviso}<div id="tc-lista"></div>`;
     montarLista(el('tc-lista'), {
-        id: 'tc',
+        id: 'tc', unidade: 'Terceiros',
         linhas: terceiros,
         filtroPainel: { tela: 'terceiros' },
         busca: (t) => t.nome || '',
@@ -220,7 +220,7 @@ function blocoResponsaveis(projectId, parteId, t, editar, pessoas) {
         <div id="tc-resp">${resp.length ? `<ul>${resp.map((x) => `<li>${escapeHTML(x.nome)}${x.email ? ` (${escapeHTML(x.email)})` : ''}
             ${editar ? `<button class="btn btn-ghost btn-sm" data-action="removerResponsavelTerceiro" data-args='${args(projectId, x.id, x.vinculo_id)}'>Remover</button>` : ''}</li>`).join('')}</ul>` : vazio('Nenhum responsável definido.')}</div>
         ${editar && livres.length ? `<div class="form-group"><label class="form-label" for="tc-resp-sel">Pessoa</label>
-            <select class="form-input" id="tc-resp-sel">${livres.map((p) => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.nome)}</option>`).join('')}</select>
+            <select class="form-input" id="tc-resp-sel"><option value="">Escolher pessoa…</option>${livres.map((p) => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.nome)}</option>`).join('')}</select>
             <button class="btn btn-ghost btn-sm" data-action="adicionarResponsavelTerceiro" data-args='${args(projectId, parteId)}'>Adicionar responsável</button></div>` : ''}`;
 }
 
@@ -361,7 +361,7 @@ async function acao(fazer, padrao, sucesso) {
     } catch (e) { falha(e, padrao); }
 }
 
-window.adicionarResponsavelTerceiro = (projectId, parteId) => acao(
+window.adicionarResponsavelTerceiro = (projectId, parteId) => !el('tc-resp-sel').value ? showToast('Escolha a pessoa.', 'error') : acao(
     () => api('POST', `/api/v1/projects/${projectId}/partes/${el('tc-resp-sel').value}/vinculos`, { papel: 'responsavel', alvo_tipo: 'parte', alvo_id: parteId }), 'Não foi possível adicionar o responsável', 'Responsável adicionado.');
 
 window.removerResponsavelTerceiro = (projectId, pessoaId, vinculoId) => acao(

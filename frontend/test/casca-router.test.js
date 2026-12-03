@@ -136,3 +136,16 @@ describe('grupo do item ativo', () => {
         expect(rotulo.classList.contains('collapsed')).toBe(false);
     });
 });
+
+describe('item ativo do menu', () => {
+    it('rola até ficar à vista (nearest) depois de navegar', () => {
+        ir('/iso');
+        aplicarCasca('iso');
+        const rolar = vi.fn();
+        window.HTMLElement.prototype.scrollIntoView = rolar;
+        navigate('risks');
+        expect(rolar).toHaveBeenCalledWith({ block: 'nearest' });
+        expect(rolar.mock.contexts[0].id).toBe('nav-risks');
+        delete window.HTMLElement.prototype.scrollIntoView;
+    });
+});

@@ -26,7 +26,7 @@ async function renderAreas(c, h, a) {
     S.areas = areas;
     const empresa = escapeHTML(proj.client_name || proj.project_name || '—');
     montarLista(c, {
-        id: 'areas',
+        id: 'areas', unidade: 'Áreas',
         linhas: areas,
         ...(areas.length ? { busca: (d) => `${d.nome || ''} ${d.descricao || ''}`, buscaDica: 'Área ou descrição' } : {}),
         colunas: colunasDe(editar ? ['Área', 'Empresa', 'Ações'] : ['Área', 'Empresa'], (d) => {

@@ -79,6 +79,7 @@ export     function navigate(view, data) {
             el.setAttribute('aria-current', 'page');
             // O grupo do item ativo abre sozinho: sem isto a página atual ficava dentro de um grupo recolhido.
             abrirGrupo(el.closest('.sidebar-group'));
+            el.scrollIntoView?.({ block: 'nearest' }); // a lista do menu rola: o ativo não pode ficar fora da vista
         }
 
         render();

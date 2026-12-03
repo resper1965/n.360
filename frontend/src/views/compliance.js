@@ -951,10 +951,10 @@ import { classeDoControle } from '../classe-controle.js';
                                 <td>
                                     <div class="d-flex gap-15">
                                         <span data-action="showControlRisks" data-args='["${ctrl.id}","${escapeHTML(parsed.code)}"]' class="badge-trace" style="cursor:pointer;background:${risksCount > 0 ? 'rgba(0,173,232,0.12)' : 'rgb(var(--wash) / 0.02)'};color:${risksCount > 0 ? 'var(--accent)' : 'var(--text-dim)'};border:1px solid ${risksCount > 0 ? 'rgba(0,173,232,0.2)' : 'var(--border)'};padding:3px 7px;font-size:0.7rem;font-weight:600;display:flex;align-items:center;gap:4px" title="${risksCount} risco(s) vinculado(s)">
-                                            R: ${risksCount}
+                                            Riscos ${risksCount}
                                         </span>
                                         <span data-action="showControlEvidence" data-args='["${ctrl.id}","${escapeHTML(parsed.code)}"]' class="badge-trace" style="cursor:pointer;background:${evidenceCount > 0 ? 'rgba(16,185,129,0.08)' : 'rgb(var(--wash) / 0.02)'};color:${evidenceCount > 0 ? 'var(--success)' : 'var(--text-dim)'};border:1px solid ${evidenceCount > 0 ? 'rgba(16,185,129,0.15)' : 'var(--border)'};padding:3px 7px;font-size:0.7rem;font-weight:600;display:flex;align-items:center;gap:4px" title="${evidenceCount} evidência(s) vinculada(s)">
-                                            E: ${evidenceCount}
+                                            Evidências ${evidenceCount}
                                         </span>
                                     </div>
                                     <div class="d-flex gap-1 mt-1">
@@ -1662,7 +1662,7 @@ import { classeDoControle } from '../classe-controle.js';
             <div id="evidencias-lista"></div>
         `;
         montarLista(c.querySelector('#evidencias-lista'), {
-            id: 'evidencias',
+            id: 'evidencias', unidade: 'Evidências',
             linhas: evidence,
             colunas: colunasDe(['Arquivo Evidência', 'Controle', 'Tamanho', 'Hash (SHA-256)', 'Revisão Líder SGSI', 'Assinatura CEO', 'Avaliação', 'Validade', 'Ações'], celulas),
             busca: e => `${e.file_name || e.filename || ''} ${controlesDe(e).map(id => tituloDoControle[id] || id).join(' ')}`,
@@ -1771,7 +1771,7 @@ import { classeDoControle } from '../classe-controle.js';
             <div class="card" style="flex: 1; min-width: 300px; margin-bottom: 0;">
                 <div class="card-label">Minha Declaração de Ciência</div>
                 <p class="t-sm t-dim mb-4">
-                    Declare ciencia de forma eletronica sob as diretrizes vigentes das politicas do projeto.
+                    Declare ciência de forma eletrônica sob as diretrizes vigentes das políticas do projeto.
                 </p>
                 <div class="form-group">
                     <label class="form-label">Política</label>
@@ -1795,7 +1795,7 @@ import { classeDoControle } from '../classe-controle.js';
             <div class="card" style="flex: 1; min-width: 300px; margin-bottom: 0;">
                 <div class="card-label">Registrar Ciência de Colaborador</div>
                 <p class="t-sm t-dim mb-4">
-                    Registrar ciencia eletronica em nome de terceiros ou colaboradores externos.
+                    Registrar ciência eletrônica em nome de terceiros ou colaboradores externos.
                 </p>
                 <div class="form-group">
                     <label class="form-label">Política</label>

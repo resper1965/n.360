@@ -12,6 +12,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: lote CSS e atributos do frontend
+
+- Tabelas: o contêiner rola na horizontal (dica de sombra, foco por teclado, `role="region"` e nome), a primeira coluna fica fixa acima de 640 px. A tabela rola dentro do contêiner (até 70vh de altura), e o cabeçalho sticky cola nele, não mais na página.
+- Celular e toque: alvos de 44 px em tela de toque, botão da gaveta e sino 44x44, até 640 px não há trilha (NESS Design System 2.5): botão "Abrir menu" de 44 px no cabeçalho e navegação em gaveta modal (scrim, `inert`, foco preso, Esc, clique fora e escolha de item fecham e devolvem o foco ao botão, sem animação), conteúdo nos 375 px; painel de avisos legível em 375, régua do Painel em uma coluna. O título estático do `login.html` passa a "n.360 | ness." (o título por módulo continua vindo de `produto.js`). O menu de conta fecha a gaveta antes de abrir modal ou tela.
+- Contador das listas com unidade ("Áreas: 3 de 12") e sem "0" solto; "Mostrando 15 de N" no sino; o item ativo do menu rola até a vista.
+- Textos: acentos (assessment, ciência), "Riscos/Evidências" na SoA, "Métricas do SGSI", "Voltar às auditorias", papel `client` = "Cliente", erro de Desvios com "Tentar de novo", "Sua decisão: aprovar a base", "Escolher pessoa…", "Importar do projeto" no vazio de Partes.
+
 ### UX: lote de páginas públicas, relatórios do servidor e e-mails
 
 - OAuth do agente: sem rolagem horizontal em 375 px, clientes e papéis em `fieldset`/`legend`, rádios com `accent-color` e alvo de 44 px, contorno de campo com contraste 3:1.
