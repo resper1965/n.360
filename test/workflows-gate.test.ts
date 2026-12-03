@@ -55,7 +55,7 @@ describe('gate.yml', () => {
 
   it('o job status roda mesmo com o gate reprovado, mas nao quando cancelado', () => {
     expect(job('status')).toMatch(/needs: gate/);
-    expect(job('status')).toMatch(/if: !cancelled\(\) &&/);
+    expect(job('status')).toMatch(/if: \$\{\{ !cancelled\(\) &&.* \}\}$/m);
     expect(job('status')).not.toMatch(/always\(\)/);
   });
 

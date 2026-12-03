@@ -76,7 +76,7 @@ jobs:
   status:
     needs: gate
     # `!cancelled()`: roda quando o gate falha (grava failure), nao grava nada se a execucao foi cancelada por push novo (o SHA novo tem a sua).
-    if: !cancelled() && vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false && (github.event.action != 'edited' || github.event.changes.base != null)
+    if: ${{ !cancelled() && vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false && (github.event.action != 'edited' || github.event.changes.base != null) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
