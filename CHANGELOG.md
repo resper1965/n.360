@@ -12,6 +12,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: estados vazio, erro e carregando (PR-02)
+
+- Vazio e erro emitem `h2` (antes `h3` logo abaixo do `h1`). Erro sempre com "Tentar de novo" (menos no 403) e código curto (`Código 500 · abcdef12`: status e início do `request_id`), sem a mensagem do servidor.
+- Carregando é skeleton (`renderCarregando`; `.loading` vira skeleton por CSS), sem spinner.
+- O roteador mostra o skeleton ao trocar de tela e converte a exceção de uma view em erro com saída; refazer a mesma tela não apaga nada.
+- Propostas, Catálogo, Mapa de risco, Pedidos, Segurança do projeto, Organizações e SoA passam ao estado de erro único (antes: vazio mentiroso, texto cru do servidor ou código de requisição inventado).
+
 ### UX: lote CSS e atributos do frontend
 
 - Tabelas: o contêiner rola na horizontal (dica de sombra, foco por teclado, `role="region"` e nome), a primeira coluna fica fixa acima de 640 px. A tabela rola dentro do contêiner (até 70vh de altura), e o cabeçalho sticky cola nele, não mais na página.
