@@ -462,6 +462,9 @@
         select optgroup { color: var(--accent-text) !important; font-style: normal; font-weight: 600; }
 
         /* ——— DATA TABLES —————————————————————————————————— */
+        /* DataTable (DS 2.5): código em mono sem quebra; cabeçalho em até duas linhas. */
+        .tbl-code { font-family: var(--font-mono); white-space: nowrap; }
+        .th-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; }
         .data-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
         .data-table th { text-align: left; padding: 0.6rem 0.75rem; color: var(--text-dim); font-weight: 500; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid var(--border); }
         .data-table td { padding: 0.7rem 0.75rem; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
