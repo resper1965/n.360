@@ -114,7 +114,7 @@ async function carregarLista() {
         if (!Array.isArray(lista)) lista = [];
     } catch (e) {
         // Erro não é "Nenhuma proposta ainda": o estado de erro tem saída e a lista não se desenha sobre dado que não veio.
-        window.falhaDeCarga(ultimo.c, ultimo.a, 'Não foi possível carregar as propostas.', e);
+        window.falhaDeCarga(ultimo.c, ultimo.a, 'Não foi possível carregar as propostas.', e, { escopo: 'org' });
         return;
     }
     desenharLista();

@@ -97,7 +97,7 @@ window.__adminCopiarApiKey = () => {
             `;
         } catch(e) {
             console.error('Tabela de preços:', e);
-            c.innerHTML = window.renderEmptyState({ titulo: 'Não foi possível carregar a tabela de preços', texto: 'Tente de novo; se persistir, avise o suporte.', acao: `<button class="btn btn-secondary" data-action="navigate" data-args='["settings"]'>Tentar de novo</button>` });
+            window.falhaDeCarga(c, a, 'Não foi possível carregar a tabela de preços.', e, { escopo: 'org' });
         }
     }
 

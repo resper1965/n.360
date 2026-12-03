@@ -386,18 +386,19 @@ export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', 
 
 const TEXTO_FALHA = 'Nada foi apagado nem alterado: a falha foi ao buscar os dados. Tente de novo; se continuar, avise o suporte da ness.';
 const TEXTO_SEM_ACESSO = 'O seu acesso não alcança estes dados neste projeto. Se precisar deles, fale com quem administra o projeto.';
+const TEXTO_SEM_ACESSO_ORG = 'O seu acesso não alcança estes dados. Se precisar deles, fale com quem administra a conta.';
 
 /**
  * Estado de erro único do app: a carga falhou, e isso NUNCA se mostra como o estado vazio (o vazio diria "não há riscos"
  * quando há). `mensagem` diz o que não carregou, em linguagem do usuário; o detalhe técnico fica no console. "Tentar de
  * novo" é `data-action` (padrão `render`, que refaz a tela atual). Com `erro.status === 403` não há o que tentar de novo.
  */
-export function renderErrorState(mensagem, { texto = '', acao = 'render', args = null, erro = null } = {}) {
+export function renderErrorState(mensagem, { texto = '', acao = 'render', args = null, erro = null, escopo = 'projeto' } = {}) {
     const semAcesso = !!erro && erro.status === 403;
     const botao = semAcesso || !acao ? ''
         : `<div class="empty-action"><button type="button" class="btn btn-primary" data-action="${escapeHTML(acao)}"${args ? ` data-args='${escapeHTML(JSON.stringify(args))}'` : ''}>Tentar de novo</button></div>`;
     return `<div class="error-state" role="alert"><h2>${escapeHTML(mensagem)}</h2>`
-        + `<p>${escapeHTML(semAcesso ? TEXTO_SEM_ACESSO : (texto || TEXTO_FALHA))}</p>${codigoDoErro(erro)}${botao}</div>`;
+        + `<p>${escapeHTML(semAcesso ? (escopo === 'org' ? TEXTO_SEM_ACESSO_ORG : TEXTO_SEM_ACESSO) : (texto || TEXTO_FALHA))}</p>${codigoDoErro(erro)}${botao}</div>`;
 }
 
 // Código curto para o usuário citar ao suporte: status e início do request_id do servidor. Nunca a mensagem nem o corpo.
@@ -411,7 +412,7 @@ function codigoDoErro(erro) {
 /** Carregando é skeleton (o desenho da tela final, DS 2.5), nunca spinner. `o` diz o quê: "Carregando os riscos…". */
 export function renderCarregando(o = '') {
     const b = (cls) => `<div class="pn-esq ${cls}"></div>`;
-    return `<div class="carregando" role="status" aria-busy="true"><p class="carregando-texto">Carregando${o ? ` ${escapeHTML(o)}` : ''}…</p>`
+    return `<div class="carregando" role="status"><p class="carregando-texto">Carregando${o ? ` ${escapeHTML(o)}` : ''}…</p>`
         + `${b('pn-esq-titulo')}${b('pn-esq-texto')}${b('pn-esq-linha')}${b('pn-esq-linha')}${b('pn-esq-linha')}</div>`;
 }
 

@@ -1515,11 +1515,6 @@ import { classeDoControle } from '../classe-controle.js';
         }
     };
 
-    window.copiarCodigoRequisicao = function(req) {
-        navigator.clipboard?.writeText(req);
-        showToast('Código copiado');
-    };
-
     window.saveSoAJustification = async function(ctrlId, value) {
         if (somenteLeitura(S.user)) return false;
         const ctrl = (window.currentSoAControls || []).find(x => String(x.id) === String(ctrlId));

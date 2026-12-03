@@ -553,8 +553,12 @@
         /* ——— STATES ——————————————————————————————————————— */
         .loading { text-align: center; padding: 3rem; color: var(--text-dim); font-size: 0.85rem; }
         /* Carregando é skeleton, não spinner (DS 2.5): o markup antigo `<div class="loading">` vira três barras pulsando. */
-        .loading::after { content: ''; display: block; height: 108px; margin: 0 auto; max-width: 720px; background: repeating-linear-gradient(to bottom, var(--surface-2) 0 28px, transparent 28px 40px); animation: pn-pulso 1.4s ease-in-out infinite; }
+        .loading::after { content: ''; display: block; height: 108px; margin: 1rem auto 0; max-width: 720px; background: repeating-linear-gradient(to bottom, var(--surface-2) 0 28px, transparent 28px 40px); animation: pn-pulso 1.4s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) { .loading::after { animation: none; } }
+        /* O modal tem o mesmo fundo (--surface-2) das barras: nele o skeleton usa uma tinta mais forte, senão não se vê. */
+        .modal .pn-esq { background: color-mix(in oklab, var(--text-dim) 28%, var(--surface-2)); }
+        .modal .loading::after { background-image: repeating-linear-gradient(to bottom, color-mix(in oklab, var(--text-dim) 28%, var(--surface-2)) 0 28px, transparent 28px 40px); }
+        @media print { .carregando, .loading::after { display: none; } }
         .carregando { padding: 1rem 0; }
         .carregando-texto { margin: 0 0 1rem; font-size: 0.85rem; color: var(--text-dim); }
 
@@ -612,7 +616,7 @@
         .error-state { text-align: center; padding: 3rem 1.5rem; border: 1px solid color-mix(in oklab, var(--danger) 45%, var(--border)); background: color-mix(in oklab, var(--danger) 7%, transparent); }
         .error-state h2 { font-family: var(--font-head); font-weight: 600; font-size: 1rem; margin: 0; color: var(--text); }
         .error-state p { margin: 0.5rem auto 0; max-width: 65ch; font-size: 0.85rem; line-height: 1.5; color: var(--text-2); }
-        .error-state .error-codigo { margin-top: 0.5rem; font-family: var(--font-mono, monospace); font-size: 12px; color: var(--text-dim); }
+        .error-state .error-codigo { margin-top: 0.5rem; font-family: var(--font-mono, monospace); font-size: var(--fs-xs); color: var(--text-dim); }
         /* Erro de campo de formulário: junto do campo, ligado por aria-describedby; vazio não ocupa espaço. */
         .campo-erro { margin: 4px 0 0; font-size: 12px; color: var(--danger-ink); }
         .campo-erro:empty { display: none; }

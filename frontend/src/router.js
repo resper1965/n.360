@@ -96,11 +96,15 @@ export     function navigate(view, data) {
         const h = document.getElementById('header-title');
         const a = document.getElementById('header-actions');
         const minha = ++desenho;
-        if (S.view !== telaDesenhada || c?.querySelector(':scope > .error-state')) { telaDesenhada = S.view; if (c) c.innerHTML = renderCarregando(); }
+        const retomada = !!c?.querySelector(':scope > .error-state');
+        if (S.view !== telaDesenhada || retomada) {
+            telaDesenhada = S.view;
+            if (c) { c.innerHTML = renderCarregando(); if (retomada) { c.tabIndex = -1; c.focus({ preventScroll: true }); } } // o botão saiu do DOM: o foco não cai no body
+        }
         const falhou = (e) => { if (minha === desenho && c) falhaDeCarga(c, a, 'Não foi possível carregar esta tela.', e); };
         try {
             const r = desenharTela(c, h, a);
-            if (r === SEM_VIEW) { if (c) c.innerHTML = ''; } // nome de tela sem view: nada a esperar, o skeleton não fica
+            if (r === SEM_VIEW) falhou(new Error(`sem view para a tela ${S.view}`)); // nome sem view: erro com saída, nunca skeleton nem tela em branco
             else Promise.resolve(r).catch(falhou);
         } catch (e) { falhou(e); }
         updateActiveProjectWidget();

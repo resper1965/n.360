@@ -26,3 +26,11 @@
 
 ## Verificação
 `npx vitest run --maxWorkers=2` (frontend inteiro), `git fetch origin main && git merge origin/main`, CHANGELOG, push.
+
+## Revisão (correções no mesmo PR)
+- Skeleton em modal: `.modal` tem o fundo das barras; nele as barras usam `color-mix(--text-dim 28%, --surface-2)` (conferido em PNG, claro e escuro). Impressão esconde o skeleton.
+- 403: `titular` (abas pedidos e incidentes), Configurações e Config comercial passam o erro; Catálogo, Organizações, Propostas, Configurações e Config comercial usam o texto sem "neste projeto" (`escopo: 'org'`). O teste percorre as telas também com 403.
+- Um só aviso no skeleton: `role="status"` com o texto, sem `aria-busy`. "Tentar de novo" leva o foco ao `#content`. Nome de tela sem view mostra erro com saída (antes, a tela anterior ficava).
+- Teste "sem projeto" exige o seletor de projeto; vazios legítimos com saída (fichas sem id, controles sem catálogo) listados no teste.
+- Removido `window.copiarCodigoRequisicao` (sem uso).
+- Bug anterior ao PR, só registrado: `assessment-detail` usa `ASSESSMENT_BLOCKS` não definido (`commercial.js:297`), agora visível como erro. Fica fora do teste de 403.

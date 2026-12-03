@@ -80,10 +80,11 @@ async function renderTitular(c, h, a) {
     const registrar = podeRegistrar();
     // Pedidos e incidentes são lidos sempre: a contagem (e o atraso) aparece na aba, sem precisar abri-la. Falha vira `null`:
     // na aba aberta, é o estado de erro (nunca "nenhum pedido", com prazo correndo); na outra, só some a contagem.
-    const ler = (pedido) => pedido.then(lista, (e) => { console.error('Falha ao carregar a lista', e); return null; });
+    const erros = {}; // o erro de cada lista que falhou, para o estado de erro (código; 403 sem "Tentar de novo")
+    const ler = (pedido, k) => pedido.then(lista, (e) => { console.error('Falha ao carregar a lista', e); erros[k] = e; return null; });
     const [pedidos, incidentes] = await Promise.all([
-        soIncidentes() ? [] : ler(api('GET', `/api/v1/projects/${proj.id}/titular-pedidos`)),
-        ler(api('GET', `/api/v1/projects/${proj.id}/incidentes`)),
+        soIncidentes() ? [] : ler(api('GET', `/api/v1/projects/${proj.id}/titular-pedidos`), 'pedidos'),
+        ler(api('GET', `/api/v1/projects/${proj.id}/incidentes`), 'incidentes'),
     ]);
     const contagem = (l, atrasados) => (l && l.length ? ` (${l.length}${atrasados ? ` · <span style="color:var(--danger-ink)">${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'}</span>` : ''})` : '');
     const rotulos = {
@@ -111,8 +112,8 @@ async function renderTitular(c, h, a) {
     }
 
     const falhou = (mensagem, erro) => { a.innerHTML = ''; c.innerHTML = abas + window.renderErrorState(mensagem, { erro, texto: 'Nada foi apagado nem alterado, e os prazos continuam correndo. Tente de novo; se continuar, avise o suporte da ness.' }); };
-    if (aba === 'pedidos' && !pedidos) return falhou('Não foi possível carregar os pedidos do titular.');
-    if (aba === 'incidentes' && !incidentes) return falhou('Não foi possível carregar os incidentes.');
+    if (aba === 'pedidos' && !pedidos) return falhou('Não foi possível carregar os pedidos do titular.', erros.pedidos);
+    if (aba === 'incidentes' && !incidentes) return falhou('Não foi possível carregar os incidentes.', erros.incidentes);
     let corpo = '';
     let montar = null;
     // Vindo do painel, a lista abre filtrada pela situação do item, com o chip para limpar (o componente aplica o filtro e mostra o chip).

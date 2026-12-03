@@ -88,7 +88,7 @@ async function carregar() {
         servicos = await api('GET', '/api/v1/servicos');
         if (!Array.isArray(servicos)) servicos = [];
     } catch (e) {
-        window.falhaDeCarga(ultimo.c, ultimo.a, 'Não foi possível carregar o catálogo de serviços.', e);
+        window.falhaDeCarga(ultimo.c, ultimo.a, 'Não foi possível carregar o catálogo de serviços.', e, { escopo: 'org' });
         return;
     }
     desenhar();

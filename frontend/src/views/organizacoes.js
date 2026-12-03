@@ -166,7 +166,7 @@ async function renderOrganizacoes(c, h, a) {
     try {
         await carregarOrgs(true);
     } catch (e) {
-        window.falhaDeCarga(c, a, 'Não foi possível carregar as organizações.', e);
+        window.falhaDeCarga(c, a, 'Não foi possível carregar as organizações.', e, { escopo: 'org' });
         return;
     }
     desenhar();

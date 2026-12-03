@@ -492,6 +492,9 @@ describe('contrato dos estados (C2): vazio, erro e carregando', () => {
         }
         d.innerHTML = renderErrorState('Falhou', { erro: { status: 403 } });
         expect(d.querySelector('button')).toBeNull();
+        expect(d.textContent).toContain('neste projeto');
+        d.innerHTML = renderErrorState('Falhou', { erro: { status: 403 }, escopo: 'org' });
+        expect(d.textContent).not.toContain('neste projeto');
     });
     it('erro mostra um código curto (status e início do request_id), nunca a mensagem nem o corpo do servidor', async () => {
         const { renderErrorState } = await import('../src/ui.js');
@@ -512,7 +515,7 @@ describe('contrato dos estados (C2): vazio, erro e carregando', () => {
         d.innerHTML = renderCarregando('os riscos <b>');
         const c = d.querySelector('.carregando');
         expect(c.getAttribute('role')).toBe('status');
-        expect(c.getAttribute('aria-busy')).toBe('true');
+        expect(c.hasAttribute('aria-busy')).toBe(false); // um comportamento só: role=status com o texto
         expect(c.textContent).toContain('Carregando os riscos <b>…');
         expect(c.querySelector('b')).toBeNull();
         expect(c.querySelectorAll('.pn-esq').length).toBeGreaterThan(2);
@@ -524,6 +527,11 @@ describe('contrato dos estados (C2): vazio, erro e carregando', () => {
         const css = Object.values(import.meta.glob('../src/style.css', { query: '?raw', import: 'default', eager: true }))[0].replace(/\/\*[\s\S]*?\*\//g, '');
         expect(css).not.toMatch(/animation:\s*spin\b|@keyframes spin\b/);
         expect(css).not.toMatch(/\.(empty|error)-state h3/);
+        // Dentro do modal (fundo --surface-2) as barras têm de ter outra cor, senão o skeleton some.
+        expect(css).toMatch(/\.modal \.loading::after[^{]*\{[^}]*color-mix\(in oklab, var\(--text-dim\)/);
+        expect(css).toMatch(/\.modal \.pn-esq\s*\{[^}]*color-mix\(in oklab, var\(--text-dim\)/);
+        expect(css).toMatch(/@media print \{[^@]*\.carregando[^{]*\{[^}]*display:\s*none/);
+        expect(css).not.toMatch(/\.error-codigo[^}]*font-size:\s*12px/);
     });
 });
 

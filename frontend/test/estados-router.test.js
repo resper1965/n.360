@@ -59,6 +59,24 @@ describe('render(): skeleton e erro num só lugar', () => {
         expect(el('content').querySelector('.carregando')).not.toBeNull();
     });
 
+    it('"Tentar de novo" leva o foco ao conteúdo (o botão sai do DOM)', () => {
+        globalThis.renderRisks = vi.fn(() => new Promise(() => {}));
+        trocar('risks');
+        render();
+        el('content').innerHTML = '<div class="error-state"><button id="b">Tentar de novo</button></div>';
+        el('b').focus();
+        render();
+        expect(document.activeElement).toBe(el('content'));
+    });
+
+    it('nome de tela sem view: o conteúdo antigo sai e a tela mostra erro com saída (nunca fica em branco)', () => {
+        el('content').innerHTML = '<p id="velho">antiga</p>';
+        trocar('tela-sem-view');
+        render();
+        expect(el('velho')).toBeNull();
+        expect(el('content').querySelector('.error-state button').textContent).toBe('Tentar de novo');
+    });
+
     it('exceção assíncrona da view vira erro com "Tentar de novo" e código, sem a mensagem do servidor', async () => {
         globalThis.renderRisks = vi.fn(async () => { throw falha500(); });
         trocar('risks');

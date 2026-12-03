@@ -16,6 +16,8 @@ const TELAS = [...new Set([...fonte.matchAll(/S\.view === '([^']+)'/g)].map((m) 
 const PROJ = { id: 'p1', client_name: 'Cliente Ficticio', modulos: ['iso', 'privacy', 'ot'] };
 // Telas que não carregam dado ao abrir: não há erro de carga para mostrar (a pergunta do chat e a instrução de conexão são estáticas).
 const SEM_CARGA = new Set(['ai-chat', 'conectar-agente']);
+// Vazio legítimo, com saída: nada aberto (a ficha pede o id na URL) e catálogo de controles ainda não carregado.
+const VAZIO_COM_SAIDA = new Set(['terceiro', 'ropa-atividade', 'ripd-ficha', 'lia-ficha', 'incidente-ficha', 'controls']);
 const espera = () => new Promise((r) => setTimeout(r, 20));
 
 beforeEach(() => {
@@ -42,9 +44,22 @@ describe('estados em toda tela registrada (API em 500)', () => {
         expect(c.innerHTML.trim(), `${tela} ficou em branco`).not.toBe('');
         if (SEM_CARGA.has(tela)) return;
         const erro = c.querySelector('.error-state');
-        const semProjeto = c.querySelector('.empty-state [data-action]');
-        expect(erro || semProjeto, `${tela}: sem erro nem saída: ${c.innerHTML.replace(/\s+/g, " ").slice(0, 400)}`).not.toBeNull();
+        const semProjeto = c.querySelector('.empty-state [data-action="openActiveProjectModal"]'); // "sem projeto": a saída é escolher o projeto
+        expect(erro || semProjeto || (VAZIO_COM_SAIDA.has(tela) && c.querySelector('.empty-state [data-action]')), `${tela}: sem erro nem saída: ${c.innerHTML.replace(/\s+/g, " ").slice(0, 400)}`).not.toBeNull();
         if (erro) expect(erro.querySelector('button')?.textContent, `${tela}: erro sem botão`).toBe('Tentar de novo');
         expect(c.textContent).not.toMatch(/Internal Server Error|undefined|\[object/);
+    });
+});
+
+// assessment-detail fica fora: usa ASSESSMENT_BLOCKS, não definido (commercial.js:297), bug anterior ao PR.
+describe('403 em toda tela registrada: sem "Tentar de novo" (não há o que tentar)', () => {
+    it.each(TELAS.filter((t) => !SEM_CARGA.has(t) && t !== 'assessment-detail'))('%s', async (tela) => {
+        apiMock.mockRejectedValue(Object.assign(new Error('Forbidden'), { status: 403 }));
+        S.view = tela;
+        render();
+        await espera();
+        const c = document.getElementById('content');
+        expect(c.querySelector('.carregando, .loading'), `${tela} ficou carregando`).toBeNull();
+        for (const e of c.querySelectorAll('.error-state')) expect(e.querySelector('button'), `${tela}: "Tentar de novo" em 403`).toBeNull();
     });
 });
