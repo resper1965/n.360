@@ -143,6 +143,7 @@ const FORA_DO_AGENTE: Array<[RegExp, string, string[]?]> = [
   // Ficha em abas (spec 2026-10-16): anexo de gap e relatório são da tela; a situação é decisão (`niso_situacao_atividade`).
   [/^\/api\/v1\/projects\/[^/]+\/ropa\/[^/]+\/gaps\/[^/]+\/anexos(\/[^/]+)?$/, 'anexo de gap é arquivo enviado por uma pessoa, pela interface'],
   [/^\/api\/v1\/projects\/[^/]+\/homologacoes\/[^/]+\/anexos\/[^/]+$/, 'anexo do questionário é arquivo enviado pelo fornecedor: baixe pela interface'],
+  [/^\/api\/v1\/projects\/[^/]+\/homologacoes\/perguntas\/(previa|[^/]+\/mover)$/, 'mover e pré-visualizar o questionário são da tela; o agente ajusta a ordem pela editar_pergunta_homologacao'],
   [/^\/api\/v1\/projects\/[^/]+\/incidentes\/[^/]+\/anexos(\/[^/]+)?$/, 'evidência do incidente é arquivo enviado por uma pessoa, pela interface'],
   [/^\/api\/v1\/projects\/[^/]+\/incidentes\/[^/]+\/historico\/csv$/, 'exportação CSV é download de pessoa, como as /export/*'],
   [/^\/api\/v1\/projects\/[^/]+\/incidentes\/[^/]+\/acoes\/[^/]+\/anexos(\/[^/]+)?$/, 'anexo da ação do incidente é arquivo enviado por uma pessoa, pela interface'],

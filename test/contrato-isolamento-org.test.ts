@@ -115,6 +115,8 @@ const NAO_PROVADAS_POR_CORPO: Record<string, string> = { ...NAO_PROVADAS_A, ...N
   'PUT /api/v1/fornecedor-modelos/:tipo': 'organização da sessão; tipo é lista fechada',
   'POST /api/v1/fornecedor-modelos/:tipo/perguntas': 'organização da sessão; tipo é lista fechada',
   'PUT /api/v1/fornecedor-modelos/:tipo/perguntas/:perguntaId': 'organização da sessão; pergunta alheia dá 404 em fornecedor-modelos-rotas.test.ts',
+  'POST /api/v1/fornecedor-modelos/:tipo/perguntas/:perguntaId/mover': 'organização da sessão; pergunta alheia dá 404 em questionario-mover-previa.test.ts',
+  'GET /api/v1/fornecedor-modelos/:tipo/previa': 'organização da sessão; tipo é lista fechada',
 };
 
 /** Rota sem parâmetro, não GET, que recebe referência ALHEIA no corpo e precisa recusar. */
