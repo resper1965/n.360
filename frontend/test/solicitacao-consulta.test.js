@@ -79,6 +79,7 @@ describe('consulta do andamento', () => {
     it('a confirmação da abertura mostra o protocolo e o código', async () => {
         servidor({ '/api/v1/public/titular-pedidos/abrir': json({ ok: true, protocolo: 'PT-2026-0007', codigo: CODIGO, email_enviado: true }, 201) });
         await abre('#' + 'a'.repeat(64));
+        $('sl-tipo').value = 'acesso';
         $('sl-nome').value = 'Fulano';
         $('sl-contato').value = 'fulano@exemplo.com';
         $('sl-descricao').value = 'Quero acesso.';
@@ -92,6 +93,7 @@ describe('consulta do andamento', () => {
     it('sem o e-mail, a confirmação não promete o envio e pede para anotar o código', async () => {
         servidor({ '/api/v1/public/titular-pedidos/abrir': json({ ok: true, protocolo: 'PT-2026-0007', codigo: CODIGO, email_enviado: false }, 201) });
         await abre('#' + 'a'.repeat(64));
+        $('sl-tipo').value = 'acesso';
         $('sl-nome').value = 'Fulano';
         $('sl-contato').value = 'fulano@exemplo.com';
         $('sl-descricao').value = 'Quero acesso.';
@@ -99,6 +101,26 @@ describe('consulta do andamento', () => {
         await espera();
         expect($('sl-email-aviso').textContent).toContain('Não conseguimos enviar o e-mail');
         expect($('sl-email-aviso').textContent).not.toContain('Também enviamos');
+    });
+
+    it('o tipo começa em "Escolha o tipo": sem escolher, não envia', async () => {
+        servidor({});
+        await abre('#' + 'a'.repeat(64));
+        expect($('sl-tipo').value).toBe('');
+        expect($('sl-tipo').options[0].textContent).toBe('Escolha o tipo');
+        $('sl-nome').value = 'Titular Exemplo';
+        $('sl-contato').value = 'titular@exemplo.test';
+        $('sl-descricao').value = 'Quero saber.';
+        $('sl-form').dispatchEvent(new Event('submit', { cancelable: true }));
+        await espera();
+        expect($('sl-erro').textContent).toBe('Escolha o tipo da solicitação.');
+        expect(corpos('/abrir')).toEqual([]);
+    });
+
+    it('consulta com 400 (payload inválido): texto útil em vez do erro cru', async () => {
+        servidor({ '/api/v1/public/titular-pedidos/consultar': json({ error: 'Payload inválido', details: [] }, 400) });
+        await abre(`#acompanhar=PT-2026-0007.${CODIGO}`);
+        expect($('sl-c-erro').textContent).toBe('Confira o protocolo (ex.: PT-2026-0001) e o código de acompanhamento.');
     });
 
     it('nada inline; as classes sl-* novas têm regra', () => {

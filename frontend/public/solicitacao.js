@@ -44,6 +44,10 @@
         $('sl-form').hidden = false;
         const sel = $('sl-tipo');
         sel.innerHTML = '';
+        const vazio = document.createElement('option');
+        vazio.value = '';
+        vazio.textContent = 'Escolha o tipo';
+        sel.appendChild(vazio);
         for (const [v, rot] of TIPOS) {
             const o = document.createElement('option');
             o.value = v;
@@ -64,6 +68,10 @@
             titular_contato: $('sl-contato').value.trim(),
             descricao: $('sl-descricao').value.trim(),
         };
+        if (!corpo.tipo) {
+            erro.textContent = 'Escolha o tipo da solicitação.';
+            return;
+        }
         if (!corpo.titular_nome || !corpo.titular_contato || !corpo.descricao) {
             erro.textContent = 'Preencha seu nome, seu e-mail e a descrição do pedido.';
             return;
@@ -92,7 +100,7 @@
         try { dados = await res.json(); } catch { /* corpo não-JSON */ }
         if (!res.ok) {
             botao.disabled = false;
-            erro.textContent = (dados && dados.error) || 'Não foi possível registrar a solicitação. Tente de novo.';
+            erro.textContent = res.status === 400 ? 'Confira os campos e tente de novo.' : (dados && dados.error) || 'Não foi possível registrar a solicitação. Tente de novo.';
             return;
         }
         $('sl-form').hidden = true;
@@ -145,7 +153,7 @@
         botao.disabled = false;
         let d = {};
         try { d = await r.json(); } catch { /* corpo não-JSON */ }
-        if (!r.ok) { erro.textContent = (d && d.error) || 'Não foi possível consultar. Tente de novo.'; return; }
+        if (!r.ok) { erro.textContent = r.status === 400 ? 'Confira o protocolo (ex.: PT-2026-0001) e o código de acompanhamento.' : (d && d.error) || 'Não foi possível consultar. Tente de novo.'; return; }
         res.innerHTML = '';
         linha(res, 'Protocolo', d.protocolo);
         linha(res, 'Situação', SITUACAO[d.status] || d.status);

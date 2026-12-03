@@ -85,7 +85,7 @@
             <span class="pa-ev-nome">${esc(e.file_name)}</span>
             <span class="pa-ev-meta">${esc(data(e.created_at))} · ${esc(rotulo(AVALIACAO, e.evaluation_status))}</span>
             <code class="pa-hash pub-hash" title="Código de integridade (SHA-256) do arquivo">${esc(e.file_hash)}</code>
-            <button type="button" class="pub-btn pub-btn-contorno pub-btn-pequeno" data-baixar="${esc(e.id)}" data-nome="${esc(e.file_name)}">Baixar</button>
+            <button type="button" class="pub-btn pub-btn-contorno pub-btn-pequeno" data-baixar="${esc(e.id)}" data-nome="${esc(e.file_name)}" aria-label="Baixar ${esc(e.file_name)}">Baixar</button>
         </li>`;
     }
 
@@ -121,7 +121,7 @@
             const lista = porNorma.get(norma).sort((a, b) => compara(codigo(a.title), codigo(b.title)));
             return `<section class="pa-norma" aria-label="${esc(norma)}">
                 <h3 class="pa-norma-titulo">${esc(norma)} <span class="pa-conta">${lista.length} controles</span></h3>
-                <div class="pa-tabela-wrap"><table class="pa-tabela">
+                <div class="pa-tabela-wrap" tabindex="0" role="region" aria-label="Controles de ${esc(norma)}"><table class="pa-tabela">
                     <thead><tr><th scope="col">Controle</th><th scope="col">Título</th><th scope="col">Aplicabilidade</th><th scope="col">Status</th><th scope="col">Maturidade</th><th scope="col">Evidências</th></tr></thead>
                     <tbody>${lista.map(linha).join('')}</tbody>
                 </table></div>

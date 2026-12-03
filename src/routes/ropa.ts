@@ -4,6 +4,8 @@ import { Bindings, Variables } from '../index';
 import { semRastros, logAudit, requireResourceAccess, escapeHtml, autoridadeDeAssinatura, recusaDeAssinatura, recusaSenhaDeOutro, erro500, registraErro, podeRevogarAprovacao, setParcial, valoresParciais, refForaDoProjeto } from '../helpers';
 import { COLUNAS_REVOGACAO } from './controls';
 import { validateBody, ropaSchema, copilotoRopaSchema, ropaApprovalSchema, revogarRopaSchema, ropaImportarSchema, liaSalvarSchema, tratamentoItensSchema, tratamentoDepartamentosSchema, tratamentoTransferenciaSchema, tratamentoImpactoSchema, tratamentoCicloSchema, tratamentoBasesSchema, riscoAtividadeCriarSchema, riscoAtividadeAtualizarSchema, acaoAtividadeCriarSchema, acaoAtividadeAtualizarSchema, riscoAceiteSchema, riscoRevogarAceiteSchema } from '../schemas';
+import { dataBr } from '../services/email-layout';
+import { STATUS, traduz } from '../services/exportacao';
 import { comEvidenciasDoTratamento } from '../services/evidencia-riscos';
 import { aceitarRisco, revogarAceite, conferirAceite, recusaDoStatus, comAceite, RECUSA_STATUS_ACEITO, RECUSA_EXCLUIR_COM_ACEITE, temAceiteRegistrado, type RiscoBase } from '../services/aceite-risco';
 import { listarRiscos, criarRisco, atualizarRisco, apagarRisco, listarAcoes, criarAcao, atualizarAcao, apagarAcao, riscosDoMapa, gapsDoProjeto, sqlAreaDaAtividade } from '../services/riscos-atividade';
@@ -702,14 +704,14 @@ projectRopaApp.get('/report', async (c) => {
       const ciclo = cicloEmTexto(etapasDe(doRegistro(ciclosDoProjeto.results as (Omit<EtapaLida, 'rotulo'> & { ropa_id: string })[], r.id)));
       const falta = naoInformados(r.dados_importados);
       const simNao = (coluna: string) => (falta.includes(coluna) ? 'Não informado (importado, não revisado)' : r[coluna] ? 'Sim' : 'Não');
-      const cisoSig = r.ciso_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ciso_approved_by)} em ${new Date(r.ciso_approved_at).toLocaleDateString()}</span>` : '<span style="color: var(--warning)">Aguardando Líder SGSI</span>';
-      const ceoSig = r.ceo_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ceo_approved_by)} em ${new Date(r.ceo_approved_at).toLocaleDateString()}</span>` : '<span style="color: var(--warning)">Aguardando Direção Executiva</span>';
+      const cisoSig = r.ciso_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ciso_approved_by)} em ${dataBr(r.ciso_approved_at) || 'data não registrada'}</span>` : '<span style="color: var(--warning)">Aguardando Líder SGSI</span>';
+      const ceoSig = r.ceo_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ceo_approved_by)} em ${dataBr(r.ceo_approved_at) || 'data não registrada'}</span>` : '<span style="color: var(--warning)">Aguardando Direção Executiva</span>';
       
       rowsHtml += `
         <div class="ropa-card">
           <div class="ropa-card-header">
             <h3>${escapeHtml(r.processing_purpose)}</h3>
-            <span class="ropa-status status-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span>
+            <span class="ropa-status status-${escapeHtml(r.status)}">${escapeHtml(traduz(STATUS, r.status))}</span>
           </div>
           <div class="ropa-card-body">
             <div class="ropa-field">
@@ -766,6 +768,7 @@ projectRopaApp.get('/report', async (c) => {
       <html lang="pt-BR">
       <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Relatório ROPA - ${escapeHtml(project.client_name || 'Projeto GRC')}</title>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
         <style>
@@ -775,7 +778,8 @@ projectRopaApp.get('/report', async (c) => {
           .ropa-card-header h3 { margin: 0; font-size: 1.1rem; }
           .ropa-status { padding: 4px 10px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; border-left: 2px solid currentColor; background: var(--surface); }
           .status-Approved { color: var(--success); }
-          .status-Draft { color: var(--warning); }
+          .status-Draft, .status-Under { color: var(--warning); }
+          .status-Active { color: var(--success); }
           .ropa-card-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
           .ropa-field { display: flex; flex-direction: column; }
           .ropa-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); font-weight: 600; margin-bottom: 2px; }

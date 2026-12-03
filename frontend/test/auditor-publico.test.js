@@ -130,6 +130,18 @@ describe('SoA', () => {
     });
 });
 
+describe('acessibilidade da SoA', () => {
+    it('Baixar diz o arquivo; a tabela rolável é uma região focável com nome (WCAG 2.1.1)', async () => {
+        servidor({ '/api/v1/public/auditor/ver': json(VER) });
+        await abre();
+        expect(document.querySelector('[data-baixar="e1"]').getAttribute('aria-label')).toBe('Baixar matriz <b>RACI</b>.xlsx');
+        const wrap = document.querySelector('.pa-tabela-wrap');
+        expect(wrap.getAttribute('tabindex')).toBe('0');
+        expect(wrap.getAttribute('role')).toBe('region');
+        expect(wrap.getAttribute('aria-label')).toBe('Controles de ISO 27001:2022');
+    });
+});
+
 describe('baixar', () => {
     it('evidência: id no corpo, arquivo salvo com o nome original', async () => {
         servidor({ '/api/v1/public/auditor/ver': json(VER), '/api/v1/public/auditor/evidencia': () => new Response('conteudo', { status: 200 }) });

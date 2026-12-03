@@ -131,7 +131,11 @@ export function emailCiencia(d: { titulo: string; nome: string | null; link: str
 
 const TIPO_PEDIDO: Record<string, string> = {
   dpia: 'RIPD (DPIA)', politica: 'Política', documento: 'Documento', excecao: 'Exceção a documento',
-  tratamento: 'Tratamento (RoPA)', avaliacao_terceiro: 'Avaliação de fornecedor',
+  tratamento: 'Tratamento (RoPA)', risco: 'Aceite de risco residual', avaliacao_terceiro: 'Avaliação de fornecedor',
+};
+/** Prefixo que `titulo()` de cada tipo grava em pedidos.titulo (src/services/pedidos.ts). */
+const PREFIXO_TITULO: Record<string, string> = {
+  dpia: 'DPIA: ', politica: 'Política: ', documento: 'Documento: ', excecao: 'Exceção: ', tratamento: 'Tratamento: ', risco: 'Aceite do risco residual: ',
 };
 const PAPEL_PEDIDO: Record<string, string> = { ciso: 'Líder SGSI', ceo: 'Direção (CEO)' };
 
@@ -143,15 +147,18 @@ export function emailPedidoAprovacao(d: { tipo: string; titulo: string; papel: s
   const cliente = nomeDoCliente(d.quem);
   const tipo = TIPO_PEDIDO[d.tipo] ?? 'Documento';
   const papel = PAPEL_PEDIDO[d.papel] ?? d.papel;
+  // o título guardado já traz o tipo ("Política: X"): o e-mail diz o tipo à parte
+  const pref = PREFIXO_TITULO[d.tipo] ?? '';
+  const nome = pref && d.titulo.startsWith(pref) ? d.titulo.slice(pref.length) : d.titulo;
   return com(`${cliente} pede a sua aprovação: ${d.titulo}`, {
     previa: `${tipo} "${d.titulo}" aguarda a sua aprovação como ${papel}.`,
-    titulo: `Aprovação pedida: ${d.titulo}`,
+    titulo: `Aprovação pedida: ${nome}`,
     saudacao: ola(d.nome),
     paragrafos: [`${cliente} pede a sua aprovação, como ${papel}, para o item abaixo no n.360.`],
     quemPede: quemPedeBloco(d.quem),
     acao: 'Entrar no n.360, abrir Minhas aprovações, ler e aprovar ou recusar com a sua senha',
     prazo: 'Sem data marcada: o pedido fica aberto até a sua decisão',
-    dados: [['Tipo', tipo], ['Título', d.titulo], ['Papel', papel]],
+    dados: [['Tipo', tipo], ['Título', nome], ['Papel', papel]],
     botao: { rotulo: 'Abrir Minhas aprovações', url: d.link },
     notas: ['A decisão é registrada com a sua senha, no n.360. Este e-mail não aprova nada sozinho.'],
     motivo: `${cliente} indicou este endereço para aprovar um item como ${papel}.`,
