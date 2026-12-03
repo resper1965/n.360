@@ -113,8 +113,9 @@ async function carregarLista() {
         lista = await api('GET', '/api/v1/propostas');
         if (!Array.isArray(lista)) lista = [];
     } catch (e) {
-        lista = [];
-        window.showToast(e.message || 'Erro ao carregar as propostas', 'error');
+        // Erro não é "Nenhuma proposta ainda": o estado de erro tem saída e a lista não se desenha sobre dado que não veio.
+        window.falhaDeCarga(ultimo.c, ultimo.a, 'Não foi possível carregar as propostas.', e);
+        return;
     }
     desenharLista();
 }
