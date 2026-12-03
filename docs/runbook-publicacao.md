@@ -85,6 +85,24 @@ acima continua obrigatório.
 O Workers Builds usa **um só build command** para a `main` e para as outras branches; por isso
 [`scripts/ci/build.sh`](../scripts/ci/build.sh) escolhe o script pela variável `WORKERS_CI_BRANCH`.
 
+### Gate no Actions (`gate.yml`, opcional: liga com a variável `GATE_NO_ACTIONS=true`)
+
+Um workflow (`.github/workflows/gate.yml`) roda `bash scripts/ci/gate.sh` em cada PR do próprio repositório e grava **`gate/local`**
+(`success` ou `failure`) no SHA da cabeça do PR, no lugar do `ship.sh` na máquina do dono. Plano e riscos:
+`docs/superpowers/plans/2026-12-03-gate-no-actions.md`.
+
+- **Ligar (dono):** o Actions está ligado no repositório, então o arquivo sozinho **não** desliga nada. Quem liga é a variável de
+  repositório: `gh variable set GATE_NO_ACTIONS --body true`. Sem ela, todos os jobs são pulados (o PR que traz o workflow não roda
+  o gate). Desligar: `gh variable delete GATE_NO_ACTIONS`. Ao ligar, atualizar a ruleset/AGENTS.md ("gravado pelo gate.sh, via ship.sh").
+- **Como atende o `gate/local`:** em `opened`/`synchronize`/`reopened`/`ready_for_review` (rascunho não roda; `edited` não dispara: cancelaria o gate em andamento), o job
+  `pendente` grava `pending`; o job `gate` roda o gate (25–35 min) **sem token**; o job `status` (sem checkout) grava `success` ou
+  `failure` no SHA da cabeça. Push novo cancela a execução anterior; "Atualizar branch" cria SHA novo e roda de novo.
+- **Runner:** `ubuntu-latest` de repositório público tem 4 vCPU e 16 GB (grátis); em privado, 2 vCPU e 8 GB, com minutos cobrados.
+  O gate usa `nproc` workers no backend. Privado: espere mais tempo por execução; confirme no primeiro PR.
+- **Risco:** com `pull_request` vale o `gate.yml`/`gate.sh` do HEAD do PR: o status protege contra acidente, não contra quem escreve o
+  PR. Ver o plano (revisar todo diff em `.github/` e `scripts/ci/`, ou um segundo status obrigatório).
+- **Convivência:** `ship.sh` continua válido. Os dois gravam o mesmo contexto; vale o último estado gravado no SHA.
+
 ## 1. Publicação pelo Actions (desligada desde 02/12/2026; o que vale hoje é a seção 0)
 
 1. PR para a `main` e portão local: `bash scripts/ci/ship.sh <PR>` roda o `scripts/ci/gate.sh` e grava o status **`gate/local`**,

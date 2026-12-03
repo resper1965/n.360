@@ -6,6 +6,9 @@
 #   bash scripts/ci/gate.sh          # no checkout do PR, árvore limpa; o status vai para o HEAD
 #   GATE_SEM_STATUS=1 bash ...       # só roda, sem marcar o commit (uso local)
 #
+# Também roda no Actions (.github/workflows/gate.yml), que faz checkout do SHA da cabeça do PR (então o `git rev-parse HEAD`
+# daqui é esse SHA), exporta GATE_SEM_STATUS=1 (sem token: quem grava o status é o job `status`), GATE_BACKEND_WORKERS (nº de CPUs) e GATE_PLAYWRIGHT_DEPS=1.
+#
 # Uma suíte por vez (nunca duas ao mesmo tempo: a máquina estoura timeout). `--retry=1` repete um teste que falhou uma vez,
 # então um flake isolado não derruba o portão, mas o log mostra a repetição. O log inteiro fica em $LOG.
 set -uo pipefail
@@ -98,7 +101,9 @@ else echo "Aviso: sem Python, o teste scripts/test_n_ot_resumo_zeek.py não rodo
 DESEMPENHO='mediana do painel abaixo de 300 ms'
 passo "Backend: testes" rodar_vitest . --exclude "nISO/**" --retry=1 --testTimeout=30000 --maxWorkers=${GATE_BACKEND_WORKERS:-8} -t "^(?!.*$DESEMPENHO)"
 passo "Backend: desempenho do painel" npx vitest run test/painel.test.ts -t "$DESEMPENHO" --maxWorkers=1
-passo "E2E: navegador" bash -c "cd frontend && npx playwright install chromium"
+# GATE_PLAYWRIGHT_DEPS=1 (runner do Actions, VM limpa): instala também as bibliotecas de sistema do Chromium. Local: igual a antes.
+PW_DEPS=""; [ "${GATE_PLAYWRIGHT_DEPS:-0}" = "1" ] && PW_DEPS="--with-deps"
+passo "E2E: navegador" bash -c "cd frontend && npx playwright install $PW_DEPS chromium"
 # CI=1: uma nova tentativa por teste (playwright.config.js), como o --retry=1 do backend
 passo "E2E (Chromium)" bash -c "cd frontend && CI=1 npx playwright test --workers=2"
 
