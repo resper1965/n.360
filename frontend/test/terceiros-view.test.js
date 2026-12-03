@@ -125,12 +125,12 @@ describe('lista', () => {
     it('filtros de criticidade e de situação, na própria tela e sem servidor', async () => {
         const f = await lista();
         const antes = f.mock.calls.length;
-        expect(el('tc-contagem').textContent).toBe('3');
+        expect(el('tc-contagem').textContent).toBe('Terceiros: 3');
         expect(el('c').querySelector('.tc-filtros')).toBeNull();
         window.listaFiltrar('tc', 'nivel', 'nao_avaliada');
         expect(linhas()).toHaveLength(1);
         expect(linhas()[0]).toContain('Terceiro c');
-        expect(el('tc-contagem').textContent).toBe('1 de 3');
+        expect(el('tc-contagem').textContent).toBe('Terceiros: 1 de 3');
         window.listaFiltrar('tc', 'nivel', '');
         window.listaFiltrar('tc', 'situacao', 'vencida');
         expect(linhas()).toHaveLength(1);
@@ -240,7 +240,7 @@ describe('ficha: abas', () => {
         expect(p.textContent).toContain('11.222.333/0001-81');
         expect(el('tc-resp').textContent).toContain('Ana <i>Responsável</i>');
         expect(el('tc-resp').querySelector('i')).toBeNull();
-        expect([...el('tc-resp-sel').options].map((o) => o.value)).toEqual(['pe2']); // quem já é responsável não repete
+        expect([...el('tc-resp-sel').options].map((o) => o.value)).toEqual(['', 'pe2']); // quem já é responsável não repete; a 1ª opção é o convite a escolher
         el('tc-resp-sel').value = 'pe2';
         await window.adicionarResponsavelTerceiro('p9', 'a');
         expect(corpoDe(f, 'POST /api/v1/projects/p9/partes/pe2/vinculos')).toEqual({ papel: 'responsavel', alvo_tipo: 'parte', alvo_id: 'a' });

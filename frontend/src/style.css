@@ -277,6 +277,11 @@
            rodapé de conta nunca sair da viewport. */
         .sidebar { flex: 0 0 var(--side-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100vh; overflow: hidden; z-index: 100; transition: flex-basis var(--normal) var(--ease-out); }
         .sidebar.collapsed { flex-basis: var(--side-w-rail); }
+        .gaveta-scrim { display: none; }
+        /* "Abrir menu": só no celular (a trilha e o menu expandido não precisam dele) */
+        .menu-abrir { display: none; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; background: none; border: 1px solid var(--border); color: var(--text); cursor: pointer; }
+        .menu-abrir svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+        .menu-abrir:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
         .sidebar.collapsed .sidebar-label, .sidebar.collapsed .sidebar-brand { display: none; }
         /* Recolhida, o texto do item sai só da vista (nunca display:none): o link continua com nome acessível, e a dica
            (.sidebar-dica, globals.js) mostra o nome ao passar o mouse e ao focar. Vale para os três produtos. */
@@ -399,6 +404,7 @@
         .notif-item { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); font-size: 0.75rem; cursor: pointer; transition: 0.2s; }
         .notif-item:hover { background: var(--surface-hover); }
         .notif-item.unread { background: var(--surface-2); }
+        .notif-resto { padding: 0.75rem 1rem; }
         .notif-time { font-size: var(--fs-xs); color: var(--text-dim); margin-top: 0.25rem; }
 
         /* ——— CONTENT —————————————————————————————————————— */
@@ -643,7 +649,19 @@
 
         /* Hover de linha em CSS: era onmouseenter/onmouseleave inline em cada
            uma das 19 tabelas. A última linha não leva régua. */
-        .table-container { overflow: visible; }
+        .table-container {
+            overflow: auto; max-height: 70vh; border: 1px solid var(--border); /* a tabela rola dentro do contêiner: o cabeçalho sticky cola nele */
+            /* dica de rolagem sem JS: a sombra só aparece do lado em que ainda há coluna escondida (local cobre, scroll mostra) */
+            background:
+                linear-gradient(to right, var(--tbl-bg, var(--bg)) 30%, transparent) left center / 24px 100% no-repeat local,
+                linear-gradient(to left, var(--tbl-bg, var(--bg)) 30%, transparent) right center / 24px 100% no-repeat local,
+                linear-gradient(to right, rgb(var(--shade) / 0.3), transparent) left center / 10px 100% no-repeat scroll,
+                linear-gradient(to left, rgb(var(--shade) / 0.3), transparent) right center / 10px 100% no-repeat scroll;
+        }
+        .card .table-container { --tbl-bg: var(--surface); }
+        .card .table-container th { background: var(--tbl-bg) !important; }
+        .table-container:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+        .table-container table { width: 100%; border-collapse: collapse; text-align: left; }
         .table-container tbody tr { transition: background var(--fast); }
         .table-container tbody tr:hover { background: rgb(var(--wash) / 0.02); }
         .table-container tbody tr:last-child td { border-bottom: 0; }
@@ -2329,12 +2347,12 @@ ul.at-ajuda { padding-left: 1.25em; }
 .tc-leitura dt { font-weight: 600; margin-top: 8px; }
 .tc-leitura dd { margin: 0; }
 
-/* Celular (até 640px): o menu lateral nasce recolhido (trilha de ícones) e o botão « / » o abre por cima do conteúdo, como gaveta;
-   o conteúdo ganha a largura toda menos a trilha. Acima de 640px nada muda. */
+/* Celular (até 640px, NESS Design System 2.5): não há trilha. O menu é uma gaveta modal que o botão "Abrir menu" do cabeçalho abre por cima
+   do conteúdo; fechada, sai da tela e do teclado (visibility). O conteúdo ocupa a largura toda. Acima de 640px nada muda. */
 @media (max-width: 640px) {
-    body { padding-left: var(--side-w-rail); }
-    .sidebar { position: fixed; top: 0; left: 0; flex: none; width: var(--side-w-rail); }
-    .sidebar:not(.collapsed) { width: var(--side-w); }
+    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; flex: none; width: min(var(--side-w), 85vw); height: auto; box-shadow: var(--shadow-lg); }
+    .sidebar.collapsed { visibility: hidden; }
+    .menu-abrir { display: inline-flex; }
     .header { height: auto; min-height: var(--hdr-h); padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
     .header-left { gap: 8px; flex-wrap: wrap; flex-basis: 100%; }
     .header-actions { flex-wrap: wrap; }
@@ -2344,6 +2362,13 @@ ul.at-ajuda { padding-left: 1.25em; }
     .notif-dropdown { position: fixed; top: auto; left: 8px; right: 8px; width: auto; }
     .header-title { font-size: 18px; overflow-wrap: normal; word-break: normal; }
     #content.content { padding: 16px 12px !important; }
+    .sidebar-toggle { width: 44px; height: 44px; }
+    .notif-badge { min-width: 44px; min-height: 44px; }
+    .pn-regua { grid-template-columns: 1fr; }
+    /* Gaveta: o fundo escurece e o clique nele fecha (gaveta.js); o conteúdo atrás fica inerte. */
+    .gaveta-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 90; background: rgb(var(--shade) / 0.5); }
+    .notif-dropdown { max-height: 60vh; }
+    .notif-item { min-height: 44px; padding: 12px 16px; font-size: 0.8rem; }
     .ot-regua { gap: 0.25rem 1rem; }
     .ot-regua li { overflow-wrap: normal; word-break: normal; }
 }
@@ -2362,7 +2387,22 @@ ul.at-ajuda { padding-left: 1.25em; }
     a { color: var(--accent-text-strong); }
 }
 :root[data-theme="light"] .data-table th { color: var(--text-2); }
+@media print { .gaveta-scrim { display: none !important; } }
+@media print { .table-container { overflow: visible; max-height: none; background: none; } }
 @media print { select.form-input, select.form-select, select { color-scheme: light; } }
+
+/* Tabelas: a primeira coluna (o nome da linha) fica à vista enquanto se rola até a coluna de ações. No celular ela comeria a metade dos 302 px. */
+@media (min-width: 641px) {
+    .table-container tbody td:first-child, .table-container th:first-child { position: sticky; left: 0; background: var(--tbl-bg, var(--bg)); }
+    .table-container tbody td:first-child { z-index: 2; }
+    .table-container th:first-child { z-index: 4 !important; }
+}
+
+/* Tela de toque (dedo, luva): alvo de 44 px (WCAG 2.5.5). Vale para qualquer largura, não só o celular em pé. */
+@media (pointer: coarse) {
+    .btn, .sidebar-nav, .sidebar-label, .form-input, .form-select { min-height: 44px; }
+    label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+}
 
 /* Questionário de fornecedor (spec 2026-12-02): recuo da pergunta condicionada, por nível da cadeia (até 5). */
 .qe-nivel-1 { padding-left: 24px; border-left: 2px solid var(--border); }

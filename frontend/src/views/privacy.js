@@ -138,7 +138,7 @@ import { NIVEIS } from './mapa-de-risco.js';
         // A lista é a do componente (contagem e "Carregar mais"); o CSV e o PDF seguem no "Mais ações".
         c.innerHTML = `${statsHtml}<div id="ropa-lista"></div>`;
         montarLista(c.querySelector('#ropa-lista'), {
-            id: 'ropa',
+            id: 'ropa', unidade: 'Atividades',
             linhas: records,
             colunas: colunasDe(colunas, celulas),
             ...(comPrivacy && records.length ? {
@@ -489,7 +489,7 @@ import { NIVEIS } from './mapa-de-risco.js';
         // Atividade (finalidade do RoPA ligado) e risco residual na lista; filtro de status e exportar pelo componente de lista.
         c.innerHTML = `${statsHtml}<div id="ripd-lista"></div>`;
         montarLista(c.querySelector('#ripd-lista'), {
-            id: 'ripd',
+            id: 'ripd', unidade: 'RIPDs',
             linhas: assessments,
             colunas: colunasDe(['Atividade', 'Área', 'Responsável', 'Sistema ou operação', 'Titulares', 'Categorias de dados', 'Risco residual', 'Status', 'Ações'], celulasRipd(proj.id)),
             // Sem RIPD, sem filtro nem exportar: o vazio diz o que fazer.

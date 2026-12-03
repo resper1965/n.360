@@ -469,9 +469,9 @@ export function renderDataTable(columns, rows, options = {}) {
 
     const numCell = c => (c.numeric ? ' font-variant-numeric:tabular-nums;' : '');
 
-    // Cabeçalho sticky. `top:0` e não `var(--hdr-h)`: aqui quem rola é
-    // `.content`, que já começa ABAIXO da banda de título — descontar 64px de
-    // novo abriria uma faixa por onde as linhas passariam. O fundo opaco e o
+    // Cabeçalho sticky. `top:0` e não `var(--hdr-h)`: quem rola é `.table-container`
+    // (overflow:auto, max-height:70vh), que começa na própria tabela — não há banda
+    // a descontar. Tabela mais baixa que 70vh não rola na vertical e a th nem se move. O fundo opaco e o
     // z-index valem para TODA th, inclusive a de seleção: uma th sem essa base
     // vira buraco transparente no cabeçalho fixo.
     const ths = cols.map(c => {
@@ -504,8 +504,8 @@ export function renderDataTable(columns, rows, options = {}) {
     }).join('');
 
     return `
-        <div class="table-container" style="border:1px solid var(--border);">
-            <table style="width:100%; border-collapse:collapse; text-align:left;">
+        <div class="table-container" role="region" tabindex="0" aria-label="${escapeHTML(options.rotulo || 'Tabela de dados')}">
+            <table>
                 <thead><tr>${ths}</tr></thead>
                 <tbody>${trs}</tbody>
             </table>

@@ -715,6 +715,7 @@ window.toggleSidebar = function toggleSidebar() {
             btn.setAttribute('aria-label', label + ' navegação');
             btn.setAttribute('aria-expanded', String(!collapsed));
         }
+        document.getElementById('abrir-menu')?.setAttribute('aria-expanded', String(!collapsed));
         // Recolhida o menu de conta não cabe ancorado no rodapé estreito.
         if (collapsed && typeof closeAccountMenu === 'function') closeAccountMenu();
         const dica = document.getElementById('sidebar-dica');
@@ -910,6 +911,14 @@ window.openSessionTrail = async function openSessionTrail() {
 // porque a delegação chama uma função por elemento e cada item fazia duas coisas.
 window.accountMenuAction = function accountMenuAction(fn, ...args) {
     closeAccountMenu();
+    // No celular o menu de conta mora na gaveta: fecha-a antes de abrir modal ou tela, senão o modal nasce sob a gaveta
+    const sb = document.getElementById('sidebar');
+    if (window.matchMedia?.('(max-width: 640px)').matches && sb && !sb.classList.contains('collapsed')) {
+        window.toggleSidebar();
+        // o inert só sairia no próximo tick; o modal guarda como retorno o elemento focado, e o item do menu de conta está na gaveta escondida
+        document.querySelector('.main')?.removeAttribute('inert');
+        document.getElementById('abrir-menu')?.focus();
+    }
     if (typeof window[fn] === 'function') window[fn](...args);
 };
 
@@ -1173,7 +1182,7 @@ window.renderNotifDropdown = function renderNotifDropdown() {
                 <div style="font-size:0.7rem; color:var(--text-dim); margin-top:0.2rem">${escapeHTML(n.message || '')}</div>
                 <div class="notif-time">${formatarData(n.created_at, { hora: true, vazio: '' })}</div>
             </div>
-        `).join('');
+        `).join('') + (items.length > 15 ? `<div class="notif-time notif-resto">Mostrando 15 de ${items.length}</div>` : '');
     }
 
 window.markNotifRead = async function markNotifRead(id) {
@@ -1484,6 +1493,10 @@ window.pedirReautenticacao = function pedirReautenticacao() {
         ['standard-login-box', 'first-login-reset-box', 'mfa-login-box', 'forgot-password-box', 'legal-accept-box']
             .forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
         caixa.style.display = 'flex';
+        // No celular a gaveta aberta ficaria com o inert do conteúdo e o Tab preso nela: fecha-a antes de mostrar a entrada
+        const sb = document.getElementById('sidebar');
+        if (window.matchMedia?.('(max-width: 640px)').matches && sb && !sb.classList.contains('collapsed')) window.toggleSidebar();
+        document.querySelector('.main')?.removeAttribute('inert');
         mostrarEntrada(true);
         document.getElementById('reauth-password')?.focus();
     };

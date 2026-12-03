@@ -349,7 +349,7 @@ describe('início do n.360', () => {
         servir({ 'GET /api/v1/carteira': CARTEIRA });
         await abrir('n360');
         window.listaBuscar('ini-projetos', 'clinica');
-        expect(el('ini-projetos-contagem').textContent).toBe('1 de 2');
+        expect(el('ini-projetos-contagem').textContent).toBe('Projetos: 1 de 2');
         expect(el('c').querySelectorAll('tbody tr')).toHaveLength(1);
     });
 
