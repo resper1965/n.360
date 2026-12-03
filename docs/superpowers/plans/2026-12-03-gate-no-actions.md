@@ -12,7 +12,7 @@ ativo: o interruptor é a variável, sem ela todos os jobs são pulados. Objetiv
   - `gate` (`contents: read`, **sem token**, `GATE_SEM_STATUS=1`): checkout do SHA da cabeça, Node 22, cache npm, `bash scripts/ci/gate.sh`,
     `timeout-minutes: 60`. É o único que executa código do PR (`npm ci`, testes).
   - `status` (`statuses: write`, **sem checkout**, `needs: gate`, `!cancelled()`: grava `failure` se o gate reprova e nada se a execução é cancelada): grava `success` ou `failure` no SHA da cabeça.
-  - `concurrency` por PR cancelando a antiga; gatilho único `pull_request` na `main` (opened, synchronize, reopened, ready_for_review, edited);
+  - `concurrency` por PR cancelando a antiga; gatilho único `pull_request` na `main` (opened, synchronize, reopened, ready_for_review);
     ações já usadas no repo, fixadas por SHA.
 - `scripts/ci/gate.sh`: só `GATE_PLAYWRIGHT_DEPS=1` -> `playwright install --with-deps` (VM limpa; só o valor `1` liga). Sem a variável
   o uso local é idêntico. Nenhuma verificação afrouxada.
@@ -25,7 +25,7 @@ ativo: o interruptor é a variável, sem ela todos os jobs são pulados. Objetiv
    gravar `gate/local=success` em qualquer SHA. Por isso o `gate` não tem token e o status sai de um job que não executa nada do PR.
 2. **Checkout do SHA da cabeça, não do merge sintético.** O padrão de `pull_request` é um merge commit que a ruleset não vê.
 3. **Não exigimos a base atual no head.** A ruleset tem `strict_required_status_checks_policy: true`: branch desatualizada não mergeia.
-   "Atualizar branch" gera SHA novo, que roda de novo. `edited` só vale quando a base mudou (`changes.base`); título e descrição não re-disparam. Alternativa: falhar cedo se o head não contém a `main`.
+   "Atualizar branch" gera SHA novo, que roda de novo. `edited` **não** está nos types: editar título/descrição dispararia um run no mesmo grupo de concorrência, cancelaria o gate em andamento e deixaria `gate/local` em `pending` (merge bloqueado até rerun). Troca de base é rara e a ruleset strict força atualizar a branch, o que gera `synchronize`. Alternativa: falhar cedo se o head não contém a `main`.
 4. **Workers = `nproc`** (4 no público, 2 no privado) em vez de 8.
 5. Porta 8787 e `/tmp/gate.lock` são livres numa VM nova; Python 3 e `gh` vêm na imagem.
 

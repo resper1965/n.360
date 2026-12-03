@@ -94,7 +94,7 @@ Um workflow (`.github/workflows/gate.yml`) roda `bash scripts/ci/gate.sh` em cad
 - **Ligar (dono):** o Actions está ligado no repositório, então o arquivo sozinho **não** desliga nada. Quem liga é a variável de
   repositório: `gh variable set GATE_NO_ACTIONS --body true`. Sem ela, todos os jobs são pulados (o PR que traz o workflow não roda
   o gate). Desligar: `gh variable delete GATE_NO_ACTIONS`. Ao ligar, atualizar a ruleset/AGENTS.md ("gravado pelo gate.sh, via ship.sh").
-- **Como atende o `gate/local`:** em `opened`/`synchronize`/`reopened`/`ready_for_review`/`edited` (rascunho não roda), o job
+- **Como atende o `gate/local`:** em `opened`/`synchronize`/`reopened`/`ready_for_review` (rascunho não roda; `edited` não dispara: cancelaria o gate em andamento), o job
   `pendente` grava `pending`; o job `gate` roda o gate (25–35 min) **sem token**; o job `status` (sem checkout) grava `success` ou
   `failure` no SHA da cabeça. Push novo cancela a execução anterior; "Atualizar branch" cria SHA novo e roda de novo.
 - **Runner:** `ubuntu-latest` de repositório público tem 4 vCPU e 16 GB (grátis); em privado, 2 vCPU e 8 GB, com minutos cobrados.

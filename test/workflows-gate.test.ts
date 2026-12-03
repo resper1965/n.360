@@ -38,7 +38,8 @@ describe('gate.yml', () => {
     const on = bloco('on');
     expect([...on.matchAll(/^  (\w+):/gm)].map((m) => m[1])).toEqual(['pull_request']);
     expect(on).toMatch(/branches: \[main\]/);
-    expect(on).toMatch(/types: \[opened, synchronize, reopened, ready_for_review, edited\]/);
+    expect(on).toMatch(/types: \[opened, synchronize, reopened, ready_for_review\]/);
+    expect(on).not.toMatch(/edited/); // um run `edited` cancelaria o gate em andamento e deixaria `pending`
     expect(semComentario).not.toMatch(/pull_request_target/);
   });
 
@@ -48,8 +49,7 @@ describe('gate.yml', () => {
       expect(j, n).toMatch(/if: .*vars\.GATE_NO_ACTIONS == 'true'/);
       expect(j, n).toMatch(/github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
       expect(j, n).toMatch(/github\.event\.pull_request\.draft == false/);
-      // `edited` so vale quando mudou a base; titulo/descricao nao re-disparam o gate de 25-35 min.
-      expect(j, n).toMatch(/\(github\.event\.action != 'edited' \|\| github\.event\.changes\.base != null\)/);
+      expect(j, n).not.toMatch(/edited|changes\.base/);
     }
   });
 

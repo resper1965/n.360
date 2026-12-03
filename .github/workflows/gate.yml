@@ -12,7 +12,9 @@ name: Gate
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    # Sem `edited` de proposito: editar titulo/descricao dispararia um run no mesmo grupo de concorrencia, cancelaria o gate em
+    # andamento e deixaria `gate/local` em `pending`. Troca de base e rara e a ruleset strict forca atualizar a branch (synchronize).
+    types: [opened, synchronize, reopened, ready_for_review]
 
 # Padrao minimo; so o job `pendente` e o `status` ampliam para `statuses: write`.
 permissions:
@@ -26,7 +28,7 @@ concurrency:
 jobs:
   pendente:
     # Interruptor, so PR do proprio repositorio (fork nao recebe token com escrita) e fora de rascunho.
-    if: vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false && (github.event.action != 'edited' || github.event.changes.base != null)
+    if: vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -42,7 +44,7 @@ jobs:
 
   gate:
     needs: pendente
-    if: vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false && (github.event.action != 'edited' || github.event.changes.base != null)
+    if: vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -76,7 +78,7 @@ jobs:
   status:
     needs: gate
     # `!cancelled()`: roda quando o gate falha (grava failure), nao grava nada se a execucao foi cancelada por push novo (o SHA novo tem a sua).
-    if: ${{ !cancelled() && vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false && (github.event.action != 'edited' || github.event.changes.base != null) }}
+    if: ${{ !cancelled() && vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
