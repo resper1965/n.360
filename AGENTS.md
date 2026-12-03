@@ -989,6 +989,7 @@ errar um digito destruia a sessao.
   valores aqui — a copia anterior (#070b14, "proibido peso 600") envelheceu e
   a landing antiga seguiu a copia, nao o app. Hoje: `--bg #0e1116`,
   `--surface #16191f`, `--accent #00ade8`, `--text #f1f5f9`.
+- Design system: a app segue o NESS Design System 2.5 (03/12/2026).
 - Tema claro (design system v2, fase 2; documento, impressao, slide): bloco `:root[data-theme="light"]` em `style.css` e
   `publico.css`, repetido em `@media print` (a impressao sempre sai clara, sem depender do atributo; o escuro segue o padrao
   de tela). Tokens: `--bg #ffffff`, `--surface #f8fafc`, `--surface-2 #eef2f7`, `--border #e2e8f0`, `--text #0f172a`,
