@@ -1131,26 +1131,29 @@ cobrado, code scanning exige GitHub Advanced Security e ruleset exige plano pago
 
 ### Protecao da `main` e deploy — ja configurados
 
-**O que vale hoje (conferido em 2026-11-23 pela API do GitHub):** repositorio publico; portao de PR LOCAL desde 16/10/2026:
+**O que vale hoje (conferido em 2026-12-02 pela API do GitHub e no painel da Cloudflare):** repositorio publico; portao de PR LOCAL desde 16/10/2026:
 `bash scripts/ci/ship.sh <PR>` atualiza o PR com a main, roda `scripts/ci/gate.sh` (tipos, build e testes do frontend, build do MCP,
 testes do backend e E2E, uma suite por vez, `--retry=1`), grava o status `gate/local` no commit, mergeia e espera o `/health` com o
-SHA. O ruleset vivo e o **25554528** e exige so esse status (mais PR e branch em dia). Deploy da `main`: workflow `deploy.yml`
-(Actions, ativo), que recusa publicar com migration pendente. Migration: workflow manual `db-migrate.yml` (digitar `APLICAR`; faz
-backup antes) ou pelo terminal, com `npm run db:backup` antes. Workflows ativos: Deploy, Apply DB migrations, Sonda externa e
-Dependabot; os outros estao `disabled_manually` (`gh api repos/resper1965/n.360/actions/workflows`). **Workers Builds da Cloudflare:
-nao confirmado** (se o Worker ainda esta ligado a ele e se ele tambem publica a `main`; confira no painel da Cloudflare antes de
-afirmar). Detalhe em `docs/runbook-publicacao.md`, secao 0. O paragrafo seguinte e historico (15/10/2026).
+SHA. O ruleset vivo e o **25554528** e exige so esse status (mais PR e branch em dia). Deploy da `main`: **Workers Builds da Cloudflare**
+(Worker `niso`, Settings > Build: build command `bash scripts/ci/build.sh`, que na `main` roda `scripts/ci/publicar.sh`: tipos,
+build e recusa com migration pendente; deploy command `npx wrangler deploy --var VERSAO_SHA:...`). O `deploy.yml` do Actions esta
+`disabled_manually` desde 02/12/2026 (os dois publicavam o mesmo SHA: o `/health` mostrou outro `deployment_id` depois do Deploy do Actions, cuja hora sai de `gh api "repos/resper1965/n.360/actions/runs?branch=main&per_page=1"`). Migration: pelo
+terminal ANTES do merge (`npm run db:backup`, depois `npx wrangler d1 migrations apply niso-db --remote`), ou o workflow manual
+`db-migrate.yml` (digitar `APLICAR`; faz backup antes); build recusado por migration pendente: aplicar e "Retry build" no painel.
+Workflows ativos: Apply DB migrations, Sonda externa e Dependabot; os outros estao `disabled_manually`
+(`gh api repos/resper1965/n.360/actions/workflows`). Detalhe em `docs/runbook-publicacao.md`, secao 0. O paragrafo seguinte e
+historico (15/10/2026).
 
 **Historico, 15/10/2026 (nao vale como descrito): o repositorio ficou privado e o portao de PR e o deploy passaram para o Workers
 Builds da Cloudflare**, nao o GitHub Actions (o dono nao pagava minutos do Actions; os workflows foram desabilitados, nao apagados).
-Hoje o repositorio e publico e Deploy e Apply DB migrations estao ativos (acima). Build command
+Hoje o repositorio e publico, o Workers Builds publica e o Deploy do Actions esta desligado (acima). Build command
 `bash scripts/ci/build.sh` (na `main` chama `scripts/ci/publicar.sh`: tsc, build, recusa migration pendente; nas outras
 branches chama `scripts/ci/verificar.sh`: a suite inteira e o E2E), deploy command
 `npx wrangler deploy --var VERSAO_SHA:$WORKERS_CI_COMMIT_SHA`, preview command que nao publica nada. O ruleset exigia o
 check run do Workers Builds (hoje exige `gate/local`). Migration: backup e `wrangler d1 migrations apply` pelo terminal ANTES do merge. Passo a
 passo e configuracao do painel em `docs/runbook-publicacao.md`, secao 0.
 
-O texto abaixo descreve o fluxo pelo Actions, que e o que publica hoje.
+O ruleset vale como abaixo; os itens sobre o `deploy.yml` descrevem o fluxo pelo Actions, hoje desligado (religar e `gh api -X PUT repos/resper1965/n.360/actions/workflows/deploy.yml/enable`).
 
 - **Ruleset "main protegida"** (id **25554528**, `gh api repos/resper1965/n.360/rulesets/25554528`, 2026-11-23): exige PR,
   exige o status **`gate/local`** (gravado pelo `gate.sh`, via `ship.sh`, depois do portao local), exige branch atualizado
@@ -1159,7 +1162,7 @@ O texto abaixo descreve o fluxo pelo Actions, que e o que publica hoje.
   faz merge sem o status `gate/local` verde no SHA do head do PR; `gh pr merge --admin` nao passa mais.
 - Nao exija check que pode deixar de existir (o `CodeQL`, se o repo ficar privado): um check
   obrigatorio inexistente trava todo merge para sempre.
-- **Deploy e automatico** desde 2026-08-03: merge na `main` dispara
+- **Deploy pelo Actions (desligado em 02/12/2026; era automatico desde 2026-08-03):** merge na `main` dispara
   `.github/workflows/deploy.yml`, que roda `npm ci`, `tsc --noEmit`, o build do
   frontend, **recusa se houver migration pendente**, e so entao publica. A suite
   NAO roda no deploy do merge (ja passou no PR, sobre a mesma arvore); roda no

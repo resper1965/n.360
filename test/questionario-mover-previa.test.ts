@@ -115,4 +115,15 @@ describe('pré-visualização', () => {
     expect(((await r.json()) as Previa).perguntas.map((p) => p.id)).toEqual(esperado);
     expect((await chamar(orgAdmin, 'GET', `${H}/perguntas/previa?tipo=grande_provedor`)).status).toBe(400);
   });
+
+  it('projeto: as perguntas do n.ot nunca entram na prévia', async () => {
+    const { semearPerguntasOt, idsDasPerguntasOt } = await import('../src/services/fornecedor-modelos');
+    expect(await semearPerguntasOt(env.DB, P)).toBeGreaterThan(0);
+    const ot = new Set(await idsDasPerguntasOt(P));
+    const r = await chamar(orgAdmin, 'GET', `${H}/perguntas/previa?tipo=pequeno`);
+    expect(r.status).toBe(200);
+    const ids = ((await r.json()) as Previa).perguntas.map((p) => p.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.filter((id) => ot.has(id))).toEqual([]);
+  });
 });
