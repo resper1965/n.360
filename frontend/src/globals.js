@@ -913,7 +913,12 @@ window.accountMenuAction = function accountMenuAction(fn, ...args) {
     closeAccountMenu();
     // No celular o menu de conta mora na gaveta: fecha-a antes de abrir modal ou tela, senão o modal nasce sob a gaveta
     const sb = document.getElementById('sidebar');
-    if (window.matchMedia?.('(max-width: 640px)').matches && sb && !sb.classList.contains('collapsed')) window.toggleSidebar();
+    if (window.matchMedia?.('(max-width: 640px)').matches && sb && !sb.classList.contains('collapsed')) {
+        window.toggleSidebar();
+        // o inert só sairia no próximo tick; o modal guarda como retorno o elemento focado, e o item do menu de conta está na gaveta escondida
+        document.querySelector('.main')?.removeAttribute('inert');
+        document.getElementById('abrir-menu')?.focus();
+    }
     if (typeof window[fn] === 'function') window[fn](...args);
 };
 

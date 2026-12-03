@@ -74,3 +74,18 @@ describe('painel de notificações', () => {
         expect(dd.textContent).not.toContain('Mostrando');
     });
 });
+
+describe('menu de conta dentro da gaveta (celular)', () => {
+    it('fecha a gaveta, tira o inert e foca "Abrir menu" ANTES de abrir o modal (o retorno do foco do modal)', () => {
+        document.body.innerHTML = `<nav id="sidebar" class="sidebar"><button id="toggle-sidebar"></button><button id="item-conta">Conta</button></nav>
+            <main class="main" inert><button id="abrir-menu"></button></main>`;
+        window.matchMedia = () => ({ matches: true });
+        document.getElementById('item-conta').focus();
+        const visto = {};
+        window.abrirAlgo = () => { visto.foco = document.activeElement.id; visto.inert = document.querySelector('.main').hasAttribute('inert'); };
+        window.accountMenuAction('abrirAlgo');
+        expect(document.getElementById('sidebar').classList.contains('collapsed')).toBe(true);
+        expect(visto).toEqual({ foco: 'abrir-menu', inert: false });
+        delete window.matchMedia;
+    });
+});
