@@ -1,7 +1,8 @@
-// Catraca de seguranca do gate.yml: o job executa codigo do PR com um token que escreve o status `gate/local`, que a ruleset da
-// `main` exige. Cada ponto abaixo, se afrouxado, deixa codigo de fora (ou um status falso) liberar o merge.
-// O gate.yml e um workflow de PR que roda codigo do PR: um PR pode editar o proprio workflow. Mitigacao no
-// docs/superpowers/plans/2026-12-03-gate-no-actions.md (dono revisa e mergeia todo PR; CODEOWNERS cobre /.github/).
+// Catraca de seguranca do gate.yml. O job `gate` executa codigo do PR (npm ci, testes): nele NAO pode haver token com escrita.
+// Quem escreve o status `gate/local` (que a ruleset da `main` exige) e o job `status`, sem checkout. Interruptor: so liga com a
+// variavel de repositorio GATE_NO_ACTIONS=true (o Actions esta ligado no repo: workflow novo chegaria ativo sem ele).
+// Limite conhecido: com `pull_request` vale o gate.yml/gate.sh do HEAD do PR; o status protege contra acidente, nao contra
+// quem escreve o PR (docs/superpowers/plans/2026-12-03-gate-no-actions.md).
 import { describe, it, expect } from 'vitest';
 
 const bruto = (glob: Record<string, string>) => Object.values(glob)[0] ?? '';
@@ -15,55 +16,80 @@ const gateSh = bruto(
 const yml = gate.replace(/\r\n/g, '\n');
 const semComentario = yml.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 const bloco = (chave: string) => new RegExp(`^${chave}:\\s*\\n((?:[ \\t]+.*\\n|\\s*\\n)*)`, 'm').exec(semComentario)?.[1] ?? '';
+/** Texto de um job: de `  nome:` ate o proximo job (ou o fim). */
+const job = (nome: string) => {
+  const linhas = bloco('jobs').split('\n');
+  const ini = linhas.findIndex((l) => l === `  ${nome}:`);
+  expect(ini, `job ${nome}`).toBeGreaterThanOrEqual(0);
+  const fim = linhas.findIndex((l, i) => i > ini && /^  [a-z]+:$/.test(l));
+  return linhas.slice(ini + 1, fim < 0 ? undefined : fim).join('\n') + '\n';
+};
+const NOMES = ['pendente', 'gate', 'status'];
 
 describe('gate.yml', () => {
-  it('encontrou os arquivos', () => {
+  it('encontrou os arquivos e os tres jobs', () => {
     expect(gate.length).toBeGreaterThan(100);
     expect(gateSh.length).toBeGreaterThan(100);
+    for (const n of NOMES) expect(job(n).length).toBeGreaterThan(20);
+    expect([...bloco('jobs').matchAll(/^  ([a-z]+):\n/gm)].map((m) => m[1])).toEqual(NOMES);
   });
 
-  it('dispara so em pull_request para a main, sem pull_request_target nem outros gatilhos', () => {
+  it('o unico gatilho e pull_request para a main (sem pull_request_target)', () => {
     const on = bloco('on');
-    expect(on).toMatch(/^\s+pull_request:/m);
+    expect([...on.matchAll(/^  (\w+):/gm)].map((m) => m[1])).toEqual(['pull_request']);
     expect(on).toMatch(/branches: \[main\]/);
-    expect(on).toMatch(/types: \[opened, synchronize, reopened, ready_for_review\]/);
-    expect(on).not.toMatch(/push:|schedule:|workflow_dispatch:|workflow_run:/);
+    expect(on).toMatch(/types: \[opened, synchronize, reopened, ready_for_review, edited\]/);
     expect(semComentario).not.toMatch(/pull_request_target/);
   });
 
-  it('permissoes minimas: contents read e statuses write, nada mais', () => {
-    const linhas = bloco('permissions').split('\n').map((l) => l.trim()).filter(Boolean);
-    expect(linhas.sort()).toEqual(['contents: read', 'statuses: write']);
-    expect(semComentario).not.toMatch(/^[ \t]+permissions:/m); // nenhum job amplia
+  it('todo job tem o interruptor, so PR do mesmo repositorio e fora de rascunho', () => {
+    for (const n of NOMES) {
+      const j = job(n);
+      expect(j, n).toMatch(/if: .*vars\.GATE_NO_ACTIONS == 'true'/);
+      expect(j, n).toMatch(/github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
+      expect(j, n).toMatch(/github\.event\.pull_request\.draft == false/);
+    }
+  });
+
+  it('o job status roda mesmo com o gate reprovado, mas nao quando cancelado', () => {
+    expect(job('status')).toMatch(/needs: gate/);
+    expect(job('status')).toMatch(/if: always\(\) && needs\.gate\.result != 'cancelled' &&/);
+  });
+
+  it('permissao padrao so le; statuses write apenas em pendente e status', () => {
+    expect(bloco('permissions').trim()).toBe('contents: read');
+    expect(job('gate')).not.toMatch(/statuses:/);
+    expect(job('gate')).toMatch(/permissions:\s*\n\s+contents: read\s*\n/);
+    for (const n of ['pendente', 'status']) {
+      const perms = /permissions:\s*\n((?:\s+\w[\w-]*: \w+\s*\n)+)/.exec(job(n))?.[1].split('\n').map((l) => l.trim()).filter(Boolean);
+      expect(perms, n).toEqual(['statuses: write']);
+    }
     expect(semComentario).not.toMatch(/secrets\./);
   });
 
-  it('so PR do proprio repositorio e fora de rascunho', () => {
-    expect(semComentario).toMatch(/if: github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
-    expect(semComentario).toMatch(/github\.event\.pull_request\.draft == false/);
+  it('o job gate nao tem token nem grava status; pendente e status nao fazem checkout', () => {
+    const g = job('gate');
+    expect(g).not.toMatch(/GH_TOKEN|github\.token|GITHUB_TOKEN|gh api/);
+    expect(g).toMatch(/GATE_SEM_STATUS: '1'/);
+    expect(g).toMatch(/bash scripts\/ci\/gate\.sh/);
+    expect(g).toMatch(/ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
+    expect(g).toMatch(/persist-credentials: false/);
+    expect(g).toMatch(/timeout-minutes: 60/);
+    for (const n of ['pendente', 'status']) {
+      expect(job(n), n).not.toMatch(/\buses:|npm ci|scripts\/ci\/gate/);
+      expect(job(n), n).toMatch(/statuses\/\$HEAD_SHA/);
+      expect(job(n), n).toMatch(/HEAD_SHA: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
+    }
   });
 
-  it('cancela a execucao antiga do mesmo PR e tem limite de tempo', () => {
+  it('cancela a execucao antiga do mesmo PR', () => {
     expect(semComentario).toMatch(/concurrency:\s*\n\s+group: gate-\$\{\{ github\.event\.pull_request\.number \}\}\s*\n\s+cancel-in-progress: true/);
-    expect(semComentario).toMatch(/timeout-minutes: 60/);
   });
 
-  it('faz checkout do SHA da cabeca do PR, sem deixar credencial no git', () => {
-    expect(semComentario).toMatch(/ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
-    expect(semComentario).toMatch(/persist-credentials: false/);
-  });
-
-  it('roda o gate.sh de verdade e confere o status no mesmo SHA', () => {
-    expect(semComentario).toMatch(/bash scripts\/ci\/gate\.sh/);
-    expect(semComentario).toMatch(/GH_TOKEN: \$\{\{ github\.token \}\}/);
-    expect(semComentario).toMatch(/statuses" --jq/);
-    expect(semComentario).toMatch(/HEAD_SHA: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
-    expect(semComentario).not.toMatch(/GATE_SEM_STATUS/);
-  });
-
-  it('o gate.sh continua sem GATE_SEM_STATUS por padrao e grava no HEAD do checkout', () => {
+  it('o gate.sh continua gravando no HEAD por padrao e so liga --with-deps com 1', () => {
     expect(gateSh).toMatch(/SHA=\$\(git rev-parse HEAD\)/);
     expect(gateSh).toMatch(/\[ "\$\{GATE_SEM_STATUS:-0\}" = "1" \] && return 0/);
     expect(gateSh).toMatch(/--maxWorkers=\$\{GATE_BACKEND_WORKERS:-8\}/);
+    expect(gateSh).toMatch(/\[ "\$\{GATE_PLAYWRIGHT_DEPS:-0\}" = "1" \]/);
   });
 });
