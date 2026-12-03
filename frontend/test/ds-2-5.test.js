@@ -29,8 +29,9 @@ describe('tokens (DS 2.5)', () => {
 describe('saída animada (Dialog, Drawer, Menu)', () => {
     it('o teclado marca a entrada e só a de ponteiro anima', () => {
         const ui = fonte(import.meta.glob('../src/ui.js', { query: '?raw', import: 'default', eager: true }));
-        expect(ui).toMatch(/dataset\.entrada\s*=\s*'teclado'/);
-        expect(ui).toMatch(/dataset\.entrada\s*=\s*'ponteiro'/);
+        expect(ui).toMatch(/dataset\.entrada\s*=\s*v/);
+        expect(ui).toMatch(/'keydown', entrada\('teclado'\)/);
+        expect(ui).toMatch(/'pointerdown', entrada\('ponteiro'\)/);
         expect(CSS).toMatch(/:root\[data-entrada="teclado"\] \.modal\s*\{\s*animation:\s*none/);
     });
     it('o modal sai por opacidade em --dur-exit, sem capturar clique e sem JS de atraso', () => {

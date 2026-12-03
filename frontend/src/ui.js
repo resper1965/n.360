@@ -103,6 +103,10 @@ window.continuarEditandoModal = function continuarEditandoModal() {
 window.descartarModal = function descartarModal() { fecharDeFato(); };
 
 if (typeof document !== 'undefined') {
+    // Entrada atual (DS 2.5): a saída animada de modal, gaveta e menus só vale com ponteiro; o teclado fecha sem animação (CSS lê data-entrada).
+    const entrada = (v) => () => { document.documentElement.dataset.entrada = v; };
+    document.addEventListener('keydown', entrada('teclado'), true);
+    document.addEventListener('pointerdown', entrada('ponteiro'), true);
     // Campo alterado dentro do modal (o que se perde ao fechar). `data-sem-rascunho` marca filtro/busca, que não conta.
     const marcar = (e) => {
         const t = e.target;

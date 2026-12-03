@@ -468,8 +468,8 @@
         .data-table tr:hover td { background: rgb(var(--wash) / 0.02); }
 
         /* ——— MODALS ——————————————————————————————————————— */
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; display: none; align-items: center; justify-content: center; }
-        .modal-overlay.open { display: flex; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; display: none; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
+        .modal-overlay.open { display: flex; opacity: 1; pointer-events: auto; }
         .modal { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); max-width: 560px; width: 90%; max-height: 85vh; overflow-y: auto; padding: 2rem; animation: modalIn var(--slow) ease-out; }
         .modal-large { max-width: 900px; }
         .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
@@ -482,6 +482,12 @@
         .modal:focus, .modal:focus-visible { outline: none; }
         .modal-descartar { clear: both; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; margin-bottom: 16px; background: var(--surface-2); border: 1px solid var(--warning); }
         .modal-descartar p { margin: 0; flex: 1; color: var(--text); font-size: 14px; }
+        /* Saída animada (DS 2.5): só com ponteiro (<html data-entrada>, ui.js); teclado fecha na hora. display discreto mantém o overlay na tela durante o fade. */
+        :root[data-entrada="ponteiro"] .modal-overlay { transition: opacity var(--dur-exit) var(--ease-out), display var(--dur-exit) allow-discrete; }
+        :root[data-entrada="ponteiro"] .modal { transition: transform var(--dur-exit) var(--ease-out); }
+        .modal-overlay:not(.open) .modal { transform: scale(0.95); }
+        @starting-style { .modal-overlay.open { opacity: 0; } }
+        :root[data-entrada="teclado"] .modal { animation: none; }
         @keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 
         /* ——— BADGES ——————————————————————————————————————— */
@@ -1574,6 +1580,10 @@ textarea:focus-visible {
 .mais-acoes { position: relative; display: inline-block; }
 .mais-acoes-lista { position: fixed; z-index: 1100; min-width: 220px; max-width: 320px; background: var(--surface); border: 1px solid var(--border); padding: 4px 0; }
 .mais-acoes-lista[hidden] { display: none; }
+/* Menus e popovers esmaecem ao fechar (DS 2.5), só com ponteiro; o teclado fecha na hora. */
+:root[data-entrada="ponteiro"] :is(.mais-acoes-lista, .account-menu, .notif-dropdown) { transition: opacity var(--dur-exit) var(--ease-out), display var(--dur-exit) allow-discrete; }
+:is(.mais-acoes-lista[hidden], .account-menu[hidden], .notif-dropdown:not(.open)) { opacity: 0; pointer-events: none; }
+@starting-style { :is(.mais-acoes-lista:not([hidden]), .account-menu:not([hidden]), .notif-dropdown.open) { opacity: 0; } }
 .mais-acoes-item { display: block; width: 100%; background: none; border: 0; padding: 8px 12px; text-align: left; font: 500 12.5px/1.4 var(--font-body); color: var(--text-2); cursor: pointer; }
 .mais-acoes-item:hover, .mais-acoes-item:focus { background: var(--surface-2); color: var(--text); outline: none; }
 .mais-acoes-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
@@ -2352,7 +2362,13 @@ ul.at-ajuda { padding-left: 1.25em; }
    do conteúdo; fechada, sai da tela e do teclado (visibility). O conteúdo ocupa a largura toda. Acima de 640px nada muda. */
 @media (max-width: 640px) {
     .sidebar { position: fixed; top: 0; bottom: 0; left: 0; flex: none; width: min(var(--side-w), 85vw); height: auto; box-shadow: var(--shadow-lg); }
-    .sidebar.collapsed { visibility: hidden; }
+    .sidebar.collapsed { visibility: hidden; transform: translateX(-100%); }
+    /* Drawer por ponteiro: entra em --normal, sai em --dur-exit e só então some do teclado (visibility adiado); o teclado e o 1º carregamento não animam. */
+    :root[data-entrada="ponteiro"] .sidebar { transition: transform var(--normal) var(--ease-out), visibility 0s; }
+    :root[data-entrada="ponteiro"] .sidebar.collapsed { transition: transform var(--dur-exit) var(--ease-out), visibility 0s linear var(--dur-exit); }
+    :root[data-entrada="ponteiro"] .gaveta-scrim { transition: opacity var(--dur-exit) var(--ease-out), display var(--dur-exit) allow-discrete; }
+    .gaveta-scrim[hidden] { opacity: 0; }
+    @starting-style { .gaveta-scrim:not([hidden]) { opacity: 0; } }
     .menu-abrir { display: inline-flex; }
     .header { height: auto; min-height: var(--hdr-h); padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
     .header-left { gap: 8px; flex-wrap: wrap; flex-basis: 100%; }
