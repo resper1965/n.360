@@ -93,8 +93,8 @@ const p = (texto: string, estilo = '') =>
   `<p style="margin:0 0 16px;font-family:${FONTE_TEXTO};font-size:15px;line-height:1.6;color:${COR.texto};${estilo}">${e(texto)}</p>`;
 
 function linhaFato(rotulo: string, valor: string): string {
-  return `<tr><td valign="top" style="padding:8px 16px 8px 0;font-family:${FONTE_TEXTO};font-size:13px;color:${COR.apoio};white-space:nowrap;width:120px;">${e(rotulo)}</td>`
-    + `<td valign="top" style="padding:8px 0;font-family:${FONTE_TEXTO};font-size:15px;line-height:1.5;color:${COR.texto};font-weight:500;">${e(valor)}</td></tr>`;
+  return `<tr><td valign="top" style="padding:8px 16px 8px 0;font-family:${FONTE_TEXTO};font-size:13px;color:${COR.apoio};">${e(rotulo)}</td>`
+    + `<td valign="top" style="padding:8px 0;font-family:${FONTE_TEXTO};font-size:15px;line-height:1.5;color:${COR.texto};font-weight:500;word-break:break-word;">${e(valor)}</td></tr>`;
 }
 
 export function montarEmail(m: EmailEntrada): EmailMontado {
@@ -124,7 +124,7 @@ export function montarEmail(m: EmailEntrada): EmailMontado {
 ${m.saudacao ? p(m.saudacao) : ''}${(m.paragrafos ?? []).map((t) => p(t)).join('')}
 ${m.mensagem ? `<div style="margin:0 0 16px;padding:12px 16px;background:${COR.rodape};border:1px solid ${COR.borda};font-family:${FONTE_TEXTO};font-size:15px;line-height:1.6;color:${COR.texto};white-space:pre-wrap;">${e(m.mensagem)}</div>` : ''}
 ${fatos.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;border-top:1px solid ${COR.borda};border-bottom:1px solid ${COR.borda};">${fatos.map(([r, v]) => linhaFato(r, v)).join('')}</table>` : ''}
-${m.dados?.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;background:${COR.fundo};"><tr><td style="padding:12px 16px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0">${m.dados.map(([r, v]) => `<tr><td style="padding:4px 16px 4px 0;font-family:${FONTE_TEXTO};font-size:13px;color:${COR.apoio};">${e(r)}</td><td style="padding:4px 0;font-family:${FONTE_CODIGO};font-size:15px;color:${COR.texto};"><strong>${e(v)}</strong></td></tr>`).join('')}</table></td></tr></table>` : ''}
+${m.dados?.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;background:${COR.fundo};"><tr><td style="padding:12px 16px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0">${m.dados.map(([r, v]) => `<tr><td style="padding:4px 16px 4px 0;font-family:${FONTE_TEXTO};font-size:13px;color:${COR.apoio};">${e(r)}</td><td style="padding:4px 0;font-family:${FONTE_TEXTO};font-size:15px;font-weight:500;color:${COR.texto};word-break:break-word;">${e(v)}</td></tr>`).join('')}</table></td></tr></table>` : ''}
 ${m.codigo ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;"><tr><td style="padding:16px 24px;background:${COR.fundo};border:1px solid ${COR.borda};font-family:${FONTE_CODIGO};font-size:28px;letter-spacing:6px;color:${COR.texto};"><strong>${e(m.codigo)}</strong></td></tr></table>` : ''}
 ${(m.listas ?? []).map((l) => `<h2 style="margin:24px 0 8px;font-family:${FONTE_MARCA};font-weight:600;font-size:16px;color:${COR.texto};">${e(l.titulo)}</h2><ul style="margin:0 0 16px;padding-left:20px;">${l.itens.map((i) => `<li style="margin:0 0 6px;font-family:${FONTE_TEXTO};font-size:15px;line-height:1.5;color:${COR.texto};">${e(i)}</li>`).join('')}</ul>`).join('')}
 ${m.botao ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 16px;"><tr><td bgcolor="${COR.botao}" style="background:${COR.botao};"><a href="${e(m.botao.url)}" style="display:inline-block;padding:14px 28px;font-family:${FONTE_TEXTO};font-size:15px;font-weight:600;color:${COR.botaoTexto};text-decoration:none;">${e(m.botao.rotulo)}</a></td></tr></table>

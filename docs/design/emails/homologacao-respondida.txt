@@ -8,12 +8,12 @@ Olá, Ana Souza,
 
 Transportes Exemplo S.A. enviou o questionário de homologação de fornecedor do projeto Metalúrgica Exemplo Ltda.
 
-O que fazer: Revisar as respostas na ficha do terceiro e concluir a avaliação
+O que fazer: Revisar as respostas na ficha do fornecedor e concluir a avaliação
 
 Fornecedor: Transportes Exemplo S.A.
 Respondido: 75% (9 de 12 perguntas)
 
-Abrir Terceiros: https://n360.ness.com.br/privacy?tela=terceiros
+Abrir Fornecedores: https://n360.ness.com.br/privacy?tela=terceiros
 
 As respostas não vão por e-mail: leia e conclua no n.privacy.
 

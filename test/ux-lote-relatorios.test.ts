@@ -1,0 +1,43 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import { env } from 'cloudflare:test';
+import { prepararProjeto, chamar, novaAtividade, P, type Sessoes } from './helpers/ropa-abas';
+
+/** Relatórios RoPA e RIPD (PUB-REL-01/02/03). Dados fictícios. */
+describe('relatórios do servidor: RoPA e RIPD', () => {
+  let s: Sessoes;
+  beforeAll(async () => { s = await prepararProjeto(); });
+
+  it('RoPA: viewport, selo em português e data de assinatura em dd/mm/aaaa (Brasília)', async () => {
+    const id = await novaAtividade(s.consultor);
+    await env.DB.prepare(`UPDATE ropa_records SET status = 'Active', ciso_approved_by = 'ana@exemplo.test', ciso_approved_at = '2026-10-11 02:30:00' WHERE id = ?`).bind(id).run();
+    const html = await (await chamar(s.consultor, 'GET', `/api/v1/projects/${P}/ropa/report`)).text();
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
+    expect(html).toContain('>Ativo</span>');
+    expect(html).not.toContain('>Active</span>');
+    expect(html).toContain('em 10/10/2026'); // 02:30 UTC ainda é dia 10 em Brasília
+  });
+
+  it('RoPA: data só-dia não muda de dia; assinatura sem data diz "data não registrada"', async () => {
+    const id = await novaAtividade(s.consultor);
+    await env.DB.prepare(`UPDATE ropa_records SET ciso_approved_by = 'ana@exemplo.test', ciso_approved_at = '2026-10-11', ceo_approved_by = 'dir@exemplo.test', ceo_approved_at = NULL WHERE id = ?`).bind(id).run();
+    const html = await (await chamar(s.consultor, 'GET', `/api/v1/projects/${P}/ropa/report`)).text();
+    expect(html).toContain('ana@exemplo.test em 11/10/2026');
+    expect(html).toContain('dir@exemplo.test em data não registrada');
+  });
+
+  it('RIPD: viewport, risco residual em português e data de aprovação em pt-BR', async () => {
+    await env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, system_name, residual_risk_level, status, dpo_approved_by, dpo_approved_at) VALUES ('d-ux', ?, 'CRM', 'Medium', 'Approved', 'dpo@exemplo.test', '2026-10-11 15:00:00')`).bind(P).run();
+    const html = await (await chamar(s.consultor, 'GET', `/api/v1/projects/${P}/dpia/d-ux/report`)).text();
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
+    expect(html).toContain('>Médio<');
+    expect(html).not.toContain('>Medium<');
+    expect(html).toContain('em 11/10/2026');
+  });
+
+  it('RIPD: rótulo de risco residual fora do mapa sai como veio (sem normalizar caixa nem traduzir)', async () => {
+    await env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, system_name, residual_risk_level, status) VALUES ('d-ux2', ?, 'ERP', 'Very High', 'Draft')`).bind(P).run();
+    const html = await (await chamar(s.consultor, 'GET', `/api/v1/projects/${P}/dpia/d-ux2/report`)).text();
+    expect(html).toContain('>Very High<');
+    expect(html).not.toContain('>Very high<');
+  });
+});

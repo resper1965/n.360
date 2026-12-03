@@ -2,7 +2,7 @@ Assunto: Metalúrgica Exemplo Ltda pede a sua aprovação: Política: Política 
 
 n.360 | ness.
 
-Aprovação pedida: Política: Política de Segurança da Informação
+Aprovação pedida: Política de Segurança da Informação
 
 Olá, Carla Dias,
 
@@ -13,7 +13,7 @@ O que fazer: Entrar no n.360, abrir Minhas aprovações, ler e aprovar ou recusa
 Até quando: Sem data marcada: o pedido fica aberto até a sua decisão
 
 Tipo: Política
-Título: Política: Política de Segurança da Informação
+Título: Política de Segurança da Informação
 Papel: Líder SGSI
 
 Abrir Minhas aprovações: https://n360.ness.com.br/?tela=meus-pedidos
