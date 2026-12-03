@@ -1,7 +1,7 @@
 import { genId, logAudit, sha256Hex } from '../helpers';
 import { PERGUNTAS_OT_FORNECEDOR } from '../data/ot-perguntas-fornecedor';
 import { CATALOGO_FORNECEDOR } from '../data/fornecedor-perguntas';
-import { recusaDaCondicao, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
+import { recusaDaCondicao, reordenar, semOrfas, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
 
 /**
  * Modelos de avaliação de fornecedor da consultoria (migration 0106, spec 2026-11-09-ciclo-avaliacao-fornecedor-design, abordagem A).
@@ -16,8 +16,8 @@ export const TIPOS_QUESTIONARIO = ['critico', 'medio', 'pequeno'] as const;
 export type TipoQuestionario = (typeof TIPOS_QUESTIONARIO)[number];
 
 /**
- * Catálogo da versão 1 (as 12 perguntas genéricas de 2026-11), A VALIDAR PELA CONSULTORIA. Na versão 2 só três seguem no padrão
- * (`MANTIDAS`); as outras nove ficam inativas onde ainda são o padrão. Os índices NÃO podem mudar: os ids antigos saem deles.
+ * Catálogo da versão 1 (as 12 perguntas genéricas de 2026-11). Desde a versão 2 o padrão é só a planilha: as 12 ficam inativas onde
+ * ainda são o padrão (organização nova nem as recebe). Os índices NÃO podem mudar: os ids antigos saem deles.
  */
 export const PERGUNTAS_PADRAO: ReadonlyArray<{ tema: string; texto: string }> = [
   { tema: 'Segurança da informação', texto: 'A empresa mantém uma política de segurança da informação aprovada pela direção e comunicada aos colaboradores?' },
@@ -56,19 +56,15 @@ const hash24 = async (s: string) => (await sha256Hex(s)).slice(0, 24);
 const idModelo = (orgId: string, tipo: TipoModelo) => hash24(`${orgId}:fornecedor-modelo:${tipo}`).then((h) => `fm-${h}`);
 
 /**
- * Versão do catálogo padrão: 1 = as 12 perguntas de 2026-11; 2 = o catálogo da planilha (`src/data/fornecedor-perguntas.ts`) mais as três
- * mantidas; 3 = as nove repetidas desativadas vão para o fim da ordem (na 2 elas ficavam intercaladas com o catálogo no editor).
+ * Versão do catálogo padrão: 1 = as 12 perguntas de 2026-11; 2 = o catálogo da planilha (`src/data/fornecedor-perguntas.ts`);
+ * 3 = as antigas desativadas vão para o fim da ordem (na 2 elas ficavam intercaladas com o catálogo no editor). Até 02/12/2026 três das
+ * antigas (certificações, DPA, transferência internacional) seguiam ativas; o dono as tirou, e em produção foram desativadas à mão.
  */
 export const CATALOGO_VERSAO = 3;
-/** Posições (a partir de 1) de `PERGUNTAS_PADRAO` que a planilha não cobre e seguem no padrão: certificações, DPA e transferência internacional. */
-const MANTIDAS = [4, 5, 9];
 
-/** O padrão de um tipo de questionário: o catálogo do tipo, na ordem da planilha, e as três mantidas no fim. */
+/** O padrão de um tipo de questionário: o catálogo do tipo, na ordem da planilha. */
 export function perguntasPadraoDoTipo(tipo: TipoQuestionario): { chave: string; tema: string; texto: string; forma: Forma; depende_de?: string; abre_com?: AbreCom }[] {
-  return [
-    ...CATALOGO_FORNECEDOR.filter((p) => p.tipos.includes(tipo)),
-    ...MANTIDAS.map((i) => ({ chave: `v1-${i}`, ...PERGUNTAS_PADRAO[i - 1], forma: 'escolha' as const })),
-  ];
+  return CATALOGO_FORNECEDOR.filter((p) => p.tipos.includes(tipo));
 }
 
 const idAntiga = (orgId: string, tipo: TipoModelo, posicao: number) => hash24(`${orgId}:${tipo}:${posicao}`).then((h) => `fp-${h}`);
@@ -95,21 +91,25 @@ export async function semearModelos(db: D1Database, orgId: string): Promise<void
   const pendentes = respostas[respostas.length - 1].results as { id: string; tipo: TipoQuestionario; catalogo_versao: number }[];
   // um batch por modelo: o crítico tem perto de 180 comandos; os três num batch só passaria do razoável para uma requisição
   for (const m of pendentes) {
-    // da 2 para a 3 só a ordem muda: refazer a 2 desativaria de novo a repetida que a consultoria religou
+    // da 2 para a 3 só a ordem muda: refazer a 2 desativaria de novo a antiga que a consultoria religou
     const catalogo = m.catalogo_versao < 2 ? await comandosDoCatalogo(db, orgId, m.id, m.tipo) : [];
-    await db.batch([...catalogo, ...(await repetidasNoFim(db, orgId, m.id, m.tipo)),
+    await db.batch([...catalogo, ...(await antigasNoFim(db, orgId, m.id, m.tipo)),
       db.prepare(`UPDATE fornecedor_modelos SET catalogo_versao = ? WHERE id = ? AND catalogo_versao < ?`).bind(CATALOGO_VERSAO, m.id, CATALOGO_VERSAO)]);
   }
 }
 
-const idsRepetidas = (orgId: string, tipo: TipoModelo) =>
-  Promise.all(PERGUNTAS_PADRAO.map((_, i) => i + 1).filter((posicao) => !MANTIDAS.includes(posicao)).map((posicao) => idAntiga(orgId, tipo, posicao)));
+const idsAntigas = (orgId: string, tipo: TipoModelo) => Promise.all(PERGUNTAS_PADRAO.map((_, i) => idAntiga(orgId, tipo, i + 1)));
 
-/** As repetidas ainda desativadas e padrão vão para depois das três mantidas: no editor, a lista segue a ordem da planilha. */
-async function repetidasNoFim(db: D1Database, orgId: string, modeloId: string, tipo: TipoQuestionario): Promise<D1PreparedStatement[]> {
-  const base = CATALOGO_FORNECEDOR.filter((p) => p.tipos.includes(tipo)).length + MANTIDAS.length;
-  return (await idsRepetidas(orgId, tipo)).map((id, k) =>
-    db.prepare(`UPDATE fornecedor_modelo_perguntas SET ordem = ? WHERE id = ? AND modelo_id = ? AND ativa = 0 AND origem = 'padrao'`).bind((base + k + 1) * 10, id, modeloId));
+/**
+ * As antigas ainda desativadas e padrão vão para o fim do modelo, depois de tudo o que não é antiga (o catálogo e a pergunta que a
+ * consultoria tenha criado): a faixa sai do maior `ordem` atual, na própria instrução, para não colidir com nenhuma.
+ */
+async function antigasNoFim(db: D1Database, orgId: string, modeloId: string, tipo: TipoQuestionario): Promise<D1PreparedStatement[]> {
+  const ids = await idsAntigas(orgId, tipo);
+  const lista = JSON.stringify(ids);
+  return ids.map((id, k) => db.prepare(`UPDATE fornecedor_modelo_perguntas
+      SET ordem = (SELECT COALESCE(MAX(ordem), 0) FROM fornecedor_modelo_perguntas WHERE modelo_id = ?1 AND id NOT IN (SELECT value FROM json_each(?3))) + ?4
+    WHERE id = ?2 AND modelo_id = ?1 AND ativa = 0 AND origem = 'padrao'`).bind(modeloId, id, lista, (k + 1) * 10));
 }
 
 async function comandosDoCatalogo(db: D1Database, orgId: string, modeloId: string, tipo: TipoQuestionario): Promise<D1PreparedStatement[]> {
@@ -120,18 +120,9 @@ async function comandosDoCatalogo(db: D1Database, orgId: string, modeloId: strin
     `INSERT OR IGNORE INTO fornecedor_modelo_perguntas (id, modelo_id, tema, texto, ordem, origem, forma, depende_de, abre_com) VALUES (?, ?, ?, ?, ?, 'padrao', ?, ?, ?)`)
     // a mãe está em todo tipo da filha (test/fornecedor-catalogo.test.ts), então o id dela existe neste modelo
     .bind(idDe.get(p.chave)!, modeloId, p.tema, p.texto, (i + 1) * 10, p.forma, p.depende_de ? idDe.get(p.depende_de)! : null, p.abre_com ?? null));
-  for (const [k, posicao] of MANTIDAS.entries()) {
-    const id = await idAntiga(orgId, tipo, posicao);
-    const ordem = (doTipo.length + k + 1) * 10;
-    const p = PERGUNTAS_PADRAO[posicao - 1];
-    stmts.push(db.prepare(`INSERT OR IGNORE INTO fornecedor_modelo_perguntas (id, modelo_id, tema, texto, ordem, origem) VALUES (?, ?, ?, ?, ?, 'padrao')`).bind(id, modeloId, p.tema, p.texto, ordem));
-    // na organização que já a tinha, vai para o fim do catálogo (só se a consultoria não a editou)
-    stmts.push(db.prepare(`UPDATE fornecedor_modelo_perguntas SET ordem = ? WHERE id = ? AND origem = 'padrao'`).bind(ordem, id));
-  }
-  // as nove que a planilha cobre com outra redação: desativadas (pergunta não se apaga), só onde ainda são o padrão
-  const repetidas = await idsRepetidas(orgId, tipo);
+  // as 12 antigas, onde a organização ainda as tem como padrão: desativadas (pergunta não se apaga); organização nova nem as recebe
   stmts.push(db.prepare(`UPDATE fornecedor_modelo_perguntas SET ativa = 0, updated_at = CURRENT_TIMESTAMP
-     WHERE modelo_id = ?1 AND origem = 'padrao' AND id IN (SELECT value FROM json_each(?2))`).bind(modeloId, JSON.stringify(repetidas)));
+     WHERE modelo_id = ?1 AND origem = 'padrao' AND id IN (SELECT value FROM json_each(?2))`).bind(modeloId, JSON.stringify(await idsAntigas(orgId, tipo))));
   return stmts;
 }
 
@@ -181,6 +172,23 @@ export async function criarPerguntaModelo(db: D1Database, orgId: string, tipo: T
     .bind(id, mid, d.tema, d.texto, ordem, d.forma ?? 'escolha', d.depende_de ?? null, d.abre_com ?? null).run();
   await logAudit(db, 'fornecedor_modelo.pergunta', ator, `Pergunta ${id} criada no modelo ${tipo} da organização ${orgId}`, '', '');
   return { ok: true, id };
+}
+
+const FORA_DO_CONJUNTO: Recusa = { ok: false, status: 400, error: 'A posição escolhida não é uma pergunta deste questionário' };
+
+/** Move a pergunta para logo depois de `depoisDe` e renumera o modelo inteiro de 10 em 10. null = não é pergunta deste modelo. Não muda a origem. */
+export async function moverPerguntaModelo(db: D1Database, orgId: string, tipo: TipoModelo, id: string, depoisDe: string | null, ator: string):
+  Promise<Recusa | { ok: true } | null> {
+  await semearModelos(db, orgId);
+  const mid = await idModelo(orgId, tipo);
+  const ids = (await db.prepare('SELECT id FROM fornecedor_modelo_perguntas WHERE modelo_id = ? ORDER BY ordem, created_at, id').bind(mid).all<{ id: string }>())
+    .results.map((r) => r.id);
+  if (!ids.includes(id)) return null;
+  const nova = reordenar(ids, id, depoisDe);
+  if (!nova) return FORA_DO_CONJUNTO;
+  await db.batch(nova.map((p, i) => db.prepare('UPDATE fornecedor_modelo_perguntas SET ordem = ? WHERE id = ? AND modelo_id = ?').bind((i + 1) * 10, p, mid)));
+  await logAudit(db, 'fornecedor_modelo.pergunta', ator, `Pergunta ${id} movida no modelo ${tipo} da organização ${orgId} (depois de ${depoisDe ?? 'início'})`, '', '');
+  return { ok: true };
 }
 
 /** null = a pergunta não é de um modelo desta organização (a rota dá 404). Texto, tema, forma ou condição editados deixam de ser o padrão. */
@@ -288,4 +296,10 @@ export async function semearPerguntasOt(db: D1Database, projectId: string): Prom
       .bind(ids[i], projectId, p.tema, p.texto, base + (i + 1) * 10));
   }
   return (await db.batch(stmts)).reduce((n, r) => n + (r.meta.changes ?? 0), 0);
+}
+
+/** O questionário do modelo como o fornecedor o receberia hoje: as ativas, sem filha de mãe desativada. */
+export async function previaDoModelo(db: D1Database, orgId: string, tipo: TipoQuestionario) {
+  const modelo = (await lerModelos(db, orgId)).find((m) => m.tipo === tipo)!;
+  return semOrfas(modelo.perguntas.filter((p) => p.ativa)).map(({ id, tema, texto, forma, depende_de, abre_com }) => ({ id, tema, texto, forma, depende_de, abre_com }));
 }

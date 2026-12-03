@@ -19,13 +19,29 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - Contador das listas com unidade ("Áreas: 3 de 12") e sem "0" solto; "Mostrando 15 de N" no sino; o item ativo do menu rola até a vista.
 - Textos: acentos (assessment, ciência), "Riscos/Evidências" na SoA, "Métricas do SGSI", "Voltar às auditorias", papel `client` = "Cliente", erro de Desvios com "Tentar de novo", "Sua decisão: aprovar a base", "Escolher pessoa…", "Importar do projeto" no vazio de Partes.
 
+### Editor do questionário de fornecedor (spec 2026-12-02)
+
+- Modelos de avaliação e Questionários do projeto: lista legível com filtros, edição numa janela, posição da pergunta pela rota `mover` e "Ver como o fornecedor" (prévia que aplica a mesma regra de `visiveis`, agora com três cópias conferidas pela mesma fixture).
+
+### Questionário do fornecedor: padrão só com a planilha
+
+- Organização nova nasce só com as perguntas da planilha (pequeno 79, médio 141, crítico 167). As três genéricas que seguiam ativas (certificações, Contrato e DPA, transferência internacional) saem do padrão, como as outras nove.
+- Em produção (ness e bekaa) as três foram desativadas à mão em 02/12/2026, com registro na trilha; questionário já enviado não muda.
+
+### UX/UI, PR-31: leitor somente leitura (UX-T23, CL-glob-03, CL-glob-04, UX-T18)
+
+- `somenteLeitura(user)` (`frontend/src/somente-leitura.js`: `client` e `org_user`) decide, em Riscos, Análise crítica, Evidências e SoA, quais botões de escrita aparecem; o aviso "Somente leitura" entra em Riscos, Análise crítica e SoA. O servidor já recusava essas escritas com 403 (`auth.ts`); agora a tela não as oferece e mostra "Somente leitura". Sem mudança de permissão no servidor (D-30 segue aberta).
+- SoA: a justificativa só grava ao sair do campo se o texto mudou; para o leitor o campo é `readonly`, a maturidade fica travada e a barra de lote não aparece.
+- `loadAssessments` só pede `/assessments` para a equipe (e o comercial); o leitor e o cliente deixam de gerar 403 a cada carga.
+- Painel: quem só lê vê "Ver dados da empresa". Cartão do usuário: papel `client` aparece como "Leitor".
+
 ### Entrada E-1: sessão e retorno
 
 Sessão que termina à força (401 confirmado, teto de 24 h) mostra "Sua sessão terminou. Entre de novo para continuar." na entrada (`role="alert"`) e, ao entrar de novo, volta à mesma tela e ao mesmo projeto (`sessionStorage`, só para a mesma pessoa, no mesmo módulo e com o projeto na lista dela). Só `/auth/me` decide o fim da sessão: o 401 de outra rota registra a rota (sem query) e é confirmado ali, e falha de rede na confirmação não desloga (no boot, falha de rede em `/auth/me` ainda desloga, sem aviso). O poll de 60 s segue o mesmo caminho. Plano: `docs/superpowers/plans/2026-12-01-ux-entrada-e1-sessao-e-retorno.md`.
 
 ### Questionário do fornecedor: perguntas antigas desativadas no fim da lista
 
-- No editor de modelos e em Fornecedores > Questionários, as nove perguntas genéricas desativadas pela fatia 3 apareciam intercaladas com o catálogo (guardavam a ordem antiga 10, 20, 30...). Agora vão para depois das três mantidas (`catalogo_versao = 3`). O questionário enviado ao fornecedor não muda: ele já levava só as ativas.
+- No editor de modelos e em Fornecedores > Questionários, as nove perguntas genéricas desativadas pela fatia 3 apareciam intercaladas com o catálogo (guardavam a ordem antiga 10, 20, 30...). Agora vão para o fim do modelo, depois das três mantidas e de qualquer pergunta criada pela consultoria (`catalogo_versao = 3`). O questionário enviado ao fornecedor não muda: ele já levava só as ativas.
 - Organização já na versão 2: na próxima leitura só a ordem das desativadas muda; pergunta que a consultoria religou fica ativa e no lugar.
 
 ### Questionário do fornecedor: catálogo padrão da planilha (fatia 3 de 3)

@@ -1,4 +1,5 @@
 import { S } from '../state.js';
+import { somenteLeitura, AVISO_SOMENTE_LEITURA } from '../somente-leitura.js';
 import { api, API_BASE } from '../api.js';
 import { showToast, openModal, closeModal, escapeHTML, traduzStatus, renderEmptyState, renderSemProjeto, markdownSeguro, formatarData, tituloDaTela } from '../ui.js';
 import { navigate } from '../router.js';
@@ -712,6 +713,7 @@ import { classeDoControle } from '../classe-controle.js';
     window.MIN_NA_JUSTIFICATION = MIN_NA_JUSTIFICATION;
 
     async function renderSoA(c, h, a) {
+        const leitor = somenteLeitura(S.user);
         h.textContent = tituloDaTela('nav-soa', 'SoA');
         const proj = S.activeProject || S.projects[0];
         if (!proj) {
@@ -785,7 +787,7 @@ import { classeDoControle } from '../classe-controle.js';
                 ? `${bloqueios.length} ${bloqueios.length === 1 ? 'controle N/A está' : 'controles N/A estão'} sem justificativa de exclusão`
                 : `Considera o recorte atual (${controls.length} controles)`;
             a.innerHTML = `
-                <button class="btn btn-secondary mr-2" data-action="runReadinessCheck" data-args='["${proj.id}"]'>Diagnóstico de prontidão</button>
+                ${leitor ? AVISO_SOMENTE_LEITURA + ' ' : ''}<button class="btn btn-secondary mr-2" data-action="runReadinessCheck" data-args='["${proj.id}"]'>Diagnóstico de prontidão</button>
                 ${window.ehEquipeNess && window.ehEquipeNess() ? `<button class="btn btn-secondary" data-action="migrate27701" data-args='["${proj.id}"]'>Migrar 27701</button>` : ''}`;
 
             const stdGroups = {};
@@ -895,7 +897,7 @@ import { classeDoControle } from '../classe-controle.js';
                                     <table class="data-table" style="width:100%; table-layout:fixed">
                                         <thead>
                                             <tr>
-                                                <th style="width:34px"><input type="checkbox" class="soa-check-all" aria-label="Selecionar todos os controles desta seção" data-action-change="toggleSoASectionSelection" data-arg-el></th>
+                                                ${leitor ? '<th></th>' : `<th style="width:34px"><input type="checkbox" class="soa-check-all" aria-label="Selecionar todos os controles desta seção" data-action-change="toggleSoASectionSelection" data-arg-el></th>`}
                                                 <th style="width:75px">ID</th>
                                                 <th style="width:220px">Controle</th>
                                                 <th style="width:105px">Aplicável?</th>
@@ -934,13 +936,13 @@ import { classeDoControle } from '../classe-controle.js';
 
                         html += `
                             <tr id="soa-row-${ctrl.id}" class="soa-row" data-standard="${escapeHTML(ctrl.standard || '')}" data-title="${escapeHTML(ctrl.title || '')}" data-status="${escapeHTML(ctrl.status || 'Missing')}">
-                                <td><input type="checkbox" class="soa-check" data-id="${escapeHTML(String(ctrl.id))}" aria-label="Selecionar ${escapeHTML(parsed.code)}" data-action-change="toggleSoASelection" data-args='["${ctrl.id}"]' data-arg-el></td>
+                                ${leitor ? '<td></td>' : `<td><input type="checkbox" class="soa-check" data-id="${escapeHTML(String(ctrl.id))}" aria-label="Selecionar ${escapeHTML(parsed.code)}" data-action-change="toggleSoASelection" data-args='["${ctrl.id}"]' data-arg-el></td>`}
                                 <td style="font-weight:600;color:var(--accent-text);font-size:0.8rem;white-space:nowrap;font-variant-numeric:tabular-nums">${escapeHTML(parsed.code)}</td>
                                 <td style="font-weight:400;font-size:0.8rem;line-height:1.45;word-break:break-word">${escapeHTML(parsed.title)}</td>
                                 <td>
                                     <div class="segmented-control ${isNA ? 'not-applicable' : 'applicable'}" id="seg-toggle-${ctrl.id}">
-                                        <button type="button" class="seg-btn ${!isNA ? 'active' : ''}" ${!isNA ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Applicable"]'`}>Sim</button>
-                                        <button type="button" class="seg-btn ${isNA ? 'active' : ''}" ${isNA ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Not Applicable"]'`}>Não</button>
+                                        <button type="button" class="seg-btn ${!isNA ? 'active' : ''}" ${!isNA || leitor ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Applicable"]'`}>Sim</button>
+                                        <button type="button" class="seg-btn ${isNA ? 'active' : ''}" ${isNA || leitor ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Not Applicable"]'`}>Não</button>
                                     </div>
                                 </td>
                                 <td>
@@ -961,18 +963,18 @@ import { classeDoControle } from '../classe-controle.js';
                                     </div>
                                 </td>
                                 <td>
-                                    <input type="text" value="${escapeHTML(justVal)}"
-                                        placeholder="${isNA ? 'Justificativa obrigatória para exclusão' : 'Notas do consultor...'}"
+                                    <input type="text" value="${escapeHTML(justVal)}" ${leitor ? 'readonly aria-readonly="true" title="Somente leitura: a justificativa é registrada pela consultoria"' : ''}
+                                        placeholder="${leitor ? '' : isNA ? 'Justificativa obrigatória para exclusão' : 'Notas do consultor...'}"
                                         class="soa-justification-input ${isJustificationMissing ? 'required-missing' : ''}"
                                         style="width:100%; box-sizing:border-box; background:var(--bg); border:1px solid var(--border); padding:6px 10px; color:var(--text); font-size:0.8rem;"
-                                        data-action-blur="__saveSoAJustification" data-args='["${ctrl.id}",${isNA ? 'true' : 'false'}]' data-arg-el />
+                                        ${leitor ? '' : 'data-action-blur="__saveSoAJustification"'} data-args='["${ctrl.id}",${isNA ? 'true' : 'false'}]' data-arg-el />
                                 </td>
                                 <td>
                                     <!-- Controle fora do escopo não tem grau de implementação: o
                                          seletor fica travado em vez de aceitar um número que
                                          mentiria no relatório. -->
                                     <select data-action-change="updateControlMaturity" data-args='["${ctrl.id}"]' data-arg-val class="custom-select"
-                                        ${isNA ? 'disabled title="Controle N/A não tem maturidade: está fora do escopo"' : ''}
+                                        ${isNA ? 'disabled title="Controle N/A não tem maturidade: está fora do escopo"' : leitor ? 'disabled title="Somente leitura"' : ''}
                                         style="padding:6px 10px;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);font-weight:600;font-size:0.8rem;font-variant-numeric:tabular-nums;cursor:${isNA ? 'not-allowed' : 'pointer'};${isNA ? 'opacity:0.45' : ''}">
                                         ${isNA ? '<option>—</option>' : [0, 1, 2, 3, 4, 5].map(val => `<option value="${val}" ${ctrl.maturity === val ? 'selected' : ''}>CMM ${val}</option>`).join('')}
                                     </select>
@@ -1065,7 +1067,7 @@ import { classeDoControle } from '../classe-controle.js';
     function renderSoABatchBar() {
         let bar = document.getElementById('soa-batch-bar');
         const n = soaSelection().size;
-        if (!n) { if (bar) bar.remove(); return; }
+        if (!n || somenteLeitura(S.user)) { if (bar) bar.remove(); return; }
         if (!bar) {
             bar = document.createElement('div');
             bar.id = 'soa-batch-bar';
@@ -1533,20 +1535,23 @@ import { classeDoControle } from '../classe-controle.js';
     };
 
     window.saveSoAJustification = async function(ctrlId, value) {
+        if (somenteLeitura(S.user)) return false;
         const ctrl = (window.currentSoAControls || []).find(x => String(x.id) === String(ctrlId));
         // Apagar a justificativa de um controle N/A é desfazer o registro da
         // exclusão pela porta dos fundos. O campo volta ao valor gravado.
         if (ctrl && isControlNA(ctrl) && !value.trim()) {
             showToast('Controle N/A não pode ficar sem justificativa', 'error');
             render();
-            return;
+            return false;
         }
         try {
             await api('PUT', `/api/v1/controls/${ctrlId}`, { description: value });
             if (ctrl) ctrl.description = value;
             showToast('Justificativa salva');
+            return true;
         } catch(e) {
             showToast('Erro ao salvar justificativa', 'error');
+            return false;
         }
     };
 
@@ -1594,7 +1599,7 @@ import { classeDoControle } from '../classe-controle.js';
             { label: 'Avaliadas', value: aiEvaluatedCount, color: 'var(--text)', subtext: 'Revisão ou avaliação concluída' }
         ]);
 
-        const isOrgUser = S.user && S.user.role === 'org_user';
+        const isOrgUser = somenteLeitura(S.user);
         const comPrivacy = temProduto(proj, 'privacy');
 
         const validade = e => !e.valido_ate ? 'sem' : String(e.valido_ate).slice(0, 10) < hojeSP() ? 'vencida' : 'em_dia';
@@ -1629,12 +1634,12 @@ import { classeDoControle } from '../classe-controle.js';
                     !e.ceo_approved_by && !isOrgUser && { rotulo: 'Assinar CEO', action: 'signEvidence', args: [e.id, 'ceo', fileHash] },
                     { rotulo: 'Baixar', action: 'downloadEvidenceFile', args: [e.id] },
                     !isOrgUser && { rotulo: 'Avaliar com IA', action: 'evaluateEvidenceAI', args: [e.id] },
-                    { rotulo: 'Ver avaliação', action: 'abrirAvaliacaoEvidencia', args: [e.id, !isOrgUser && S.user?.role !== 'client'] },
+                    { rotulo: 'Ver avaliação', action: 'abrirAvaliacaoEvidencia', args: [e.id, !isOrgUser] },
                     // Cliente não troca o vínculo (escrita fora do allow-list dele).
                     !isOrgUser && { rotulo: 'Ligar a controles', action: 'abrirControlesEvidencia', args: [proj.id, e.id] },
-                    comPrivacy && { rotulo: 'Requisitos e validade', action: 'abrirRequisitosEvidencia', args: [proj.id, e.id] },
+                    comPrivacy && !isOrgUser && { rotulo: 'Requisitos e validade', action: 'abrirRequisitosEvidencia', args: [proj.id, e.id] },
                     // Sem o n.privacy, o mesmo modal só com a validade (rota do núcleo), para quem edita evidência.
-                    !comPrivacy && !isOrgUser && S.user?.role !== 'client' && { rotulo: 'Definir validade', action: 'abrirRequisitosEvidencia', args: [proj.id, e.id, { valido_ate: e.valido_ate || null }] },
+                    !comPrivacy && !isOrgUser && { rotulo: 'Definir validade', action: 'abrirRequisitosEvidencia', args: [proj.id, e.id, { valido_ate: e.valido_ate || null }] },
                 ].filter(Boolean);
                 const [proxima, ...demais] = acoes;
                 const acoesDaLinha = `<div class="acoes-linha"><button class="btn btn-ghost btn-sm" data-action="${proxima.action}" data-args='${escapeHTML(JSON.stringify(proxima.args))}' aria-label="${escapeHTML(`${proxima.rotulo}: ${fileName}`)}">${proxima.rotulo}</button>${window.renderMaisAcoes(demais, { nome: fileName })}</div>`;

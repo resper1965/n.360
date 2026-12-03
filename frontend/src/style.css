@@ -2403,3 +2403,14 @@ ul.at-ajuda { padding-left: 1.25em; }
     .btn, .sidebar-nav, .sidebar-label, .form-input, .form-select { min-height: 44px; }
     label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 }
+
+/* Questionário de fornecedor (spec 2026-12-02): recuo da pergunta condicionada, por nível da cadeia (até 5). */
+.qe-nivel-1 { padding-left: 24px; border-left: 2px solid var(--border); }
+.qe-nivel-2 { padding-left: 48px; border-left: 2px solid var(--border); }
+.qe-nivel-3 { padding-left: 72px; border-left: 2px solid var(--border); }
+.qe-nivel-4 { padding-left: 96px; border-left: 2px solid var(--border); }
+.qe-nivel-5 { padding-left: 120px; border-left: 2px solid var(--border); }
+.qe-condicao { font-size: var(--fs-xs); margin-top: 4px; }
+.qe-topo { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin: 0 0 12px; }
+.t-erro { margin: 4px 0 12px; font-size: var(--fs-sm); color: var(--danger-ink); }
+.t-erro:empty { display: none; }

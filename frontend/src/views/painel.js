@@ -1,3 +1,4 @@
+import { somenteLeitura } from '../somente-leitura.js';
 import { S } from '../state.js';
 import { api, baixarArquivo } from '../api.js';
 import { escapeHTML, openModal, showToast, renderEmptyState, renderErrorState, formatarData, renderDataTable } from '../ui.js';
@@ -65,7 +66,7 @@ function cnpj(v) {
     return d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` : String(v || '');
 }
 
-function identidade(d, proj) {
+export function identidade(d, proj) {
     const emp = d.empresa || {};
     const razao = emp.razao_social || proj.client_name || proj.project_name || 'Empresa sem cadastro';
     const campo = (rotulo, valor, falta = 'Não informado') => `<div><dt>${rotulo}</dt><dd>${valor ? e(valor) : `<span class="pn-falta">${falta}</span>`}</dd></div>`;
@@ -79,7 +80,7 @@ function identidade(d, proj) {
             <h2 id="pn-empresa">${e(razao)}${emp.nome_fantasia && emp.nome_fantasia !== razao ? `<small>${e(emp.nome_fantasia)}</small>` : ''}</h2>
             <dl>${campo('CNPJ', emp.cnpj ? cnpj(emp.cnpj) : emp.documento_alternativo)}${campo('Setor', setor)}${campo('Porte', porte)}${campo('Local', local)}
                 ${'privacy' in (d.modulos || {}) ? campo('Encarregado', encs, 'Não indicado') + campo('Canal do titular', canal, 'Não registrado') : ''}${campo('Programa', d.programa && d.programa.rotulo)}</dl>
-        </div><div><button type="button" class="btn" data-action="abrirDadosEmpresa" data-args='${args(proj.id)}'>${completo ? 'Dados da empresa' : 'Completar o cadastro'}</button></div></section>`;
+        </div><div><button type="button" class="btn" data-action="abrirDadosEmpresa" data-args='${args(proj.id)}'>${somenteLeitura(S.user) ? 'Ver dados da empresa' : completo ? 'Dados da empresa' : 'Completar o cadastro'}</button></div></section>`;
 }
 
 const hora = (iso) => { const t = new Date(iso); return Number.isNaN(t.getTime()) ? '' : t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };

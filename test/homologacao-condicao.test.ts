@@ -82,3 +82,17 @@ describe('recusaDaCondicao', () => {
     expect(r?.error).toMatch(/níveis/);
   });
 });
+
+import { reordenar } from '../src/services/homologacao-condicao';
+
+describe('reordenar', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+  it('põe depois da escolhida, no início com null, e recusa o que não é do conjunto', () => {
+    expect(reordenar(ids, 'd', 'a')).toEqual(['a', 'd', 'b', 'c']);
+    expect(reordenar(ids, 'c', null)).toEqual(['c', 'a', 'b', 'd']);
+    expect(reordenar(ids, 'a', 'd')).toEqual(['b', 'c', 'd', 'a']);
+    expect(reordenar(ids, 'a', 'x')).toBeNull();
+    expect(reordenar(ids, 'a', 'a')).toBeNull();
+    expect(reordenar(ids, 'x', 'a')).toBeNull();
+  });
+});

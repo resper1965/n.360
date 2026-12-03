@@ -189,3 +189,18 @@ describe('montarLista', () => {
         expect(linhasDaTabela()).toHaveLength(1);
     });
 });
+
+describe('filtro com valor inicial', () => {
+    it('abre já filtrado e o select mostra o valor', () => {
+        document.body.innerHTML = '<div id="alvo"></div>';
+        montarLista(document.getElementById('alvo'), {
+            id: 'lp', colunas: [{ label: 'Nome', key: 'nome' }],
+            linhas: [{ nome: 'A', s: 'ativa' }, { nome: 'B', s: 'desativada' }],
+            filtros: [{ chave: 's', rotulo: 'Situação', valor: (l) => l.s, opcoes: [['ativa', 'Ativas'], ['desativada', 'Desativadas']], padrao: 'ativa' }],
+        });
+        expect(document.getElementById('lp-f-s').value).toBe('ativa');
+        expect(document.getElementById('lp-corpo').textContent).toContain('A');
+        expect(document.getElementById('lp-corpo').textContent).not.toContain('B');
+        expect(document.getElementById('lp-contagem').textContent).toBe('1 de 2');
+    });
+});

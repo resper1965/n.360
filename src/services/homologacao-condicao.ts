@@ -1,8 +1,8 @@
 // src/services/homologacao-condicao.ts
 /**
  * Pergunta condicionada do questionário do fornecedor (spec 2026-11-30-questionario-condicionado-e-anexo-design). Funções puras, sem
- * banco: o servidor decide com elas o que o fornecedor vê e o que conta; `frontend/public/homologacao.js` tem o espelho de `visiveis`,
- * conferido com os mesmos casos (`test/fixtures/homologacao-visiveis.json`).
+ * banco: o servidor decide com elas o que o fornecedor vê e o que conta; `visiveis` tem mais duas cópias (`frontend/public/homologacao.js` e
+ * `frontend/src/homologacao-visiveis.js`), conferidas com os mesmos casos (`test/fixtures/homologacao-visiveis.json`).
  */
 export type Forma = 'escolha' | 'texto' | 'documento';
 export type AbreCom = 'positiva' | 'negativa';
@@ -86,4 +86,12 @@ export function recusaDaCondicao(irmas: LinhaCondicao[], id: string | null, d: M
     if (filhas) return recusa(409, `Esta pergunta abre ${filhas} ${filhas === 1 ? 'outra' : 'outras'}: só pergunta de escolha pode ser mãe`);
   }
   return null;
+}
+
+/** A ordem nova de um conjunto: `id` sai do lugar e entra logo depois de `depoisDe` (null = no início). null = id ou depoisDe fora do conjunto. */
+export function reordenar(ids: string[], id: string, depoisDe: string | null): string[] | null {
+  if (!ids.includes(id) || depoisDe === id || (depoisDe !== null && !ids.includes(depoisDe))) return null;
+  const resto = ids.filter((x) => x !== id);
+  const pos = depoisDe === null ? 0 : resto.indexOf(depoisDe) + 1;
+  return [...resto.slice(0, pos), id, ...resto.slice(pos)];
 }

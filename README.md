@@ -206,10 +206,10 @@ particularidades (0011 neutralizada, buraco 0031–0033) e o estado em produçã
 
 ## Publicar
 
-O repositório é **público**. O portão de PR é **local** (desde 16/10/2026) e o deploy da `main` é o workflow
-`deploy.yml` do GitHub Actions. Ativos no Actions (`gh api repos/resper1965/n.360/actions/workflows`, 23/11/2026):
-Deploy, Apply DB migrations, Sonda externa e Dependabot; os demais estão `disabled_manually`. Se o Workers Builds
-da Cloudflare também publica: **não confirmado**. Passo a passo em [`docs/runbook-publicacao.md`](docs/runbook-publicacao.md), seção 0.
+O repositório é **público**. O portão de PR é **local** (desde 16/10/2026) e o deploy da `main` é o **Workers Builds**
+da Cloudflare (`bash scripts/ci/build.sh`, que recusa migration pendente). Ativos no Actions
+(`gh api repos/resper1965/n.360/actions/workflows`, 02/12/2026): Apply DB migrations, Sonda externa e Dependabot; os demais,
+`deploy.yml` inclusive, estão `disabled_manually`. Passo a passo em [`docs/runbook-publicacao.md`](docs/runbook-publicacao.md), seção 0.
 
 1. Branch a partir da `main`, PR.
 2. `bash scripts/ci/ship.sh <PR>`: atualiza o PR com a `main`, roda `scripts/ci/gate.sh` (tipos, build e
