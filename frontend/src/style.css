@@ -2350,7 +2350,6 @@ ul.at-ajuda { padding-left: 1.25em; }
 /* Celular (até 640px, NESS Design System 2.5): não há trilha. O menu é uma gaveta modal que o botão "Abrir menu" do cabeçalho abre por cima
    do conteúdo; fechada, sai da tela e do teclado (visibility). O conteúdo ocupa a largura toda. Acima de 640px nada muda. */
 @media (max-width: 640px) {
-    body { padding-left: 0; }
     .sidebar { position: fixed; top: 0; bottom: 0; left: 0; flex: none; width: min(var(--side-w), 85vw); height: auto; box-shadow: var(--shadow-lg); }
     .sidebar.collapsed { visibility: hidden; }
     .menu-abrir { display: inline-flex; }
@@ -2388,6 +2387,7 @@ ul.at-ajuda { padding-left: 1.25em; }
     a { color: var(--accent-text-strong); }
 }
 :root[data-theme="light"] .data-table th { color: var(--text-2); }
+@media print { .gaveta-scrim { display: none !important; } }
 @media print { .table-container { overflow: visible; max-height: none; background: none; } }
 @media print { select.form-input, select.form-select, select { color-scheme: light; } }
 

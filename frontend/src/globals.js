@@ -911,6 +911,9 @@ window.openSessionTrail = async function openSessionTrail() {
 // porque a delegação chama uma função por elemento e cada item fazia duas coisas.
 window.accountMenuAction = function accountMenuAction(fn, ...args) {
     closeAccountMenu();
+    // No celular o menu de conta mora na gaveta: fecha-a antes de abrir modal ou tela, senão o modal nasce sob a gaveta
+    const sb = document.getElementById('sidebar');
+    if (window.matchMedia?.('(max-width: 640px)').matches && sb && !sb.classList.contains('collapsed')) window.toggleSidebar();
     if (typeof window[fn] === 'function') window[fn](...args);
 };
 

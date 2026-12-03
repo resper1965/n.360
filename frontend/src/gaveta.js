@@ -10,8 +10,8 @@ export function iniciarGaveta(doc = document, mq = window.matchMedia('(max-width
     if (!menu) return;
     const botao = () => doc.getElementById('abrir-menu') || doc.getElementById('toggle-sidebar');
     const aberta = () => mq.matches && !menu.classList.contains('collapsed');
-    // devolve o foco ao botão que abriu a gaveta
-    const fechar = () => { if (!aberta()) return; window.toggleSidebar(); botao()?.focus(); };
+    // O foco volta ao botão em `sincronizar`, depois de o inert sair do conteúdo: focar um elemento ainda inert deixa o foco no body.
+    const fechar = () => { if (aberta()) window.toggleSidebar(); };
     // Aberta, a gaveta escurece o resto (scrim) e tira o conteúdo do alcance do teclado e do leitor de tela (inert).
     const principal = doc.querySelector('.main');
     const scrim = doc.createElement('div');
@@ -20,23 +20,29 @@ export function iniciarGaveta(doc = document, mq = window.matchMedia('(max-width
     menu.after(scrim);
     const sincronizar = () => {
         const a = aberta();
+        const veio = principal?.hasAttribute('inert');
         scrim.hidden = !a;
         principal?.toggleAttribute('inert', a);
         doc.getElementById('abrir-menu')?.setAttribute('aria-expanded', String(a));
-        const fecha = doc.getElementById('toggle-sidebar');
-        if (fecha && mq.matches) fecha.setAttribute('aria-label', 'Fechar menu');
-        if (a && !menu.contains(doc.activeElement)) menu.querySelector(FOCAVEL)?.focus();
+        // o rótulo do botão « é "Fechar menu" na gaveta; no desktop volta ao de recolher/expandir
+        doc.getElementById('toggle-sidebar')?.setAttribute('aria-label', mq.matches ? 'Fechar menu' : `${menu.classList.contains('collapsed') ? 'Expandir' : 'Recolher'} navegação`);
+        if (a) {
+            doc.getElementById('notif-dropdown')?.classList.remove('open'); // o painel de avisos (z-index 500) ficaria por cima da gaveta
+            if (!menu.contains(doc.activeElement)) menu.querySelector(FOCAVEL)?.focus();
+        } else if (veio && (menu.contains(doc.activeElement) || doc.activeElement === doc.body)) botao()?.focus();
     };
     const fim = new AbortController(); // devolvido a quem chama: desfaz os ouvintes (testes recriam o documento)
     const { signal } = fim;
     const obs = new MutationObserver(sincronizar);
     obs.observe(menu, { attributes: true, attributeFilter: ['class'] });
     signal.addEventListener('abort', () => obs.disconnect());
-    mq.addEventListener?.('change', sincronizar, { signal });
+    // Girar o tablet (>640 -> <=640) com o menu expandido: a gaveta não pode abrir sozinha.
+    mq.addEventListener?.('change', () => { if (mq.matches && !menu.classList.contains('collapsed')) window.toggleSidebar(); sincronizar(); }, { signal });
     if (mq.matches) window.toggleSidebar();
     menu.addEventListener('click', (e) => { if (aberta() && e.target.closest('.sidebar-nav')) setTimeout(fechar, 0); }, { signal });
     doc.addEventListener('keydown', (e) => {
-        if (!aberta()) return;
+        // com modal ou pergunta de descarte aberto (menu de conta), o Esc e o Tab são deles
+        if (!aberta() || e.defaultPrevented || doc.querySelector('.modal-overlay.open, .confirmar')) return;
         if (e.key === 'Escape') { fechar(); return; }
         if (e.key !== 'Tab') return;
         // foco preso: Tab no último volta ao primeiro, Shift+Tab no primeiro vai ao último

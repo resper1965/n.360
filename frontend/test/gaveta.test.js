@@ -38,11 +38,11 @@ describe('gaveta do menu no celular', () => {
     });
     it('Esc fecha e devolve o foco ao "Abrir menu"', async () => {
         abrir(); iniciar(document, { matches: true });
-        abrir();
+        abrir(); await tick();
         tecla('Escape');
         expect(fechada()).toBe(true);
-        expect(document.activeElement.id).toBe('abrir-menu');
         await tick();
+        expect(document.activeElement.id).toBe('abrir-menu');
         expect(document.getElementById('abrir-menu').getAttribute('aria-expanded')).toBe('false');
     });
     it('clique fora fecha; clique dentro não', () => {
@@ -56,9 +56,9 @@ describe('gaveta do menu no celular', () => {
     });
     it('escolher um item fecha a gaveta e devolve o foco ao botão', async () => {
         abrir(); iniciar(document, { matches: true });
-        abrir();
+        abrir(); await tick();
         document.getElementById('item').click();
-        await tick();
+        await tick(); await tick();
         expect(fechada()).toBe(true);
         expect(document.activeElement.id).toBe('abrir-menu');
     });
@@ -97,5 +97,50 @@ describe('gaveta do menu no celular', () => {
         expect(fechada()).toBe(true);
         expect(scrim().hidden).toBe(true);
         expect(document.getElementById('fora').hasAttribute('inert')).toBe(false);
+    });
+
+    it('o foco volta ao botão só depois de o conteúdo sair do inert (Esc, item e "Fechar menu")', async () => {
+        abrir(); iniciar(document, { matches: true });
+        const btn = document.getElementById('abrir-menu');
+        const main = document.getElementById('fora');
+        const quando = [];
+        vi.spyOn(btn, 'focus').mockImplementation(() => quando.push(main.hasAttribute('inert')));
+        for (const fechar of [() => tecla('Escape'), () => document.getElementById('item').click(), () => document.getElementById('toggle-sidebar').click()]) {
+            document.getElementById('toggle-sidebar').onclick = () => window.toggleSidebar();
+            abrir(); await tick();
+            document.getElementById('toggle-sidebar').focus();
+            fechar(); await tick(); await tick();
+        }
+        expect(quando).toEqual([false, false, false]);
+    });
+    it('com modal aberto Esc e Tab não mexem na gaveta; o Esc já tratado por outro também não', async () => {
+        abrir(); iniciar(document, { matches: true });
+        abrir(); await tick();
+        document.body.insertAdjacentHTML('beforeend', '<div id="modal-overlay" class="modal-overlay open"><button id="m1"></button></div>');
+        document.getElementById('m1').focus();
+        const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        document.dispatchEvent(tab);
+        expect(tab.defaultPrevented).toBe(false);
+        expect(document.activeElement.id).toBe('m1');
+        tecla('Escape');
+        expect(fechada()).toBe(false);
+        document.getElementById('modal-overlay').remove();
+        const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        esc.preventDefault();
+        document.dispatchEvent(esc);
+        expect(fechada()).toBe(false);
+    });
+    it('girar para o celular com o menu expandido recolhe a gaveta em vez de abri-la; abrir a gaveta fecha o painel de avisos', async () => {
+        document.body.insertAdjacentHTML('beforeend', '<div id="notif-dropdown" class="notif-dropdown open"></div>');
+        abrir();
+        let mudou;
+        const mq = { matches: false, addEventListener: (_, f) => { mudou = f; } };
+        iniciar(document, mq);
+        mq.matches = true; mudou();
+        expect(fechada()).toBe(true);
+        abrir(); await tick();
+        expect(document.getElementById('notif-dropdown').classList.contains('open')).toBe(false);
+        mq.matches = false; mudou(); await tick();
+        expect(document.getElementById('toggle-sidebar').getAttribute('aria-label')).toBe('Recolher navegação');
     });
 });

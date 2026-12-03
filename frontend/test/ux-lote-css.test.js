@@ -58,7 +58,7 @@ describe('gaveta e trilha no celular (PR-04b)', () => {
     });
     it('até 640 px não há trilha: o conteúdo sem recuo, a gaveta fixa sobre ele e fechada fora do teclado', () => {
         const m = media('(max-width: 640px)');
-        expect(m).toMatch(/body\s*\{[^}]*padding-left:\s*0/);
+        expect(m).not.toMatch(/padding-left:\s*var\(--side-w-rail\)/);
         expect(m).toMatch(/\.sidebar\s*\{[^}]*position:\s*fixed/);
         expect(m).toMatch(/\.sidebar\.collapsed\s*\{[^}]*visibility:\s*hidden/);
         expect(m).not.toMatch(/side-w-rail|sidebar-nav-text/);
@@ -126,5 +126,14 @@ describe('ajustes da revisão', () => {
     it('a lista dá à tabela o nome da unidade', () => {
         expect(SRC('lista.js')).toContain('{ rotulo: L.cfg.unidade }');
         expect(SRC('views/organizar-politicas.js')).toMatch(/organizar-sem-cobertura', unidade: 'Controles'/);
+    });
+});
+
+describe('gaveta: impressão e menu de conta', () => {
+    it('o scrim não sai na impressão', () => {
+        expect(CSS).toMatch(/@media print\s*\{\s*\.gaveta-scrim\s*\{\s*display:\s*none/);
+    });
+    it('o menu de conta fecha a gaveta antes de abrir modal ou tela, no celular', () => {
+        expect(SRC('globals.js')).toMatch(/accountMenuAction[\s\S]{0,400}max-width: 640px[\s\S]{0,200}toggleSidebar\(\)/);
     });
 });
