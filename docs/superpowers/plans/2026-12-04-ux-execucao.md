@@ -21,6 +21,7 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 | P1 | Design system 2.5 (token, saída animada, tabelas, 320 px) | aprovado, gate verde em `150809031b1154117fee5728b108d945d556b927`, aguarda o comando da partida | #670 | |
 | P2 | PR-02: estados vazio, erro e carregando | aprovado, branch `claude/ux-pr02-estados`; abre PR após o merge do P1 | | |
 | 0 | Gate automático no Actions | workflow na `main` (`.github/workflows/gate.yml`), aguarda os dois comandos da partida | | |
+| 0b | Segurança do CI: CodeQL, `npm audit` e Dependabot | a iniciar | | |
 | 1 | Fechar a Onda 1 e pendências de revisão | a iniciar | | |
 | 2 | n.ot | a iniciar | | |
 | 3 | n.privacy | a iniciar | | |
@@ -32,15 +33,15 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 
 **Já na `main`** (`bba193fd366eb1edfc1aa21d8f3f1e504acaab42`, em produção): Onda 0 (#657), E-1 sessão e retorno (#659), PR-31 leitor somente leitura no front (#662), lote de públicas, relatórios e e-mails (#663), lote de CSS e menu do celular conforme o DS 2.5 (#667), workflow do gate (#668).
 
-**Ordem:** Etapa 0 → P1 → P2 → Etapa 1 → (2 ‖ 3) → (4 ‖ 6) → (5a ‖ 7) → 5b.
+**Ordem:** Etapa 0 → P1 → P2 → (0b ‖ Etapa 1) → (2 ‖ 3) → (4 ‖ 6) → (5a ‖ 7) → 5b.
 
-**Reserva** (entra quando houver pedido): seção 6 do `PLANO-UX-UI.md`, linhas PR-18, PR-28, PR-29, PR-30 e os itens de severidade baixa.
+**Reserva** (entra quando houver pedido): seção 6 do `PLANO-UX-UI.md`, linhas PR-18, PR-28, PR-29, PR-30 e os itens de severidade baixa; verificação pós-deploy automática do `/health`; backup agendado do D1 para o R2.
 
 ## 2. Papéis
 
 | Quem | Faz |
 |---|---|
-| Dono | Duas ações únicas na partida (seção 2.1) e a aprovação da Etapa 7; recebe um resumo a cada merge |
+| Dono | Duas ações únicas na partida, a aprovação dos PRs de CI e da Etapa 7 (seção 2.1); recebe um resumo a cada merge |
 | Agente coordenador | Conduz tudo de ponta a ponta: despacha planejador, implementadores e revisor, integra, abre o PR, responde ao Codex, acompanha o gate do Actions, faz o squash-merge, confere o deploy e atualiza o painel |
 | Planejador da etapa (subagente `sonnet`) | Confere cada `arquivo:linha` no código atual e escreve o plano da etapa com os grupos paralelos |
 | Implementadores (subagentes `sonnet` e `haiku`, em paralelo) | Cada um implementa um grupo de tarefas em worktree própria, com TDD e um commit por tarefa |
@@ -48,12 +49,13 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 
 ## 2.1 Autonomia
 
-A execução é autônoma do primeiro PR ao último. O dono age em três momentos:
+A execução é autônoma do primeiro PR ao último. O dono age nestes momentos:
 
 | Momento | Ação do dono | Quantas vezes |
 |---|---|---|
 | Partida | `gh variable set GATE_NO_ACTIONS --body true --repo resper1965/n.360` | 1 |
 | Partida | `gh api -X POST repos/resper1965/n.360/statuses/150809031b1154117fee5728b108d945d556b927 -f state=success -f context=gate/local -f description="gate de nuvem verde"` (libera o #670, cujo gate rodou antes do Actions) | 1 |
+| Etapas 0 e 0b | Aprovar os dois PRs de CI (`claude/ci-gate-rapido`, `claude/ci-seguranca`) e rodar `gh workflow enable codeql.yml --repo resper1965/n.360` | 1 cada |
 | Etapa 7 | Aprovar o PR de segurança depois de ler o resumo da revisão | 1 |
 
 O coordenador decide sozinho com estas regras:
@@ -144,7 +146,25 @@ Grupos paralelos por etapa (tarefas da seção 5):
 - [ ] Atualizar `AGENTS.md` (~linha 1159, "gravado pelo gate.sh") e `docs/runbook-publicacao.md` com o fluxo novo e a duração medida.
 - [ ] Regra para o CI: todo PR que toca `.github/` ou `scripts/ci/` espera a aprovação do dono; o revisor `opus` aponta esses arquivos no topo do parecer.
 
+**Otimização do gate** (um PR de CI, branch `claude/ci-gate-rapido`, depois do PR de teste; espera a aprovação do dono por tocar `.github/` e `scripts/ci/`):
+
+| Tarefa | Arquivos | Teste | Aceite |
+|---|---|---|---|
+| 0.1 Gate em jobs paralelos: `tipos-e-build`, `frontend` (vitest), `backend` em matriz de 4 fatias (`vitest run --shard=<i>/4`), `e2e` (Playwright); o job `status` grava `success` quando todos passam | `.github/workflows/gate.yml`, `scripts/ci/gate.sh` (aceita `GATE_PASSO=<nome>` e `GATE_SHARD=<i>/<n>`; sem as variáveis roda tudo, como hoje) | `test/workflows-gate.test.ts`: `status` depende de todos os jobs; só `pendente` e `status` têm `statuses: write`; soma das fatias cobre a suíte inteira (`--shard` 1/4 a 4/4) | duração do gate no runner medida antes e depois e registrada no runbook |
+| 0.2 Cache do npm (três lockfiles) e do navegador do Playwright (`~/.cache/ms-playwright`, chave pela versão do Playwright) | `.github/workflows/gate.yml` | teste de workflow confere as chaves de cache | segunda execução reaproveita o cache |
+| 0.3 Caminho leve para PR só de documentação (`docs/**`, `*.md`): job `escopo` lista os arquivos do PR pela API (`gh api repos/<repo>/pulls/<n>/files`), sem checkout do código; com só documentação, `status` grava `success` depois de `tipos-e-build` | `.github/workflows/gate.yml` | teste de workflow: `escopo` sem checkout; os jobs pesados dependem da saída de `escopo` | PR só de documentação fica verde em minutos |
+
 **Aceite:** dois PRs seguidos entram com `gate/local` gravado pelo Actions.
+
+### Etapa 0b — Segurança do CI
+
+**Branch:** `claude/ci-seguranca`. Espera a aprovação do dono (toca `.github/` e `scripts/ci/`). Anda em paralelo com a Etapa 1.
+
+| Tarefa | Arquivos | Teste | Aceite |
+|---|---|---|---|
+| 0b.1 Dependências: mergear os PRs do Dependabot abertos (#649 a #656, #669, #671), um a um, com o gate verde em cada | os próprios PRs | gate do Actions em cada PR | `gh api repos/resper1965/n.360/dependabot/alerts --jq 'map(select(.state=="open" and .security_advisory.severity=="critical"))\|length'` devolve 0 |
+| 0b.2 `npm audit --audit-level=high` bloqueante no gate, nos três pacotes (raiz, `frontend`, `mcp-server-niso`) | `scripts/ci/gate.sh` (passo "Auditoria de dependências"), `.github/workflows/gate.yml` | execução local do passo com saída 0 depois do 0b.1 | gate falha com vulnerabilidade alta ou crítica |
+| 0b.3 CodeQL religado (`gh workflow enable codeql.yml`, comando do dono) com as ações na versão dos PRs #649 a #651 | `.github/workflows/codeql.yml` | `test/workflows-actions-sha.test.ts` | uma análise concluída na `main`, visível em `gh api "repos/resper1965/n.360/actions/workflows/codeql.yml/runs?per_page=1"` |
 
 ### Etapa 1 — Fechar a Onda 1 e pendências de revisão
 
