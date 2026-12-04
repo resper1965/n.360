@@ -12,6 +12,14 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: Etapa 5b, início e aterrissagem por papel
+
+- **Abertura (ENT-01):** o texto do `/` cita n.iso, n.privacy e n.ot; o Início da equipe define projeto e módulo em uma frase.
+- **Aterrissagem (E-2, ENT-04, ENT-07, ENT-09):** na primeira abertura da aba, o comercial vai ao funil do n.iso, quem tem 1 projeto com 1 módulo vai direto ao módulo, e a equipe volta ao último módulo no último projeto (quando os dois ainda valem). O logo e o rodapé dos módulos voltam ao Início sem laço. Fora desses casos, o Início de sempre.
+- **Início por papel (D-29, ENT-06, ENT-07):** filtro "Só atrasados" na lista da equipe; o dirigente sem projeto vê "Bem-vindo" e o passo "Crie o primeiro projeto", sem o texto de funil que a organização direta não tem; a linha do módulo não sobrepõe texto a 375 px.
+- **Primeiro quadro e carga (ENT-11a/b):** `marca.js` (mesma origem, dentro do CSP) põe marca e título do módulo antes do bundle; o Início do n.360 e o n.ot deixam de pedir controles e estatísticas do n.iso.
+- **Rótulos (PR-19):** perfil da conta mostra o papel em português (era "Role: consultor"); Organizações destaca "Acima do limite" e diz "Sem aceite registrado"; Agentes usa o nome de servidor `n360` e fala em n.360. O endereço do MCP segue `niso.ness.com.br/mcp`: o servidor prende o recurso OAuth a ele e trocar derrubaria os conectores já emitidos.
+
 ### UX: Etapa 5a, menu por papel e "onde estou"
 
 - **Itens como links (UX-T20):** os itens do menu são `<a href="?tela=...">`, com `aria-current="page"` no ativo; clique simples navega pela interface, Ctrl/Cmd abre em nova aba; o logo é link para o Início do n.360.

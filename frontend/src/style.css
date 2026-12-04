@@ -1462,6 +1462,7 @@ textarea:focus-visible {
 .org-nome { display: block; font-weight: 500; color: var(--text); }
 .org-meta { display: block; margin-top: 2px; font: 400 12px var(--font-mono); color: var(--text-dim); }
 .org-vazio { color: var(--text-faint); }
+.org-acima { font-family: var(--font-body, inherit); color: var(--warning); }
 .org-situacao { padding: 2px 8px; border: 1px solid var(--accent-glow); border-radius: var(--radius); font: 500 var(--fs-xs) var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); white-space: nowrap; }
 .org-situacao-off { border-color: var(--warning); color: var(--warning); }
 .org-acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
@@ -1884,6 +1885,7 @@ td .mais-acoes-botao { padding: 4px 10px; }
 .pn-fig div { display: flex; flex-direction: column-reverse; font-size: 12px; color: var(--text-dim); }
 .pn-fig dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
 @container (max-width: 900px) { .pn-m { grid-template-columns: minmax(0, 1fr) auto; } .pn-fig { grid-column: 1 / -1; } }
+@container (max-width: 560px) { .pn-m { grid-template-columns: minmax(0, 1fr); } .pn-m .btn { justify-self: start; } }
 
 /* Botões alternados (filtro de situação dos consentimentos) */
 .pn-alterna { display: inline-flex; }

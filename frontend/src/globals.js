@@ -1,5 +1,5 @@
-import { PRODUTOS, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada, projetoDaEntrada } from './produto.js';
-import { nomeDoMenu } from './rotulos.js';
+import { PRODUTOS, aterrissagem, lembrarModulo, marcarAterrissagem, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada, projetoDaEntrada } from './produto.js';
+import { nomeDoMenu, rotuloDoPapel } from './rotulos.js';
 import { S } from './state.js';
 import { atualizarSelos } from './selos-menu.js';
 import { carregarAprovacoes, PAPEIS_QUE_DECIDEM } from './aprovacoes.js';
@@ -664,7 +664,7 @@ window.doLogout = function doLogout(opcoes) {
         // chamava doLogout de novo.
         clearInterval(window._notifPoll);
         S.token = null; S.user = null; S.activeProject = null; S.orgAtuacao = null; S.painel = {}; S.otPermissoes = null;
-        try { sessionStorage.removeItem('niso_orgAtuacao'); } catch { /* sem storage */ }
+        try { sessionStorage.removeItem('niso_orgAtuacao'); sessionStorage.removeItem('niso_aterrissou'); } catch { /* sem storage */ }
         localStorage.removeItem('niso_token');
         localStorage.removeItem('niso_user');
         localStorage.removeItem('niso_activeProject');
@@ -1411,7 +1411,7 @@ window.openProfileModal = function openProfileModal() {
         openModal('<div style="padding:1.5rem;max-width:380px">'
             + '<h3 style="font-family:Montserrat;margin-bottom:1rem">' + escapeHTML(u.name || 'Usuario') + '</h3>'
             + '<p style="color:var(--text-dim);font-size:0.8rem">' + escapeHTML(u.email || '') + '</p>'
-            + '<p style="color:var(--text-dim);font-size:0.8rem;margin-top:0.5rem">Role: ' + escapeHTML(u.role || 'consultor') + '</p>'
+            + '<p style="color:var(--text-dim);font-size:0.8rem;margin-top:0.5rem">Papel: ' + escapeHTML(rotuloDoPapel(u.role || 'consultor')) + '</p>'
             + '<div style="border-top:1px solid var(--border,rgb(var(--wash) / 0.08));margin:1.25rem 0 1rem"></div>'
             + '<div style="display:flex;justify-content:space-between;align-items:center;gap:1rem">'
             + '<div><div style="font-size:0.8rem">Autenticação em duas etapas</div>'
@@ -1479,7 +1479,9 @@ window.recarregarControles = async function recarregarControles() { await window
 window.loadDashboardStats = async function loadDashboardStats() { try { S.stats = await api('GET', '/api/v1/dashboard/stats'); } catch(e) { S.stats = {}; } }
 
 window.loadAll = async function loadAll() {
-        await Promise.allSettled([loadLeads(), loadAssessments(), loadProjects(), loadControls(), loadNotifications(), loadDashboardStats()]);
+        // O Início do n.360 e o n.ot não desenham controles nem estatísticas do n.iso: não os pedem (cada troca de módulo recarrega a página).
+        const doIso = !['n360', 'ot'].includes(produtoAtual());
+        await Promise.allSettled([loadLeads(), loadAssessments(), loadProjects(), loadNotifications(), ...(doIso ? [loadControls(), loadDashboardStats()] : [])]);
         if (window.comercialAtivo() && S.user && (S.user.role === 'org_admin' || S.user.role === 'org_user' || S.user.role === 'client') && !S.user.client_project_id) {
             try {
                 const resA = await api('GET', '/api/v1/client/assessment');
@@ -1740,6 +1742,7 @@ window.initApp = async function initApp() {
         updateActiveProjectWidget();
 
         const produto = produtoAtual();
+        if (!ehStakeholder) lembrarModulo(produto);
         // Vindo do rodapé "Conta e acessos (n.360)" de um módulo: a tela pedida em vez do Início. Só depois de updateHeaderUser:
         // telaPedida lê o menu visível, e é ele que mostra os itens do papel (e limpa o endereço).
         const tela = produto === 'n360' && !ehStakeholder ? telaPedida() : null;
@@ -1767,7 +1770,13 @@ window.initApp = async function initApp() {
         } else if (retorno) {
             navigate(retorno.view);
         } else if (produto === 'n360') {
-            // O Início não escolhe projeto nem leva a um módulo (spec 2026-11-14-entrada-n360): a tela diz o que há, inclusive o vazio.
+            // Etapa 5b: na primeira abertura da aba, comercial vai ao funil, 1 projeto com 1 módulo vai ao módulo e a equipe volta ao
+            // último módulo e projeto. O resto (e toda volta ao Início pelo logo ou pelo rodapé) é o Início, que não escolhe projeto.
+            let lembrado = null;
+            try { lembrado = JSON.parse(localStorage.getItem('niso_activeProject')); } catch { /* sem lembrado */ }
+            const destino = aterrissagem({ role: S.user.role, comercial: window.ehComercial(), equipe: window.ehEquipeNess(), projetos: S.projects, lembrado });
+            marcarAterrissagem();
+            if (destino) { irPara(destino, true); return; }
             navigate('inicio');
         } else if (!(S.projects || []).length && (produto === 'privacy' || produto === 'ot' || isClient)) {
             // Nenhum projeto com o módulo do caminho: diz isso, em vez de uma tela vazia.

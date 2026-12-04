@@ -75,15 +75,14 @@ test('dois módulos: o Início lista o projeto e "Abrir no" leva à casca de cad
   await expect(page).toHaveTitle('n.privacy | ness. Privacidade');
 });
 
-test('um módulo só (privacy): fica no Início, sem redirecionamento; "Abrir no n.privacy" leva ao módulo', async ({ page }) => {
+test('um módulo só (privacy): vai direto ao módulo (Etapa 5b); o retorno ao Início fica no Início', async ({ page }) => {
   await mockApi(page, ['privacy']);
   await entrar(page);
-  const abrir = page.getByRole('button', { name: 'Abrir Cliente E2E no n.privacy' });
-  await expect(abrir).toBeVisible();
-  await expect(page).not.toHaveURL(/\/privacy/);
-  await abrir.click();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page).toHaveTitle('n.privacy | ness. Privacidade');
+  await page.goto('/login.html');
+  await expect(page.getByRole('button', { name: 'Abrir Cliente E2E no n.privacy' })).toBeVisible();
+  await expect(page).not.toHaveURL(/\/privacy/);
 });
 
 test('n.privacy: menu em seções fixas, rótulos de uma linha, selos (total a tratar; atraso em fundo cheio; painel com os atrasados) e barra recolhida com nome', async ({ page }) => {

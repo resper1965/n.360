@@ -35,6 +35,8 @@ beforeEach(() => {
     S.user = null;
     S.activeProject = null;
     localStorage.removeItem('niso_activeProject');
+    localStorage.removeItem('niso_ultimoModulo');
+    sessionStorage.clear();
     S.projects = [];
     projetos = [];
     apiMock.mockReset();
@@ -47,10 +49,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); history.replaceState(null, '', '/'); });
 
-describe('initApp no n.360: sempre o Início, sem escolher projeto nem redirecionar', () => {
+describe('initApp no n.360: o Início, sem escolher projeto (Etapa 5b: 1 projeto com 1 módulo vai ao módulo, uma vez por aba)', () => {
     it.each([
         ['só com n.iso', [{ id: 'p1', modulos: ['iso'] }, { id: 'p2' }]],
-        ['só com n.privacy', [{ id: 'p1', modulos: ['privacy'] }]],
         ['com os dois', [{ id: 'p1', modulos: ['iso'] }, { id: 'p2', modulos: ['privacy'] }]],
     ])('projetos %s: o Início, nada de ir ao módulo', async (_, lista) => {
         projetos = lista;
@@ -64,13 +65,30 @@ describe('initApp no n.360: sempre o Início, sem escolher projeto nem redirecio
         expect(S.activeProject).toBeNull();
         expect(localStorage.getItem('niso_activeProject')).toBeNull();
     });
-    it('cliente: o Início também com um módulo só; o projeto dele segue lembrado para os módulos', async () => {
+    it('1 projeto com 1 módulo: direto ao módulo, uma vez; o projeto dele segue lembrado; a volta ao Início fica no Início', async () => {
         papel = { role: 'client', client_project_id: 'p2' };
         projetos = [{ id: 'p2', modulos: ['privacy'] }];
         await window.initApp();
-        expect(navigate).toHaveBeenCalledWith('inicio');
-        expect(irPara).not.toHaveBeenCalled();
+        expect(irPara).toHaveBeenCalledWith('/privacy', true);
+        expect(navigate).not.toHaveBeenCalled();
         expect(JSON.parse(localStorage.getItem('niso_activeProject')).id).toBe('p2');
+        irPara.mockClear();
+        await window.initApp(); // o logo ou o rodapé do módulo volta a `/`: a aba já aterrissou
+        expect(irPara).not.toHaveBeenCalled();
+        expect(navigate).toHaveBeenCalledWith('inicio');
+    });
+    it('comercial cai no funil; a equipe volta ao último módulo no último projeto', async () => {
+        papel = { role: 'comercial', comercial_ativo: true };
+        await window.initApp();
+        expect(irPara).toHaveBeenCalledWith('/iso?tela=leads', true);
+        sessionStorage.clear();
+        irPara.mockClear();
+        papel = { role: 'consultor' };
+        projetos = [{ id: 'p1', modulos: ['iso', 'privacy'] }, { id: 'p2', modulos: ['iso'] }];
+        localStorage.setItem('niso_activeProject', JSON.stringify(projetos[0]));
+        localStorage.setItem('niso_ultimoModulo', 'privacy');
+        await window.initApp();
+        expect(irPara).toHaveBeenCalledWith('/privacy', true);
     });
     it('cliente sem projeto nenhum: vai ao Início, sem redirecionar (o texto "a quem pedir acesso" é coberto em painel-view.test.js)', async () => {
         papel = { role: 'org_admin' };
@@ -168,7 +186,7 @@ describe('initApp no n.360 com ?tela= (vindo do rodapé de um módulo)', () => {
     });
     it('tela fora da lista ou que o papel não vê: segue a entrada normal', async () => {
         comMenu();
-        projetos = [{ id: 'p1', modulos: ['iso'] }];
+        projetos = [{ id: 'p1', modulos: ['iso', 'privacy'] }];
         history.replaceState(null, '', '/?tela=soa');
         await window.initApp();
         expect(navigate).toHaveBeenCalledWith('inicio');

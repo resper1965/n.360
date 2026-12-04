@@ -1,6 +1,6 @@
 // A camada de exibição dos valores que o banco grava em inglês e o formatador único de datas.
 import { describe, it, expect } from 'vitest';
-import { rotuloDe } from '../src/rotulos.js';
+import { rotuloDe, rotuloDoPapel } from '../src/rotulos.js';
 import { formatarData, traduzStatus } from '../src/ui.js';
 
 describe('rotuloDe()', () => {
@@ -69,5 +69,15 @@ describe('formatarData()', () => {
         for (const v of ['2026-10-15T13:15:00Z', '2026-10-15T13:15:00.000Z', '2026-10-15 13:15:00', '2026-10-15']) {
             expect(formatarData(v, { hora: true })).not.toMatch(/\d{4}-\d{2}-\d{2}/);
         }
+    });
+});
+
+describe('rotuloDoPapel()', () => {
+    it('papel em português; desconhecido volta como veio', () => {
+        expect(rotuloDoPapel('consultor')).toBe('Consultor');
+        expect(rotuloDoPapel('client')).toBe('Leitor');
+        expect(rotuloDoPapel('org_admin')).toBe('Gestor Cliente');
+        expect(rotuloDoPapel('novo_papel')).toBe('novo_papel');
+        expect(rotuloDoPapel(undefined)).toBe('');
     });
 });

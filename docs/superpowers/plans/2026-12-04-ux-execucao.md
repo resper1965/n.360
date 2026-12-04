@@ -26,12 +26,12 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 | 2 | n.ot | mergeado | #680 | `297f85e` |
 | 3 | n.privacy | mergeado | #679 | `d83014d` |
 | 4 | n.iso e modal de decisão do cliente | mergeado | #682 | `5e39ac4` |
-| 5a | Menu por papel e "onde estou" | em PR (branch `claude/ux-etapa-5a-menu`) | #683 | |
-| 5b | Início e aterrissagem por papel | a iniciar | | |
+| 5a | Menu por papel e "onde estou" | mergeado | #683 | `17153e1` |
+| 5b | Início e aterrissagem por papel | em PR (branch `claude/ux-etapa-5b-inicio`) | | |
 | 6 | Aceite da proposta e canal do titular | mergeado | #681 | `51272bd` |
 | 7 | Segurança: escrita do leitor e exportação | aguarda aprovação do dono | | |
 
-**Já na `main`** (`5e39ac4`, Etapas 0 a 4 e 6 e P1/P2 mergeadas; o lote abaixo é o da `bba193f`): Onda 0 (#657), E-1 sessão e retorno (#659), PR-31 leitor somente leitura no front (#662), lote de públicas, relatórios e e-mails (#663), lote de CSS e menu do celular conforme o DS 2.5 (#667), workflow do gate (#668).
+**Já na `main`** (`17153e1`, Etapas 0 a 4, 5a e 6 e P1/P2 mergeadas; o lote abaixo é o da `bba193f`): Onda 0 (#657), E-1 sessão e retorno (#659), PR-31 leitor somente leitura no front (#662), lote de públicas, relatórios e e-mails (#663), lote de CSS e menu do celular conforme o DS 2.5 (#667), workflow do gate (#668).
 
 **Ordem:** Etapa 0 → P1 → P2 → (0b ‖ Etapa 1) → (2 ‖ 3) → (4 ‖ 6) → (5a ‖ 7) → 5b.
 
