@@ -131,10 +131,39 @@ describe('cabeçalho do site', () => {
         expect(document.querySelector('.confirmar').textContent).toContain('Confirmo que este inventário representa o site');
         document.querySelector('[data-confirmar="sim"]').click();
         await p;
-        const [url, opts] = f.mock.calls[0];
+        const [url, opts] = f.mock.calls.find(([, o]) => o?.method === 'POST');
         expect(new URL(url, 'http://x').pathname).toBe(`${B}/sites/s1/base/aprovar`);
         expect(JSON.parse(opts.body)).toEqual({ declaracao: true });
         expect(window.otTela).toHaveBeenCalledWith('site', 's1', 'desvios'); // aprovada, abre na Operação, em Desvios
+    });
+
+    it('Etapa 2 (2.2): o modal de aprovar mostra zonas, ativos e não verificados antes de confirmar', async () => {
+        const f = vi.fn(async (url) => {
+            const u = new URL(url, 'http://x').pathname;
+            if (u.endsWith('/zonas')) return resposta({ zonas: [{ id: 'z2' }, { id: 'z3' }, { id: 'z4' }] });
+            if (u.endsWith('/ativos')) return resposta({ ativos: [{ id: 'a1', ultima_verificacao_em: '2026-11-01', verificado_por: 'u' }, { id: 'a2' }, { id: 'a3', ultima_verificacao_em: null }] });
+            return resposta({ ok: true });
+        });
+        vi.stubGlobal('fetch', f);
+        window.render = vi.fn(); window.otTela = vi.fn();
+        const p = window.otAprovarBase('s1');
+        await vi.waitFor(() => expect(document.querySelector('.confirmar')).not.toBeNull());
+        const t = document.querySelector('.confirmar').textContent;
+        expect(t).toContain('3 zonas'); expect(t).toContain('3 ativos'); expect(t).toContain('2 não verificados');
+        expect(f.mock.calls.every(([, o]) => o?.method !== 'POST')).toBe(true); // nada gravado antes do sim
+        document.querySelector('[data-confirmar="nao"]').click();
+        await p;
+    });
+
+    it('Etapa 2 (2.2): sem o resumo (leitura falhou) a declaração ainda é pedida; consultor lê o nome do Gestor', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => resposta({ error: 'x' }, 500)));
+        window.render = vi.fn();
+        const p = window.otAprovarBase('s1');
+        await vi.waitFor(() => expect(document.querySelector('.confirmar')).not.toBeNull());
+        expect(document.querySelector('.confirmar').textContent).toContain('Confirmo que este inventário representa o site');
+        document.querySelector('[data-confirmar="nao"]').click();
+        await p;
+        expect(render(sit('aguardar_base', { gestor_nome: 'A. Usuário' }), EQ).textContent).toContain('Aguardando A. Usuário aprovar a base');
     });
 
     it('aprovar cancelado não chama a API; devolver manda o motivo; 409 mostra a mensagem', async () => {
@@ -145,13 +174,13 @@ describe('cabeçalho do site', () => {
         await vi.waitFor(() => expect(document.querySelector('.confirmar')).not.toBeNull());
         document.querySelector('[data-confirmar="nao"]').click();
         await p;
-        expect(f).not.toHaveBeenCalled();
+        expect(f.mock.calls.filter(([, o]) => o?.method === 'POST')).toEqual([]); // só a leitura do resumo
         p = window.otDevolverBase('s1');
         await vi.waitFor(() => expect(document.querySelector('.confirmar input')).not.toBeNull());
         document.querySelector('.confirmar input').value = 'Falta a zona 3';
         document.querySelector('[data-confirmar="sim"]').click();
         await p;
-        expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ motivo: 'Falta a zona 3' });
+        expect(JSON.parse(f.mock.calls.find(([, o]) => o?.method === 'POST')[1].body)).toEqual({ motivo: 'Falta a zona 3' });
         expect(document.body.textContent).toContain('Base não está em aprovação');
     });
 

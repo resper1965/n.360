@@ -30,7 +30,7 @@ export function proximoPasso(sit, site, { gestor, editar, criar = editar, semPri
         case 'pedir_base': return { texto: 'Tudo aprovado: peça a aprovação da base', acao: editar ? botao('Pedir aprovação da base', 'otPedirBase', site) : '' };
         case 'aguardar_base': return gestor
             ? { texto: sit.eu_pedi_a_base ? 'Aguardando outro Gestor aprovar a base' : 'Sua decisão: aprovar a base', acao: `${sit.eu_pedi_a_base ? '<p class="org-dica">Quem pediu a base não a aprova: peça a outra pessoa.</p>' : botao('Aprovar a base', 'otAprovarBase', site)}<button class="btn" data-action="otDevolverBase" data-args='${args(site)}'>Devolver</button>` }
-            : { texto: 'Aguardando o Gestor aprovar a base', acao: '' };
+            : { texto: `Aguardando ${sit.gestor_nome || 'o Gestor'} aprovar a base`, acao: '' };
         case 'revalidar': return { texto: `Revalide o inventário até ${sit.revalidar_em ? ddmm(sit.revalidar_em) : 'o prazo'}`, acao: criar ? botao('Novo levantamento', 'otNovoLevantamentoDoSite', site) : '' };
         case 'em_operacao': return { texto: 'Acompanhe a operação do site', acao: '' };
         default: return { texto: 'Situação do site indisponível', acao: '' };
@@ -77,8 +77,16 @@ window.otPedirBase = async (site) => {
     if (!(await confirmar('Pedir ao Gestor a aprovação da base deste site?', { rotulo: 'Pedir aprovação' }))) return;
     await enviar(() => api('POST', `/api/v1/projects/${proj().id}/ot/sites/${encodeURIComponent(site)}/base/pedir`, {}), 'Aprovação da base pedida.', 'Não foi possível pedir a aprovação da base.');
 };
+/** Uma linha com o que o Gestor está aprovando; '' se a leitura falhar (a declaração segue valendo). Pura sobre as listas lidas. */
+export const resumoDaBase = (zonas, ativos) => {
+    const nv = ativos.filter((a) => !a.ultima_verificacao_em || !a.verificado_por).length;
+    return `Resumo: ${plural(zonas.length, 'zona', 'zonas')}, ${plural(ativos.length, 'ativo', 'ativos')}, ${plural(nv, 'não verificado', 'não verificados')}. `;
+};
 window.otAprovarBase = async (site) => {
-    if (!(await confirmar('Confirmo que este inventário representa o site.', { titulo: 'Aprovar a base', rotulo: 'Aprovar a base' }))) return;
+    const q = `?site_id=${encodeURIComponent(site)}`;
+    const resumo = await Promise.all([api('GET', `/api/v1/projects/${proj().id}/ot/zonas${q}`), api('GET', `/api/v1/projects/${proj().id}/ot/ativos${q}`)])
+        .then(([z, a]) => resumoDaBase(Array.isArray(z?.zonas) ? z.zonas : [], Array.isArray(a?.ativos) ? a.ativos : []), () => '');
+    if (!(await confirmar(`${resumo}Confirmo que este inventário representa o site.`, { titulo: 'Aprovar a base', rotulo: 'Aprovar a base' }))) return;
     await enviar(() => api('POST', `/api/v1/projects/${proj().id}/ot/sites/${encodeURIComponent(site)}/base/aprovar`, { declaracao: true }), 'Base aprovada.', 'Não foi possível aprovar a base.', () => window.otTela('site', site, 'desvios')); // aprovada, o site abre na Operação, em Desvios
 };
 window.otDevolverBase = async (site) => {
