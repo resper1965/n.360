@@ -19,12 +19,12 @@ const linha = (m, editavel) => `<li class="at-item" data-id="${escapeHTML(m.id)}
 export async function montar(painel, ctx) {
     const { projectId: pid, ropaId: rid, editavel, ficha } = ctx;
     let medidas;
-    try { medidas = lista(await api('GET', url(pid, rid, '/medidas'))); } catch (e) { painel.innerHTML = renderEmptyState({ titulo: 'Não foi possível carregar as medidas', texto: (e && e.message) || 'Tente de novo em instantes.' }); return; }
+    try { medidas = lista(await api('GET', url(pid, rid, '/medidas'))); } catch (e) { painel.innerHTML = renderEmptyState({ nivel: 3, titulo: 'Não foi possível carregar as medidas', texto: (e && e.message) || 'Tente de novo em instantes.' }); return; }
 
     const novo = '<button type="button" class="btn btn-sm" id="at-nova-medida">+ Medida</button>';
     painel.innerHTML = `<div class="at-aba-corpo">${faixaSalvo()}${editavel && medidas.length ? `<div class="at-acoes">${novo}</div>` : ''}
         ${medidas.length ? `<ul class="at-lista-itens" id="at-medidas">${medidas.map((m) => linha(m, editavel)).join('')}</ul>`
-            : renderEmptyState({ titulo: 'Nenhuma medida de segurança registrada',
+            : renderEmptyState({ nivel: 3, titulo: 'Nenhuma medida de segurança registrada',
                 texto: 'Uma medida de segurança é um controle técnico ou organizacional que protege os dados desta atividade, como controle de acesso, criptografia ou treinamento da equipe.',
                 acao: editavel ? '<button type="button" class="btn btn-sm" id="at-nova-medida">Adicionar a primeira medida</button>' : '' })}
     </div>`;
