@@ -90,6 +90,14 @@ passo "Frontend: build" bash -c "cd frontend && npm run build"
 passo "Frontend: testes" rodar_vitest frontend --maxWorkers=3 --testTimeout=30000 --retry=1
 instalar mcp-server-niso "MCP: instalar" ci --include=dev --no-audit --no-fund
 passo "MCP: build" bash -c "cd mcp-server-niso && npm run build"
+# Auditoria de dependências (Etapa 0b.2): alta ou crítica reprova nos três pacotes. Roda todos antes de decidir, para listar tudo.
+# shortcut: GATE_AUDIT_BLOQUEIA=0 só avisa (há vulnerabilidade alta/crítica aberta hoje); zerado o 0b.1, mude o padrão para 1.
+auditar() {
+  local rc=0 d
+  for d in . frontend mcp-server-niso; do (cd "$d" && npm audit --audit-level=high) || rc=1; done
+  [ $rc -eq 0 ] || [ "${GATE_AUDIT_BLOQUEIA:-0}" != "1" ]
+}
+passo "Auditoria de dependências" auditar
 # O teste do script do Zeek (SECURITY.md, n.ot L3) roda com o Python da máquina; sem Python, avisa e segue.
 PY=""; for c in python3 python; do "$c" -c "import sys" >/dev/null 2>&1 && { PY=$c; break; }; done  # o atalho da loja do Windows existe e falha
 if [ -n "$PY" ]; then passo "Sensor de rede: resumo do Zeek" "$PY" scripts/test_n_ot_resumo_zeek.py
