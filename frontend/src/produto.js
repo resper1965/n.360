@@ -328,7 +328,7 @@ export function aplicarCasca(produto = produtoAtual(), doc = document) {
             if (l) l.innerHTML = 'O ambiente onde sua empresa e a ness<span class="entry-dot">.</span> trabalham juntas: tratamentos, terceiros, pedidos do titular e incidentes em um só lugar.';
         } else {
             if (t) t.textContent = 'Segurança da informação e privacidade, num só lugar.';
-            if (l) l.innerHTML = 'A plataforma onde sua empresa e a ness<span class="entry-dot">.</span> trabalham juntas. Os módulos n.iso (conformidade ISO 27001 e 27701) e n.privacy (LGPD) usam o mesmo cadastro.';
+            if (l) l.innerHTML = 'A plataforma onde sua empresa e a ness<span class="entry-dot">.</span> trabalham juntas. Os módulos n.iso (conformidade ISO 27001 e 27701), n.privacy (LGPD) e n.ot (segurança de OT) usam o mesmo cadastro.';
         }
         doc.querySelectorAll('.entry-section').forEach((s) => { s.hidden = true; });
         // O "conheça o n.iso" leva às seções escondidas acima, e o rodapé traz a versão do n.iso.
@@ -385,9 +385,9 @@ function semProjetoNenhum() {
         doComercial ? `<a class="btn ${criaProjeto ? 'btn-secondary' : 'btn-primary'}" href="${escapeHTML(enderecoDoProduto('iso'))}?tela=leads">Criar projeto</a>` : '',
         S.user && S.user.role === 'platform_admin' ? '<a class="btn btn-secondary" href="/?tela=organizacoes">Ver organizações</a>' : '',
     ].join('');
-    return renderEmptyState({ id, titulo: 'Nenhum projeto ainda',
-        texto: comercial ? 'O projeto nasce quando a proposta é aprovada, no funil comercial do n.iso: lead, diagnóstico e proposta.'
-            : criaProjeto ? 'Crie o primeiro: o assistente pede a empresa, o programa e as pessoas.' : `Quem administra a ${orgDireta() ? 'organização' : 'consultoria'} cria o projeto e designa você nele.`, acao });
+    return renderEmptyState({ id, titulo: criaProjeto && !doComercial ? `Bem-vindo${S.user && S.user.name ? `, ${String(S.user.name).split(' ')[0]}` : ''}` : 'Nenhum projeto ainda',
+        texto: doComercial ? 'O projeto nasce quando a proposta é aprovada, no funil comercial do n.iso: lead, diagnóstico e proposta.'
+            : criaProjeto ? 'Crie o primeiro projeto: o assistente pede a empresa, o programa e as pessoas, e leva ao módulo.' : `Quem administra a ${orgDireta() ? 'organização' : 'consultoria'} cria o projeto e designa você nele.`, acao });
 }
 
 /** Tela de quem entrou num módulo que nenhum projeto seu tem (ou no n.360 sem módulo em projeto nenhum). */
@@ -506,6 +506,45 @@ export function atualizarSeletorDeModulo(doc = document) {
         else if (S.activeProject && !modulosVisiveis(S.activeProject).includes(m)) a.title = `O projeto escolhido não tem o n.${m}; abre outro projeto seu.`;
         return a;
     })));
+}
+
+// ─── Aterrissagem (Etapa 5b) ────────────────────────────────────────────────────────────────────────────
+
+const CHAVE_ULTIMO = 'niso_ultimoModulo';
+const CHAVE_ATERRISSOU = 'niso_aterrissou';
+let naMemoria = false; // sem sessionStorage a flag vive só na página: o Início segue alcançável sem recarregar
+const guardado = (area, chave) => { try { return window[area].getItem(chave); } catch { return null; } };
+
+/** Lembra o último módulo usado (a equipe volta a ele ao abrir o n.360). */
+export function lembrarModulo(produto) {
+    if (produto === 'n360') return;
+    try { localStorage.setItem(CHAVE_ULTIMO, produto); } catch { /* sem storage: a entrada cai no Início */ }
+}
+
+/**
+ * Para onde a abertura do `/` leva, ou null para o Início. Só na primeira abertura da aba: quem volta ao Início pelo logo ou pelo
+ * rodapé dos módulos fica nele (sem laço). Comercial vai ao funil; 1 projeto com 1 módulo vai direto ao módulo; a equipe volta ao
+ * último módulo, no último projeto, quando os dois ainda valem.
+ */
+export function aterrissagem({ role, comercial, equipe, projetos, lembrado, jaAterrissou = naMemoria || guardado('sessionStorage', CHAVE_ATERRISSOU) === '1', ultimo = guardado('localStorage', CHAVE_ULTIMO) }) {
+    if (jaAterrissou) return null;
+    if (role === 'comercial' && comercial) return `${enderecoDoProduto('iso')}?tela=leads`;
+    const lista = Array.isArray(projetos) ? projetos : [];
+    if (lista.length === 1) {
+        const mods = modulosVisiveis(lista[0]);
+        if (mods.length === 1) return enderecoDoProduto(mods[0]);
+    }
+    const projeto = lembrado && lista.find((p) => p.id === lembrado.id);
+    return equipe && projeto && MODULOS.includes(ultimo) && modulosVisiveis(projeto).includes(ultimo) ? enderecoDoProduto(ultimo) : null;
+}
+
+/** Esquece a marca (logout; testes). */
+export function esquecerAterrissagem() { naMemoria = false; }
+
+/** Marca que esta aba já teve a sua aterrissagem (o próximo `/` é o Início). Falso sem storage: aí não se aterrissa (voltar ao Início seria um laço). */
+export function marcarAterrissagem() {
+    naMemoria = true;
+    try { sessionStorage.setItem(CHAVE_ATERRISSOU, '1'); return true; } catch { return false; }
 }
 
 /**

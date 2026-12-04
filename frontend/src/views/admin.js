@@ -2,6 +2,7 @@ import { S } from '../state.js';
 import { api } from '../api.js';
 import { showToast, openModal, closeModal, forceCloseModal, escapeHTML, formatarData, tituloDaTela } from '../ui.js';
 import { render } from '../router.js';
+import { rotuloDoPapel } from '../rotulos.js';
 
 // S2: wrappers para os handlers COMPOSTOS (a delegação chama uma função só).
 window.__adminFecharConcluir = () => { window.forceCloseModal(); window.render(); };
@@ -174,14 +175,7 @@ window.__adminCopiarApiKey = () => {
                 ['Nome', 'E-mail', 'Papel', 'Projeto', 'Consultoria', 'Módulos', 'Situação', 'Ações'],
                 userArr.map(u => {
                     const projectName = u.client_project_id ? (projMap[u.client_project_id] || u.client_project_id) : '—';
-                    const roleLabel = u.role === 'platform_admin' ? 'Admin Plataforma' : 
-                                      u.role === 'consultant' || u.role === 'consultor' ? 'Consultor' :
-                                      u.role === 'comercial' ? 'Comercial' :
-                                      u.role === 'consultoria_admin' ? 'Admin da consultoria' :
-                                      u.role === 'stakeholder' ? 'Stakeholder' :
-                                      u.role === 'org_admin' ? 'Gestor Cliente' : 
-                                      u.role === 'org_user' ? 'Colaborador Cliente' :
-                                      u.role === 'client' ? 'Leitor' : u.role;
+                    const roleLabel = rotuloDoPapel(u.role);
                     return [
                         `<strong>${escapeHTML(u.name)}</strong>`,
                         escapeHTML(u.email),

@@ -1,5 +1,5 @@
-import { PRODUTOS, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada, projetoDaEntrada } from './produto.js';
-import { nomeDoMenu } from './rotulos.js';
+import { PRODUTOS, aterrissagem, esquecerAterrissagem, lembrarModulo, marcarAterrissagem, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada, projetoDaEntrada } from './produto.js';
+import { nomeDoMenu, rotuloDoPapel } from './rotulos.js';
 import { S } from './state.js';
 import { atualizarSelos } from './selos-menu.js';
 import { carregarAprovacoes, PAPEIS_QUE_DECIDEM } from './aprovacoes.js';
@@ -664,7 +664,9 @@ window.doLogout = function doLogout(opcoes) {
         // chamava doLogout de novo.
         clearInterval(window._notifPoll);
         S.token = null; S.user = null; S.activeProject = null; S.orgAtuacao = null; S.painel = {}; S.otPermissoes = null;
-        try { sessionStorage.removeItem('niso_orgAtuacao'); } catch { /* sem storage */ }
+        esquecerAterrissagem(); // sempre: outra pessoa na mesma aba aterrissa (o retorno da mesma pessoa regrava a marca)
+        try { sessionStorage.removeItem('niso_orgAtuacao'); sessionStorage.removeItem('niso_aterrissou'); } catch { /* sem storage */ }
+        try { localStorage.removeItem('niso_ultimoModulo'); } catch { /* sem storage */ }
         localStorage.removeItem('niso_token');
         localStorage.removeItem('niso_user');
         localStorage.removeItem('niso_activeProject');
@@ -1016,15 +1018,7 @@ window.updateHeaderUser = function updateHeaderUser() {
             if (nameEl) nameEl.textContent = S.user.name || S.user.email || 'Consultor';
             
             if (roleEl) {
-                let roleText = 'Usuário';
-                if (S.user.role === 'platform_admin' || S.user.role === 'admin') roleText = 'Administrador';
-                else if (S.user.role === 'consultor' || S.user.role === 'consultant') roleText = 'Consultor';
-                else if (S.user.role === 'comercial') roleText = 'Comercial';
-                else if (S.user.role === 'consultoria_admin') roleText = 'Admin da consultoria';
-                else if (S.user.role === 'org_admin') roleText = 'Gestor do Cliente';
-                else if (S.user.role === 'org_user') roleText = 'Colaborador do Cliente';
-                else if (S.user.role === 'client') roleText = 'Leitor';
-                else if (S.user.role === 'stakeholder') roleText = 'Stakeholder';
+                const roleText = rotuloDoPapel(S.user.role === 'admin' ? 'platform_admin' : S.user.role) || 'Usuário';
                 roleEl.textContent = roleText;
             }
         }
@@ -1411,7 +1405,7 @@ window.openProfileModal = function openProfileModal() {
         openModal('<div style="padding:1.5rem;max-width:380px">'
             + '<h3 style="font-family:Montserrat;margin-bottom:1rem">' + escapeHTML(u.name || 'Usuario') + '</h3>'
             + '<p style="color:var(--text-dim);font-size:0.8rem">' + escapeHTML(u.email || '') + '</p>'
-            + '<p style="color:var(--text-dim);font-size:0.8rem;margin-top:0.5rem">Role: ' + escapeHTML(u.role || 'consultor') + '</p>'
+            + '<p style="color:var(--text-dim);font-size:0.8rem;margin-top:0.5rem">Papel: ' + escapeHTML(rotuloDoPapel(u.role || 'consultor')) + '</p>'
             + '<div style="border-top:1px solid var(--border,rgb(var(--wash) / 0.08));margin:1.25rem 0 1rem"></div>'
             + '<div style="display:flex;justify-content:space-between;align-items:center;gap:1rem">'
             + '<div><div style="font-size:0.8rem">Autenticação em duas etapas</div>'
@@ -1479,7 +1473,9 @@ window.recarregarControles = async function recarregarControles() { await window
 window.loadDashboardStats = async function loadDashboardStats() { try { S.stats = await api('GET', '/api/v1/dashboard/stats'); } catch(e) { S.stats = {}; } }
 
 window.loadAll = async function loadAll() {
-        await Promise.allSettled([loadLeads(), loadAssessments(), loadProjects(), loadControls(), loadNotifications(), loadDashboardStats()]);
+        // O Início do n.360 e o n.ot não desenham controles nem estatísticas do n.iso: não os pedem (cada troca de módulo recarrega a página).
+        const doIso = !['n360', 'ot'].includes(produtoAtual());
+        await Promise.allSettled([loadLeads(), loadAssessments(), loadProjects(), loadNotifications(), ...(doIso ? [loadControls(), loadDashboardStats()] : [])]);
         if (window.comercialAtivo() && S.user && (S.user.role === 'org_admin' || S.user.role === 'org_user' || S.user.role === 'client') && !S.user.client_project_id) {
             try {
                 const resA = await api('GET', '/api/v1/client/assessment');
@@ -1669,7 +1665,27 @@ function renderLegalBanner() {
         alvo.parentElement.insertBefore(faixa, alvo);
     }
 
+let saindo = false;
+/** A entrada com aviso e "Tentar de novo" quando o boot não alcançou a rede; o token fica guardado. */
+function semConexao() {
+    mostrarEntrada(true);
+    const erro = document.getElementById('login-error');
+    if (!erro) return;
+    erro.textContent = 'Sem conexão. Tente de novo.';
+    erro.style.display = 'block';
+    if (!document.getElementById('boot-retry')) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.id = 'boot-retry'; b.className = 'btn btn-secondary'; b.dataset.action = 'initApp'; b.textContent = 'Tentar de novo';
+        erro.after(b);
+    }
+}
+// A rejeição do fetch abortado roda antes do pagehide: beforeunload cobre a saída por link, voltar e goto; pageshow persistido (bfcache) volta.
+window.addEventListener('pagehide', () => { saindo = true; });
+window.addEventListener('beforeunload', () => { saindo = true; });
+window.addEventListener('pageshow', (ev) => { if (ev.persisted) saindo = false; });
+
 window.initApp = async function initApp() {
+        document.getElementById('boot-retry')?.remove();
         // Domínio antigo (niso, nprivacy): a raiz e o /login saem como arquivo estático antes do Worker, então o app se
         // leva ao endereço canônico (o `app_url` do /health) antes de qualquer outra coisa (inclusive do ?assessment, que
         // segue na query). Fora de domínio antigo não há chamada nenhuma aqui.
@@ -1700,7 +1716,13 @@ window.initApp = async function initApp() {
             }
         } catch (e) {
             // 401: api() já encerrou a sessão com o aviso (codigo 'sessao'). Rede ou 5xx: a saída de sempre.
-            if (e && e.codigo !== 'sessao') doLogout();
+            // Página saindo: o fetch abortado não é sessão morta. Sem rede a sessão também não se decide: fica o token e a entrada diz o que
+            // houve, com "Tentar de novo" (ninguém é deslogado por conexão caída). Só 5xx e afins seguem para a saída de sempre.
+            if (e && ['rede', 'cancelado'].includes(e.codigo)) {
+                if (!saindo) semConexao();
+                return;
+            }
+            if (e && e.codigo !== 'sessao' && !saindo) doLogout();
             return;
         }
 
@@ -1740,6 +1762,7 @@ window.initApp = async function initApp() {
         updateActiveProjectWidget();
 
         const produto = produtoAtual();
+        if (!ehStakeholder) lembrarModulo(produto);
         // Vindo do rodapé "Conta e acessos (n.360)" de um módulo: a tela pedida em vez do Início. Só depois de updateHeaderUser:
         // telaPedida lê o menu visível, e é ele que mostra os itens do papel (e limpa o endereço).
         const tela = produto === 'n360' && !ehStakeholder ? telaPedida() : null;
@@ -1750,6 +1773,7 @@ window.initApp = async function initApp() {
         // Sessão que terminou à força: volta à tela e ao projeto de antes (só da mesma pessoa, no mesmo módulo). Um pedido explícito
         // (?tela=, aviso, Bancada) vale mais. O Início e o painel são o destino de sempre: só o projeto volta, e só dentro de um módulo.
         let retorno = window.consumirRetorno();
+        if (retorno || produto !== 'n360') marcarAterrissagem(); // voltar ao Início pelo logo na 1ª vez deve funcionar
         if (retorno && (ehStakeholder || tela || doHub || S.bancadaAlvo)) retorno = null;
         if (retorno) {
             const padrao = retorno.view === 'inicio' || retorno.view === 'dashboard';
@@ -1767,7 +1791,12 @@ window.initApp = async function initApp() {
         } else if (retorno) {
             navigate(retorno.view);
         } else if (produto === 'n360') {
-            // O Início não escolhe projeto nem leva a um módulo (spec 2026-11-14-entrada-n360): a tela diz o que há, inclusive o vazio.
+            // Etapa 5b: na primeira abertura da aba, comercial vai ao funil, 1 projeto com 1 módulo vai ao módulo e a equipe volta ao
+            // último módulo e projeto. O resto (e toda volta ao Início pelo logo ou pelo rodapé) é o Início, que não escolhe projeto.
+            let lembrado = null;
+            try { lembrado = JSON.parse(localStorage.getItem('niso_activeProject')); } catch { /* sem lembrado */ }
+            const destino = aterrissagem({ role: S.user.role, comercial: window.ehComercial(), equipe: window.ehEquipeNess(), projetos: S.projects, lembrado });
+            if (marcarAterrissagem() && destino) { irPara(destino, true); return; }
             navigate('inicio');
         } else if (!(S.projects || []).length && (produto === 'privacy' || produto === 'ot' || isClient)) {
             // Nenhum projeto com o módulo do caminho: diz isso, em vez de uma tela vazia.

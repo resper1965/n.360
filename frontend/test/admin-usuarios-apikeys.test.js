@@ -46,10 +46,10 @@ describe('renderUsers', () => {
     expect($('nm')).toBeNull();
     const linhas = [...c.querySelectorAll('tbody tr')];
     expect(linhas).toHaveLength(4);
-    expect(linhas[0].textContent).toContain('Admin Plataforma');
-    expect(linhas[1].textContent).toContain('Gestor Cliente');
+    expect(linhas[0].textContent).toContain('Administrador');
+    expect(linhas[1].textContent).toContain('Gestor do Cliente');
     expect(linhas[1].textContent).toContain('Cliente Um');
-    expect(linhas[2].textContent).toContain('Colaborador Cliente');
+    expect(linhas[2].textContent).toContain('Colaborador do Cliente');
     expect(linhas[2].textContent).toContain('pX');
     expect(linhas[3].textContent).toContain('Consultor');
     expect(linhas[1].querySelector('[data-action="confirmarContaAtiva"]').dataset.args).toBe('["u2"]');

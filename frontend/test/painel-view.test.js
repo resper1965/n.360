@@ -279,6 +279,20 @@ describe('início do n.360', () => {
         for (const s of c.querySelectorAll('.pn-estado')) expect(s.textContent.trim().length).toBeGreaterThan(0);
     });
 
+    it('Início da equipe (5b.3): define projeto e módulo e filtra "Só atrasados"', async () => {
+        servir({ 'GET /api/v1/carteira': CARTEIRA });
+        await abrir('n360');
+        const c = el('c');
+        expect(c.textContent).toContain('Cada projeto é o programa de um cliente');
+        const filtro = c.querySelector('#ini-projetos-f-tom');
+        expect([...filtro.options].map((o) => o.textContent)).toEqual(['Todos', 'Só atrasados']);
+        const todos = c.querySelectorAll('tbody tr').length;
+        window.listaFiltrar('ini-projetos', 'tom', 'atraso');
+        const atrasados = CARTEIRA.projetos.filter((p) => p.tom === 'atraso').length;
+        expect(c.querySelectorAll('tbody tr').length).toBe(atrasados);
+        expect(atrasados).toBeLessThan(todos);
+    });
+
     it('n.ot (P0-1): sem ele na linha da carteira, nem botão nem situação, mesmo com o projeto e a pessoa tendo o módulo', async () => {
         const semOt = { ...CARTEIRA, projetos: [{ ...CARTEIRA.projetos[1], modulos: ['iso', 'privacy'] }] };
         servir({ 'GET /api/v1/carteira': semOt, 'GET /api/v1/projects/p9/painel': PAINEL({ modulos: { iso: BLOCO(), privacy: BLOCO() } }) });
@@ -410,10 +424,13 @@ describe('início do n.360', () => {
         afterEach(() => { delete S.totalProjetos; delete window.loadProjects; });
         it('quem cria projeto: "Nenhum projeto ainda" com "Novo projeto" (o assistente), sem chamar a API', async () => {
             S.totalProjetos = 0;
-            S.user = { id: 'u1', role: 'consultoria_admin' };
+            S.user = { id: 'u1', role: 'consultoria_admin', name: 'A. Usuário' };
             const f = servir({});
             await abrir('n360');
-            expect(el('c').querySelector('h2').textContent).toBe('Nenhum projeto ainda');
+            // Sem área comercial: trilho de um passo, sem o texto de funil (N360-inicio-02)
+            expect(el('c').querySelector('h2').textContent).toBe('Bem-vindo, A.');
+            expect(el('c').textContent).toContain('Crie o primeiro projeto');
+            expect(el('c').textContent).not.toMatch(/funil|proposta/);
             const novo = el('c').querySelector('.empty-action [data-action="abrirNovoProjeto"]');
             expect([novo.textContent, novo.className.includes('btn-primary')]).toEqual(['Novo projeto', true]);
             expect(el('h').textContent).toBe('Início');

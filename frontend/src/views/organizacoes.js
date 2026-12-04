@@ -27,6 +27,8 @@ const nomeDe = (id) => orgs.find((o) => o.id === id)?.nome || id;
 // fim de frase com o nome: "ness." não ganha um segundo ponto
 const fimDe = (nome) => (nome.endsWith('.') ? nome : nome + '.');
 const data = (s) => formatarData(s, { vazio: '' });
+/** "5 de 3": acima do limite do plano ganha a palavra, não só o número (N360-org-02). */
+const cota = (uso, max) => `${escapeHTML(uso)} de ${escapeHTML(max)}${Number(uso) > Number(max) ? '<span class="org-meta org-acima">Acima do limite</span>' : ''}`;
 
 // ——— organização em que o platform_admin atua (memória + sessionStorage) ———
 function lerSalva() {
@@ -129,13 +131,13 @@ function desenhar() {
                 ? `<button type="button" class="btn btn-secondary" data-action="__orgReenviar" data-args='["${id}"]'>Reenviar convite</button>` : '';
             acoes = `<button type="button" class="btn btn-secondary" data-action="__orgEditar" data-args='["${id}"]'>Editar</button>${convite}${status}`;
         }
-        const termo = o.termoVersao ? `${escapeHTML(o.termoVersao)}<span class="org-meta">aceito em ${data(o.termoAceitoEm)}</span>` : '<span class="org-vazio">sem registro</span>';
+        const termo = o.termoVersao ? `${escapeHTML(o.termoVersao)}<span class="org-meta">aceito em ${data(o.termoAceitoEm)}</span>` : '<span class="org-vazio">Sem aceite registrado</span>';
         return `<tr data-org="${id}">
             <td><span class="org-nome">${escapeHTML(o.nome)}</span><span class="org-meta">${escapeHTML(o.slug)}</span></td>
             <td>${o.tipo === 'direta' ? 'Direta' : 'Consultoria'}</td>
             <td>${escapeHTML(o.plano)}</td>
-            <td>${escapeHTML(o.projetos)} de ${escapeHTML(o.maxProjetos)}</td>
-            <td>${escapeHTML(o.usuarios)} de ${escapeHTML(o.maxUsuarios)}</td>
+            <td>${cota(o.projetos, o.maxProjetos)}</td>
+            <td>${cota(o.usuarios, o.maxUsuarios)}</td>
             <td><span class="org-situacao${susp ? ' org-situacao-off' : ''}">${susp ? 'Suspensa' : 'Ativa'}</span></td>
             <td>${termo}</td>
             <td><div class="org-acoes">${acoes}</div></td>
