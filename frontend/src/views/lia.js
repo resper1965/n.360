@@ -29,7 +29,7 @@ async function renderLia(c, h, a) {
     }
     c.innerHTML = '<div id="lia-lista"></div>';
     montarLista(c.querySelector('#lia-lista'), {
-        id: 'lia',
+        id: 'lia', unidade: 'Avaliações',
         linhas: lias,
         colunas: colunasDe(['Atividade', 'Área', 'Situação', 'Conclusão', 'Concluída em', 'Ações'], (l) => [
             `<strong>${escapeHTML(l.atividade)}</strong>`,

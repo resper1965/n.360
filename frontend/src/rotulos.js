@@ -72,4 +72,19 @@ export function rotuloDe(dominio, valor) {
     return (dominio && POR_DOMINIO[dominio]?.[chave]) || GERAL[chave] || valor;
 }
 
+const PAPEIS = { platform_admin: 'Administrador', consultant: 'Consultor', consultor: 'Consultor', comercial: 'Comercial', consultoria_admin: 'Administrador da consultoria',
+    stakeholder: 'Stakeholder', org_admin: 'Gestor do Cliente', org_user: 'Colaborador do Cliente', client: 'Leitor' };
+/** O papel (`users.role`, em inglês no banco) em português: a lista de Usuários e o perfil da conta usam o mesmo nome. */
+export const rotuloDoPapel = (role) => PAPEIS[role] || role || '';
+
+/**
+ * Glossário do menu (D-02, fase 1): um nome por item, o mesmo no menu e no título da tela (as telas leem o menu em `tituloDaTela`).
+ * Null: o item mantém o nome do HTML (ou o do módulo, em `produto.js`). Só o que varia com a pessoa ou foi renomeado mora aqui.
+ */
+export function nomeDoMenu(navId, user) {
+    if (navId === 'nav-identidade') return user && user.org_tipo === 'direta' ? 'Identidade da organização' : 'Identidade da consultoria';
+    if (navId === 'nav-users') return user && user.role === 'org_admin' ? 'Equipe' : 'Usuários';
+    return null;
+}
+
 if (typeof window !== 'undefined') window.rotuloDe = rotuloDe;

@@ -67,7 +67,7 @@ function montarVistaLista(alvo) {
     const r = estado.riscos;
     const ed = podeEditar();
     montarLista(alvo, {
-        id: 'mr',
+        id: 'mr', unidade: 'Riscos',
         linhas: r,
         colunas: colunasDe(['Atividade', 'Motivo', 'Risco', 'Estratégia', 'Responsável', 'Prazo', 'Status', 'Ações'], (x) => [
             escapeHTML(x.atividade || '—'),
@@ -125,7 +125,7 @@ async function renderMapaDeRisco(c, h, a) {
     if (!proj) { c.innerHTML = window.renderSemProjeto(); return; }
     let riscos = [];
     try { riscos = (await api('GET', `/api/v1/projects/${proj.id}/ropa/riscos-mapa`)).riscos; } catch (e) {
-        c.innerHTML = window.renderEmptyState({ titulo: 'Não foi possível montar o mapa de risco', texto: 'Tente de novo em instantes.' });
+        window.falhaDeCarga(c, a, 'Não foi possível montar o mapa de risco.', e);
         return;
     }
     // Só risco com atividade: o que é só do n.iso fica na matriz dele.

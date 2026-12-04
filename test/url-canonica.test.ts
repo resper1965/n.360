@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { env } from 'cloudflare:test';
 import app from '../src/index';
-import { appUrl, RECURSO_MCP } from '../src/config/url';
+import { appUrl, RECURSO_MCP, RECURSO_MCP_LEGADO } from '../src/config/url';
 import { hostsPermitidosMcp } from '../src/mcp/servidor';
 import { applySchema, resetData, resetSessions, sessionFor, workerEnv } from './helpers/d1';
 import { sha256Hex } from '../src/helpers';
@@ -131,17 +131,20 @@ describe('origens e hosts saem do mesmo endereço', () => {
     expect(await acao(ALTERNATIVO, { APP_URL: ALTERNATIVO })).toBe(ALTERNATIVO);
   });
 
-  it('MCP: host do APP_URL e o do recurso (niso); loopback fora de produção', () => {
+  it('MCP: host do APP_URL, o do recurso (n360) e o do legado (niso); loopback fora de produção', () => {
     expect(hostsPermitidosMcp({ ENVIRONMENT: 'production' })).toEqual(['n360.ness.com.br', 'niso.ness.com.br']);
-    expect(hostsPermitidosMcp({ ENVIRONMENT: 'production', APP_URL: NISO })).toEqual(['niso.ness.com.br']);
-    expect(hostsPermitidosMcp({ ENVIRONMENT: 'test', APP_URL: ALTERNATIVO })).toEqual(['ambiente-alternativo.exemplo.com', 'niso.ness.com.br', 'localhost', '127.0.0.1']);
+    expect(hostsPermitidosMcp({ ENVIRONMENT: 'production', APP_URL: NISO })).toEqual(['niso.ness.com.br', 'n360.ness.com.br']);
+    expect(hostsPermitidosMcp({ ENVIRONMENT: 'test', APP_URL: ALTERNATIVO })).toEqual(['ambiente-alternativo.exemplo.com', 'n360.ness.com.br', 'niso.ness.com.br', 'localhost', '127.0.0.1']);
     expect(hostsPermitidosMcp({ ENVIRONMENT: 'test' })).toContain('localhost');
   });
 
-  it('recurso do MCP continua o do niso (tokens e conectores emitidos estão presos a ele)', async () => {
-    expect(RECURSO_MCP).toBe(`${NISO}/mcp`);
+  it('recurso do MCP anunciado é o do n360; o niso segue como recurso legado (tokens e conectores emitidos)', async () => {
+    expect(RECURSO_MCP).toBe(`${CANONICO}/mcp`);
+    expect(RECURSO_MCP_LEGADO).toBe(`${NISO}/mcp`);
     const res = await chamar('/.well-known/oauth-protected-resource/mcp', {}, {}, NISO);
     expect(res.status).toBe(200);
     expect((await res.json<any>()).resource).toBe(`${NISO}/mcp`);
+    const novo = await chamar('/.well-known/oauth-protected-resource/mcp', {}, {}, CANONICO);
+    expect((await novo.json<any>()).resource).toBe(`${CANONICO}/mcp`);
   });
 });

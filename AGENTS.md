@@ -244,8 +244,12 @@ Vanilla JS, sem framework, bundle via Vite. Deploy por `wrangler deploy`.
   `/.well-known/*`, `/health`, `/politicas*`, `/auditor*`, `/proposta*`, `/homologacao*` (links ja enviados, IdP de SCIM, conectores MCP, chaves
   de API). **SSO:** o `redirect_uri` enviado ao IdP e a constante `URL_NISO` (`niso`, o unico que os IdPs dos clientes cadastraram)
   quando o `appUrl` e o padrao de producao (`APP_URL_PADRAO`); com outro `APP_URL`, e o proprio `APP_URL` (`redirectUriDe` em
-  `src/routes/public.ts`). Telas: o login pergunta `POST /api/v1/public/sso/iniciar` (`entrarComSso`, `frontend/src/globals.js`) e a equipe configura SSO, SCIM e politica em `frontend/src/views/seguranca-projeto.js`. So o redirecionamento final (`/#sso_token=`, `/#sso_erro=`) e absoluto no `appUrl`. **MCP:** o recurso e `RECURSO_MCP`
-  (`https://niso.ness.com.br/mcp`) e `hostsPermitidosMcp` aceita `niso` alem do host do `appUrl`. **Volta atras:** `APP_URL`
+  `src/routes/public.ts`). Telas: o login pergunta `POST /api/v1/public/sso/iniciar` (`entrarComSso`, `frontend/src/globals.js`) e a equipe configura SSO, SCIM e politica em `frontend/src/views/seguranca-projeto.js`. So o redirecionamento final (`/#sso_token=`, `/#sso_erro=`) e absoluto no `appUrl`. **MCP:** o recurso anunciado e `RECURSO_MCP`
+  (`https://n360.ness.com.br/mcp`); o `niso` segue como recurso LEGADO (`RECURSO_MCP_LEGADO`, `https://niso.ness.com.br/mcp`) para os
+  conectores ja emitidos. Sao DOIS `OAuthProvider` (`provider`, `providerLegado`, `src/index.ts`) sobre o mesmo `OAUTH_KV`, escolhidos pelo
+  host da requisicao (`providerDoHost`): a biblioteca prende cada token a um recurso so (RFC 8707) e o provider de modo unico aceita um so.
+  Token do niso vale so no niso; o do n360, so no n360. Nunca remova o legado nem redirecione o `/mcp` do niso. `hostsPermitidosMcp` aceita os dois hosts.
+  Cobertura por modulo e plano da migracao: `docs/agente/mcp-cobertura-e-migracao.md`. **Volta atras:** `APP_URL`
   de volta para `niso` (o Worker e o frontend deixam de redirecionar: o host do `APP_URL` nunca redireciona, e o frontend le o
   `app_url` do `/health`). Sem dado nem migration; o widget do Turnstile precisa ter os dois hostnames.
 - **Nomes padronizados**: `normalizarNome` (`src/services/nomes.ts`) roda ao gravar parte, departamento e ativo (esquemas em `src/schemas/nucleo.ts` e os gravadores que os contornam: `partes.ts`, `vendors.ts`, `encarregado-pessoa.ts`, `importacao.ts`, `itens.ts`). Gravador novo de nome passa por ela. O que ja estava gravado se arruma em Partes > Mais > Padronizar nomes (`src/services/padronizar-nomes.ts`; o agente usa `niso_padronizar_nomes`); nada e unido sozinho. A duplicata de parte ou item se mescla em Padronizar nomes (`POST /projects/:id/mesclar`, `src/services/mesclar.ts`: previa sem `confirmar`, uma transacao, duplicado inativo, trilha `cadastro.mesclado` so com ids; fora do agente).
@@ -268,7 +272,7 @@ Vanilla JS, sem framework, bundle via Vite. Deploy por `wrangler deploy`.
 - **Middleware**: `src/middleware/auth.ts` (sessao, chave de API, RBAC
   write-guard por metodo+rota) e `src/middleware/project-access.ts` (isolamento
   multi-tenant em `/api/v1/projects/:projectId/*`).
-- **Services** (`src/services/`, 108 arquivos em 2026-11-23: `ls src/services/*.ts | wc -l`; mais 20 em `src/services/ropa-abas/`, `ls src/services/ropa-abas/*.ts | wc -l`): entre eles
+- **Services** (`src/services/`, 117 arquivos em 2026-12-01: `ls src/services/*.ts | wc -l`; mais 20 em `src/services/ropa-abas/`, `ls src/services/ropa-abas/*.ts | wc -l`): entre eles
   `soa-logic.ts` (gate de aplicabilidade N/A da SoA; os 93 controles do Anexo A 2022 estao em `src/data/iso27001-2022.ts`), `migration-service.ts` (2013→2022),
   `pedidos.ts`, `organizacao.ts`, `fechar-venda.ts`,
   `preco-proposta.ts`, `transferencia-projeto.ts`, `totp.ts`, `data-subject.ts`.
@@ -310,9 +314,9 @@ Vanilla JS, sem framework, bundle via Vite. Deploy por `wrangler deploy`.
     com `/api/v1/public/homologacao/*` (`src/routes/public-homologacao.ts`), token no corpo, so o hash no banco.
   - Arquivo novo em `frontend/public/` e copiado como esta — mesmo padrao de
     `marked.min.js`, `favicon.svg`. Nao precisa de entrada no Vite.
-- **Schema**: `schema.sql` — **143 tabelas** (2026-11-26: `grep -oE '^\s*CREATE TABLE( IF NOT EXISTS)? +[a-z_0-9]+' schema.sql | awk '{print $NF}' | sort -u | wc -l`;
+- **Schema**: `schema.sql` — **144 tabelas** (2026-11-30: `grep -oE '^\s*CREATE TABLE( IF NOT EXISTS)? +[a-z_0-9]+' schema.sql | awk '{print $NF}' | sort -u | wc -l`;
   em 2026-10-05 o mesmo 58 (antes da 0046) saiu do `schema.sql` aplicado num SQLite em memoria). Migrations
-  numeradas em `migrations/`, ultima a **0122** em 123 arquivos (2026-11-26: `ls migrations/*.sql | tail -1`, `ls migrations/*.sql | wc -l`; ha tres 0002, de antes da numeracao estavel, e duas 0096, duas 0097 e duas 0101, de PRs paralelos: `ls migrations | cut -c1-4 | sort | uniq -d`). Procedimento
+  numeradas em `migrations/`, ultima a **0123** em 124 arquivos (2026-11-30: `ls migrations/*.sql | tail -1`, `ls migrations/*.sql | wc -l`; ha tres 0002, de antes da numeracao estavel, e duas 0096, duas 0097 e duas 0101, de PRs paralelos: `ls migrations | cut -c1-4 | sort | uniq -d`). Procedimento
   de migration nova e o que ha de particular (0011 neutralizada, buraco 0031–0033) em
   `migrations/README.md` — leia antes de tocar em migration.
 - **Cadastro da empresa (migration 0071)**: `empresas`, 1:1 com `projects` (`project_id` e a chave), em `src/services/empresas.ts`
@@ -520,15 +524,18 @@ Vanilla JS, sem framework, bundle via Vite. Deploy por `wrangler deploy`.
   `terceiros_com_avaliacao_vencida` em `GET .../ropa/:rid/ligacoes` (pelo vinculo ou pelo Compartilhamento Externo, so organizacao ativa; o mesmo no `com_terceiro_vencido` do encarregado). Sem pedido de aprovacao da avaliacao ainda (o CHECK da 0055 ja aceita). **Quem grava (decisao de 09/11/2026):** tipo, criticidade e avaliacao sao da equipe da consultoria e do `org_admin` do proprio projeto (`podeAvaliar` em `src/routes/terceiros.ts`; `org_user`, `client` e chave de API recebem 403); o questionario segue so da equipe; o agente grava pela `niso_avaliar_fornecedor`. Fornecedor inativo nao recebe avaliacao nem questionario (409) e o link do questionario dele deixa de valer (o mesmo 404).
   **Modelos da consultoria (migration 0106, spec `docs/superpowers/specs/2026-11-09-ciclo-avaliacao-fornecedor-design.md`, fatia 1):** o questionario
   nao e mais do projeto: `fornecedor_modelos` e `fornecedor_modelo_perguntas` guardam UM modelo por tipo e organizacao (critico, medio e pequeno sao
-  o questionario; o grande provedor e o roteiro de conferencia do trust center), semeados na primeira leitura com as 12 perguntas genericas e os prazos
+  o questionario; o grande provedor e o roteiro de conferencia do trust center), semeados na primeira leitura com o catalogo padrao (abaixo) e os prazos
   provisorios 12/24/36/12 meses, "a validar" (`src/services/fornecedor-modelos.ts`). O projeto HERDA o modelo vivo: so desliga pergunta dele
   (`homologacao_ajustes`) e acrescenta as proprias (`homologacao_perguntas`, `origem = 'projeto'`, com `tipo` ou de todos); `perguntasDoEnvio` monta o
   que `criarHomologacao` congela, pelo tipo do fornecedor, e grava `homologacoes.tipo`. Rotas da organizacao em `/api/v1/fornecedor-modelos` (`exigirOrg`;
   le a equipe, grava o `consultoria_admin` da propria e o `platform_admin` por `X-Org-Id`; fora do agente) e, no projeto, `GET .../homologacoes/perguntas?tipo=`
   e `PUT .../homologacoes/perguntas/modelo/:id` (o ajuste; agente pela `niso_avaliar_fornecedor`, acao `ajustar_questionario`). Telas: "Modelos de avaliacao
   de fornecedor" em Conta e acessos (`views/modelos-fornecedor.js`) e Fornecedores > Questionarios no n.privacy (`views/questionarios-fornecedor.js`); o
-  botao "Perguntas do questionario" da lista saiu. A 0106 ja traz as colunas das fatias seguintes (`avaliacoes_terceiro.tipo_avaliado`,
+  botao "Perguntas do questionario" da lista saiu. As duas telas usam `frontend/src/questionario-editor.js` (lista por `montarLista`, edicao numa janela, posicao pela rota `POST .../perguntas/:id/mover`, que renumera o conjunto de 10 em 10 sem mudar a origem) e "Ver como o fornecedor" (`frontend/src/questionario-previa.js`, sobre `GET /fornecedor-modelos/:tipo/previa` e `GET .../homologacoes/perguntas/previa?tipo=`, que devolvem o que o envio congelaria, sem as perguntas de OT); E2E em `frontend/e2e/questionario-editor.spec.js`. A 0106 ja traz as colunas das fatias seguintes (`avaliacoes_terceiro.tipo_avaliado`,
   `homologacoes.email_destino` e `lembrete_em`, com o gatilho `homologacao_email_some`).
+  **Pergunta condicionada (migration 0123, spec `docs/superpowers/specs/2026-11-30-questionario-condicionado-e-anexo-design.md`, fatia 1):** a pergunta do modelo e a propria do projeto tem `depende_de` (outra pergunta do MESMO modelo, ou propria do mesmo projeto, de forma `escolha`) e `abre_com` (`positiva` = sim ou parcial; `negativa` = nao; nao se aplica nunca abre); `recusaDaCondicao` (`src/services/homologacao-condicao.ts`, pura) recusa metade da condicao, mae de fora, ciclo e cadeia longa demais (400: ancestrais da pergunta mais a altura da subarvore abaixo dela somam no maximo 5, o mesmo corte de `visiveis`, `MAX_NIVEIS`) e mae que deixaria de ser de escolha (409). O envio congela a condicao em `perguntas_json` e tira a filha cuja mae ficou de fora (`semOrfas`). `visiveis` decide o que o fornecedor ve: `percentual` conta so as visiveis, o envio descarta a resposta de pergunta escondida e a ficha traz `exibida`. `visiveis` tem TRES copias (servidor, pagina publica e `frontend/src/homologacao-visiveis.js`, a da previa), conferidas com os mesmos casos (`test/fixtures/homologacao-visiveis.json`): mudar a regra e mudar as tres. O editor (`views/modelos-fornecedor.js` e `views/questionarios-fornecedor.js`, sobre `frontend/src/questionario-editor.js`) usa `ABRE_COM` e `FORMAS` de `frontend/src/pergunta-condicao.js`. Pergunta propria do projeto e a mae dela valem para os mesmos tipos (mae de tipo unico nao abre filha de todos; 400 em `criarPergunta` e `atualizarPergunta`).
+  **Formas e anexo (fatia 2 do questionario condicionado, sem migration nova; a tabela veio na 0123):** a pergunta tem `forma` (`escolha`, `texto`, `documento`); so a de escolha pode ser mae. A resposta segue a forma (`respondida`, `src/services/homologacao-condicao.ts`): escolha com uma das quatro respostas, texto com `justificativa` preenchida, documento com ao menos um anexo; `gravarRespostas` (`src/services/homologacao.ts`) recusa (400) resposta fora da forma. A pagina publica manda `justificativa` vazia quando o fornecedor apaga o texto de uma resposta de texto ou a observacao de um documento, para o servidor deixar de conta-la, e desabilita salvar e enviar enquanto um arquivo sobe. Anexo (`homologacao_anexos`, `src/services/homologacao-anexos.ts`): `POST /api/v1/public/homologacao/anexar` (multipart, token no CORPO) e `POST .../anexo/remover` (`src/routes/public-homologacao.ts`); o corpo e lido por `lerBytesComTeto` (`MAX_ANEXO_HOMOLOGACAO` mais `FOLGA_MULTIPART`, esta em `src/routes/public-homologacao.ts`), antes de abrir o formulario, entao requisicao sem Content-Length nao enche a memoria; PDF, DOC, DOCX, PNG e JPG conferidos pelo conteudo (`tipoDoArquivo`); os tetos sao `MAX_ANEXO_HOMOLOGACAO` (por arquivo), `MAX_POR_PERGUNTA`, `MAX_ARQUIVOS` e `MAX_BYTES` (por homologacao), todos em `src/services/homologacao-anexos.ts`, e os tres ultimos conferidos DENTRO do `INSERT ... SELECT ... WHERE` (uma instrucao so, entao valem sob envios simultaneos); o nome perde caracteres de controle e de formato (`\p{Cc}`, `\p{Cf}`), o tipo e conferido no nome inteiro e so depois ele e cortado em `MAX_NOME_ANEXO` pontos de codigo, mantendo a extensao; R2 em `homologacoes/<project_id>/<homologacao_id>/<id>`. Depois do envio o anexo nao entra nem sai (gatilhos `homologacao_anexo_so_aberta` e `homologacao_anexo_fica`); ao enviar, o anexo de pergunta escondida e apagado no mesmo `db.batch` do `UPDATE` que fecha o envio, com a mesma condicao dele, e a resposta de pergunta escondida e descartada. Nao ha download publico; a equipe baixa em `GET /projects/:id/homologacoes/:hid/anexos/:anexoId` (`baixarAnexoDaHomologacao`; sempre `attachment`, `nosniff`, sem cache; entrada em `FORA_DO_AGENTE`; trilha `homologacao.anexo_baixado` so com ids). A lista e a janela de edicao (`frontend/src/questionario-editor.js`, comuns aos dois editores) usam `FORMAS`, `ABRE_COM` e `rotuloDaForma` de `frontend/src/pergunta-condicao.js`. O agente define `forma`, `depende_de` e `abre_com` da pergunta PROPRIA do projeto pelas acoes confirmadas `criar_pergunta_homologacao` e `editar_pergunta_homologacao` da `niso_avaliar_fornecedor` (`src/middleware/decisoes-agente.ts`). `baixarArquivo` (`frontend/src/api.js`) le o nome em `filename*=UTF-8''` antes de `filename="..."` e tira barra e caractere de controle dele. Gerar novo link (`POST .../homologacoes/:id/novo-link`) cancela o questionario anterior: as respostas parciais e os anexos dele nao passam para o novo, e a tela avisa isso na confirmacao. Retencao (`src/manutencao.ts`, `CARENCIA_ANEXO_HOMOLOGACAO_DIAS`): so o anexo de questionario NUNCA enviado (`enviada_em IS NULL`) sai: o da `cancelada` 30 dias depois do cancelamento e o da `aberta` vencida 30 dias depois do vencimento (objeto no R2 primeiro, depois a linha). Uma vez enviado (`enviada_em`), o anexo fica mesmo se a homologacao for cancelada depois (decisao do dono, 01/12/2026): o gatilho `homologacao_anexo_fica` recusa o DELETE quando `enviada_em` esta preenchido ou o status e `respondida`/`concluida`, e a purga exige `enviada_em IS NULL`. Limites conhecidos: falha transitoria do R2 ao remover anexo deixa o objeto orfao (sem linha, so o log `homologacao_anexo_orfao`; a linha sai antes de proposito, para o gatilho proteger o anexo de questionario enviado); a validacao da condicao le o grafo antes de gravar, entao duas edicoes cruzadas simultaneas no mesmo modelo podem formar ciclo (as perguntas do ciclo somem pelo corte de `visiveis` ate alguem desfazer a condicao); sem antivirus (o arquivo so sai como download autenticado da equipe, nunca e aberto pelo servidor nem mostrado na pagina); **nao existe rota de exclusao de projeto**: se existir, limpa o prefixo `homologacoes/<project_id>/` do R2 e trata o gatilho de DELETE `homologacao_anexo_fica`.
+  **Catalogo padrao (fatia 3 do questionario condicionado, sem migration nova):** `src/data/fornecedor-perguntas.ts` (`CATALOGO_FORNECEDOR`, 167 perguntas da planilha de sugestao, chave = linha da planilha, com quatro correcoes de grafia; `grep -c "chave:" src/data/fornecedor-perguntas.ts` da 168, uma e a do tipo; cadeia de condicao de no maximo 3 niveis) e nada mais: as 12 genericas de 2026-11 ficam fora do padrao (ate 02/12/2026 tres delas, certificacoes, DPA e transferencia internacional, seguiam ativas; o dono as tirou e em producao foram desativadas a mao). Por tipo: pequeno 79, medio 141, critico 167 (`perguntasPadraoDoTipo`). `semearModelos` leva cada modelo de questionario a `catalogo_versao = 3` UMA vez (um batch por modelo): insere o catalogo com ids deterministicos e desativa as 12 antigas so onde ainda sao `padrao`, e as antigas desativadas vao para o fim do modelo (`antigasNoFim`; da versao 2 para a 3 so essa ordem muda, sem desativar de novo); depois o BANCO e a fonte (religar uma delas nao e desfeito; mudar texto no arquivo nao muda modelo ja semeado). Os indices de `PERGUNTAS_PADRAO` nao podem mudar: os ids antigos saem deles. Envio ja feito nao muda (as perguntas estao congeladas). Sonda de producao, so leitura: `scripts/sonda-catalogo-fornecedor.sql`.
   **Validade e reavaliacao (fatia 2, sem migration):** `registrarAvaliacao` recusa (400) `valido_ate` alem de hoje + `prazo_meses` do modelo do tipo ATUAL
   (`prazoDoTipo`/`somarMeses` em `src/services/fornecedor-modelos.ts`; vale para a manual, a conclusao do questionario e a importacao, que vira aviso) e grava
   `tipo_avaliado`; `situacaoDe` ganhou `reavaliar` (avaliacao no prazo feita noutro tipo: nao conta como vigente, entra nas pendencias como "Avaliacao" e o
@@ -550,7 +557,7 @@ Vanilla JS, sem framework, bundle via Vite. Deploy por `wrangler deploy`.
   por projeto saiu; pergunta nao se apaga, desativa) e `homologacoes`
   (um envio por terceiro de tipo medio/pequeno: so o SHA-256 do token, `expira_em`, perguntas CONGELADAS (`perguntas_json` e o objeto `{perguntas, fornecedor, cliente}`: nome do fornecedor e do cliente tambem congelam na criacao; o array antigo e aceito e le o nome ao vivo, `lerCongelado`), respostas imutaveis depois do
   envio pelo gatilho `homologacao_imutavel`). Servico `src/services/homologacao.ts`; rotas `/projects/:id/homologacoes*` (faixa privacy;
-  escrever e so da equipe, `ehEquipeNess`; o agente consultor escreve pela ferramenta `niso_avaliar_fornecedor`, com confirmacao e motivo) e `POST /api/v1/public/homologacao/{ver,salvar,enviar}`
+  escrever e so da equipe, `ehEquipeNess`; o agente consultor escreve pela ferramenta `niso_avaliar_fornecedor`, com confirmacao e motivo) e `POST /api/v1/public/homologacao/{ver,salvar,anexar,anexo/remover,enviar}`
   (token no CORPO, 404 igual para inexistente/vencido/enviado/cancelado, limite por IP), pagina `frontend/public/homologacao.*`. Concluir
   (so `respondida`, ato humano) chama `registrarAvaliacao` e grava `avaliacoes_terceiro` com metodo `questionario`; a situacao e os avisos
   de prazo do terceiro seguem como estao. E-mail do link so com `RESEND_API_KEY`; o endereco fica em `homologacoes.email_destino` so enquanto a homologacao esta aberta (o gatilho `homologacao_email_some` o apaga), para o lembrete da fatia 4. O envio do fornecedor avisa no
@@ -816,8 +823,8 @@ Vanilla JS, sem framework, bundle via Vite. Deploy por `wrangler deploy`.
   `src/middleware/agente.ts`; gestao das concessoes em `src/routes/agentes.ts`;
   tabela `agente_concessoes`; KV `OAUTH_KV`. Regra: **so `ROTAS_OAUTH` passam
   pelo `OAuthProvider`** (`src/index.ts`) — o resto continua no Hono. KV
-  `OAUTH_KV` (id `fc8dfff4…`) criado em 2026-09-29 e declarado no `wrangler.jsonc`. Recurso fixo em
-  `niso.ness.com.br` (`RECURSO_MCP`, nao segue o `APP_URL`). Clientes: Claude Code verificado em producao (30/09/2026); Cursor,
+  `OAUTH_KV` (id `fc8dfff4…`) criado em 2026-09-29 e declarado no `wrangler.jsonc`. Recurso novo
+  `n360.ness.com.br` (`RECURSO_MCP`, nao segue o `APP_URL`); o `niso` segue como `RECURSO_MCP_LEGADO` (ver URL canonica). Clientes: Claude Code verificado em producao (30/09/2026); Cursor,
   Codex e Antigravity seguem "A confirmar" na tela Conectar agente (ver CHANGELOG).
   **O agente decide como o consultor (spec `docs/superpowers/specs/2026-10-23-agente-decide-como-consultor-design.md`).** O catalogo das decisoes
   (13 ferramentas, 44 acoes; `grep -cE "^\s+\{ ferramenta: 'niso_" src/middleware/decisoes-agente.ts` conta as entradas de `DECISOES`, 2026-11-23: 44) e `src/middleware/decisoes-agente.ts`; `src/mcp/servidor.ts` gera as ferramentas dele (`DECISAO_FERRAMENTAS`) so para o papel consultor. A porta e
@@ -931,8 +938,8 @@ Ao mexer nestas areas, voce esta em terreno que ja falhou antes:
   assim que o codebase acumulou consulta a tabela inexistente. Caminho novo de
   banco: teste de integracao real, no estilo de `test/schema-contract.test.ts`.
 - **Frontend com pouco teste por linha.** ~26,6 mil linhas de JS (2026-11-23)
-  (`cat frontend/src/*.js frontend/src/views/*.js | wc -l`), 195 arquivos de teste em jsdom
-  (`ls frontend/test/*.test.js | wc -l`) e 15 specs E2E em Chromium (`ls frontend/e2e/*.spec.js`),
+  (`cat frontend/src/*.js frontend/src/views/*.js | wc -l`), 207 arquivos de teste em jsdom (2026-12-01)
+  (`ls frontend/test/*.test.js | wc -l`) e 16 specs E2E em Chromium (`ls frontend/e2e/*.spec.js`),
   que rodam no portao local. `test/e2e/mfa.py` e legado, fora do CI. As 69 telas de `frontend/src/views/` (2026-11-23, `ls frontend/src/views/*.js | wc -l`) sao
   importadas por ao menos um teste (`for f in frontend/src/views/*.js; do grep -rlq "views/$(basename $f .js)" frontend/test frontend/e2e || echo $f; done`
   imprime so quatro modulos do n.ot, `ot-agente`, `ot-integracao`, `ot-relatorio` e `ot-sensores`, que os testes `frontend/test/ot-*.test.js` alcancam pela `views/ot.js` (o `ot-relatorio` pela `ot-saidas.js`)), mas as grandes tem teste so de fatias:
@@ -986,6 +993,7 @@ errar um digito destruia a sessao.
   valores aqui — a copia anterior (#070b14, "proibido peso 600") envelheceu e
   a landing antiga seguiu a copia, nao o app. Hoje: `--bg #0e1116`,
   `--surface #16191f`, `--accent #00ade8`, `--text #f1f5f9`.
+- Design system: a app segue o NESS Design System 2.5 (03/12/2026).
 - Tema claro (design system v2, fase 2; documento, impressao, slide): bloco `:root[data-theme="light"]` em `style.css` e
   `publico.css`, repetido em `@media print` (a impressao sempre sai clara, sem depender do atributo; o escuro segue o padrao
   de tela). Tokens: `--bg #ffffff`, `--surface #f8fafc`, `--surface-2 #eef2f7`, `--border #e2e8f0`, `--text #0f172a`,
@@ -1128,26 +1136,29 @@ cobrado, code scanning exige GitHub Advanced Security e ruleset exige plano pago
 
 ### Protecao da `main` e deploy — ja configurados
 
-**O que vale hoje (conferido em 2026-11-23 pela API do GitHub):** repositorio publico; portao de PR LOCAL desde 16/10/2026:
+**O que vale hoje (conferido em 2026-12-02 pela API do GitHub e no painel da Cloudflare):** repositorio publico; portao de PR LOCAL desde 16/10/2026:
 `bash scripts/ci/ship.sh <PR>` atualiza o PR com a main, roda `scripts/ci/gate.sh` (tipos, build e testes do frontend, build do MCP,
 testes do backend e E2E, uma suite por vez, `--retry=1`), grava o status `gate/local` no commit, mergeia e espera o `/health` com o
-SHA. O ruleset vivo e o **25554528** e exige so esse status (mais PR e branch em dia). Deploy da `main`: workflow `deploy.yml`
-(Actions, ativo), que recusa publicar com migration pendente. Migration: workflow manual `db-migrate.yml` (digitar `APLICAR`; faz
-backup antes) ou pelo terminal, com `npm run db:backup` antes. Workflows ativos: Deploy, Apply DB migrations, Sonda externa e
-Dependabot; os outros estao `disabled_manually` (`gh api repos/resper1965/n.360/actions/workflows`). **Workers Builds da Cloudflare:
-nao confirmado** (se o Worker ainda esta ligado a ele e se ele tambem publica a `main`; confira no painel da Cloudflare antes de
-afirmar). Detalhe em `docs/runbook-publicacao.md`, secao 0. O paragrafo seguinte e historico (15/10/2026).
+SHA. O ruleset vivo e o **25554528** e exige so esse status (mais PR e branch em dia). Deploy da `main`: **Workers Builds da Cloudflare**
+(Worker `niso`, Settings > Build: build command `bash scripts/ci/build.sh`, que na `main` roda `scripts/ci/publicar.sh`: tipos,
+build e recusa com migration pendente; deploy command `npx wrangler deploy --var VERSAO_SHA:...`). O `deploy.yml` do Actions esta
+`disabled_manually` desde 02/12/2026 (os dois publicavam o mesmo SHA: o `/health` mostrou outro `deployment_id` depois do Deploy do Actions, cuja hora sai de `gh api "repos/resper1965/n.360/actions/runs?branch=main&per_page=1"`). Migration: pelo
+terminal ANTES do merge (`npm run db:backup`, depois `npx wrangler d1 migrations apply niso-db --remote`), ou o workflow manual
+`db-migrate.yml` (digitar `APLICAR`; faz backup antes); build recusado por migration pendente: aplicar e "Retry build" no painel.
+Workflows ativos: Apply DB migrations, Sonda externa e Dependabot; os outros estao `disabled_manually`
+(`gh api repos/resper1965/n.360/actions/workflows`). Detalhe em `docs/runbook-publicacao.md`, secao 0. O paragrafo seguinte e
+historico (15/10/2026).
 
 **Historico, 15/10/2026 (nao vale como descrito): o repositorio ficou privado e o portao de PR e o deploy passaram para o Workers
 Builds da Cloudflare**, nao o GitHub Actions (o dono nao pagava minutos do Actions; os workflows foram desabilitados, nao apagados).
-Hoje o repositorio e publico e Deploy e Apply DB migrations estao ativos (acima). Build command
+Hoje o repositorio e publico, o Workers Builds publica e o Deploy do Actions esta desligado (acima). Build command
 `bash scripts/ci/build.sh` (na `main` chama `scripts/ci/publicar.sh`: tsc, build, recusa migration pendente; nas outras
 branches chama `scripts/ci/verificar.sh`: a suite inteira e o E2E), deploy command
 `npx wrangler deploy --var VERSAO_SHA:$WORKERS_CI_COMMIT_SHA`, preview command que nao publica nada. O ruleset exigia o
 check run do Workers Builds (hoje exige `gate/local`). Migration: backup e `wrangler d1 migrations apply` pelo terminal ANTES do merge. Passo a
 passo e configuracao do painel em `docs/runbook-publicacao.md`, secao 0.
 
-O texto abaixo descreve o fluxo pelo Actions, que e o que publica hoje.
+O ruleset vale como abaixo; os itens sobre o `deploy.yml` descrevem o fluxo pelo Actions, hoje desligado (religar e `gh api -X PUT repos/resper1965/n.360/actions/workflows/deploy.yml/enable`).
 
 - **Ruleset "main protegida"** (id **25554528**, `gh api repos/resper1965/n.360/rulesets/25554528`, 2026-11-23): exige PR,
   exige o status **`gate/local`** (gravado pelo `gate.sh`, via `ship.sh`, depois do portao local), exige branch atualizado
@@ -1156,7 +1167,7 @@ O texto abaixo descreve o fluxo pelo Actions, que e o que publica hoje.
   faz merge sem o status `gate/local` verde no SHA do head do PR; `gh pr merge --admin` nao passa mais.
 - Nao exija check que pode deixar de existir (o `CodeQL`, se o repo ficar privado): um check
   obrigatorio inexistente trava todo merge para sempre.
-- **Deploy e automatico** desde 2026-08-03: merge na `main` dispara
+- **Deploy pelo Actions (desligado em 02/12/2026; era automatico desde 2026-08-03):** merge na `main` dispara
   `.github/workflows/deploy.yml`, que roda `npm ci`, `tsc --noEmit`, o build do
   frontend, **recusa se houver migration pendente**, e so entao publica. A suite
   NAO roda no deploy do merge (ja passou no PR, sobre a mesma arvore); roda no

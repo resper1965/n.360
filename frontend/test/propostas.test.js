@@ -134,6 +134,15 @@ describe('lista', () => {
     expect(visiveis).toEqual(['Abrir', 'Mais ações']);
     expect(linhas[0].querySelector('[data-action="__prpDocumento"]').getAttribute('role')).toBe('menuitem');
   });
+
+  it('em ≤640 px a linha é cartão: cada célula com rótulo e a ação (Abrir) marcada', async () => {
+    const c = await monta();
+    expect(c.querySelector('.prp-tabela-caixa.cartoes')).toBeTruthy();
+    for (const tr of c.querySelectorAll('tbody tr')) {
+      expect([...tr.querySelectorAll('td')].map((t) => t.dataset.rotulo)).toEqual(['Número', 'Cliente', 'Status', 'Projeto', 'Mensalidade', undefined]);
+      expect(tr.querySelector('td.cartao-acao [data-action="__prpAbrir"]')).toBeTruthy();
+    }
+  });
 });
 
 async function ateAjustes() {

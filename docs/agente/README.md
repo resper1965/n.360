@@ -17,9 +17,9 @@ Sem chave de API, sem instalar nada, sem compilar nada.
 
 ## Conectar
 
-O endereço oficial é `https://niso.ness.com.br/mcp`. Ele não funciona em outro
-domínio, e continua o mesmo com o n.360 como entrada da plataforma: `niso.ness.com.br`
-segue servindo `/mcp` e `/oauth`. O agente trabalha com os módulos do projeto (n.iso,
+O endereço oficial é `https://n360.ness.com.br/mcp`. O endereço antigo, `https://niso.ness.com.br/mcp`,
+segue respondendo (com `/oauth`) para os conectores já criados: não precisa refazer nada, e conector novo deve
+usar o do n360 (cada token vale só no endereço em que foi emitido). O agente trabalha com os módulos do projeto (n.iso,
 n.privacy) que o consultor que concedeu o acesso também tem (`modulosDaPessoa`, `src/modulos.ts`); rota de
 módulo fora disso responde 403. A importação de programa o agente opera pela ferramenta `niso_importar_programa`, com o seu "sim" e um motivo. Os rascunhos de IA do n.privacy
 (`ropa/:id/sugestao`, `titular-pedidos/:id/rascunho`, `incidentes/:id/rascunho-comunicacao`) são da tela, para a
@@ -27,12 +27,12 @@ equipe e o administrador do cliente: o agente MCP recebe 403 neles (`FORA_DO_AGE
 
 | Cliente | Como |
 |---|---|
-| **Claude Code** | `claude mcp add --transport http n360 https://niso.ness.com.br/mcp` |
-| **Codex** | `codex mcp add n360 --url https://niso.ness.com.br/mcp`, depois `codex mcp login n360`. Confira com `codex mcp list`. |
-| **Cursor** | em `.cursor/mcp.json` (ou `~/.cursor/mcp.json`, para todos os projetos): `{ "mcpServers": { "niso": { "url": "https://niso.ness.com.br/mcp" } } }`. Entre por Cursor Settings > MCP. |
-| **Antigravity** | em `~/.gemini/config/mcp_config.json` (antes da 2.0: `~/.gemini/antigravity/mcp_config.json`): `{ "mcpServers": { "niso": { "serverUrl": "https://niso.ness.com.br/mcp" } } }`. Entre pelo botão Authenticate do painel MCP; editor e linha de comando têm login separado. |
-| **ChatGPT** | Configurações > Conectores > Avançado > Modo desenvolvedor: crie um conector com a URL `https://niso.ness.com.br/mcp` e autenticação OAuth. |
-| **Claude (navegador e desktop)** | Configurações > Conectores > adicionar conector personalizado, com a URL `https://niso.ness.com.br/mcp`. |
+| **Claude Code** | `claude mcp add --transport http n360 https://n360.ness.com.br/mcp` |
+| **Codex** | `codex mcp add n360 --url https://n360.ness.com.br/mcp`, depois `codex mcp login n360`. Confira com `codex mcp list`. |
+| **Cursor** | em `.cursor/mcp.json` (ou `~/.cursor/mcp.json`, para todos os projetos): `{ "mcpServers": { "n360": { "url": "https://n360.ness.com.br/mcp" } } }`. Entre por Cursor Settings > MCP. |
+| **Antigravity** | em `~/.gemini/config/mcp_config.json` (antes da 2.0: `~/.gemini/antigravity/mcp_config.json`): `{ "mcpServers": { "n360": { "serverUrl": "https://n360.ness.com.br/mcp" } } }`. Entre pelo botão Authenticate do painel MCP; editor e linha de comando têm login separado. |
+| **ChatGPT** | Configurações > Conectores > Avançado > Modo desenvolvedor: crie um conector com a URL `https://n360.ness.com.br/mcp` e autenticação OAuth. |
+| **Claude (navegador e desktop)** | Configurações > Conectores > adicionar conector personalizado, com a URL `https://n360.ness.com.br/mcp`. |
 
 Na primeira chamada o cliente abre o navegador. Você:
 

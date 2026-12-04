@@ -39,7 +39,7 @@ async function renderGaps(c, h, a) {
     const ed = podeEditar();
     c.innerHTML = '<div id="gp-lista"></div>';
     montarLista(el('gp-lista'), {
-        id: 'gp',
+        id: 'gp', unidade: 'Lacunas',
         linhas: gaps,
         colunas: colunasDe(['Gap', 'Atividade', 'Área', 'Responsável', 'Prazo', 'Status'], (g) => [
             ed ? `<button type="button" class="btn btn-ghost btn-sm" data-action="gpAbrir" data-args='${args(g.ropa_id, g.id)}' aria-label="${escapeHTML(`Controle do gap: ${g.titulo}`)}">${escapeHTML(g.titulo)}</button>`

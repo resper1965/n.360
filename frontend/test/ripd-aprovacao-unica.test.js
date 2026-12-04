@@ -86,3 +86,23 @@ describe('editar RIPD aprovado', () => {
         expect(puts()[0][2]).toEqual({ technical_measures: 'Criptografia' });
     });
 });
+
+describe('progresso e obrigatórios do RIPD (UX 3.3)', () => {
+    it('mostra "N de M campos obrigatórios", o que falta, e trava a assinatura até completar', async () => {
+        lista = [{ id: 'd1', system_name: 'Folha', status: 'Draft', data_flow_description: 'Fluxo' }];
+        await abrir();
+        expect(el('rf-progresso').textContent).toContain('2 de 8 campos obrigatórios');
+        expect(el('rf-progresso').textContent).toContain('Risco residual');
+        expect(el('c').querySelector('progress.progress-bar').value).toBe(2);
+        expect([...el('c').querySelectorAll('[data-action="approveDPIA"]')].every((b) => b.disabled)).toBe(true);
+        expect(el('c').textContent).toContain('Para assinar, preencha e salve');
+    });
+    it('completo: libera a assinatura', async () => {
+        const full = { id: 'd1', status: 'Draft', residual_risk_level: 'Low' };
+        ['system_name', 'data_flow_description', 'data_subjects_types', 'personal_data_categories', 'necessity_proportionality', 'risks_identified', 'mitigation_measures'].forEach((k) => { full[k] = 'x'; });
+        lista = [full];
+        await abrir();
+        expect(el('rf-progresso').textContent).toContain('8 de 8 campos obrigatórios');
+        expect([...el('c').querySelectorAll('[data-action="approveDPIA"]')].some((b) => b.disabled)).toBe(false);
+    });
+});

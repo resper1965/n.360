@@ -5,7 +5,9 @@
 import { api } from '../api.js';
 import { S } from '../state.js';
 import { produtoAtual } from '../produto.js';
-import { openModal, forceCloseModal, showToast, escapeHTML, formatarData, tituloDaTela, pedirTexto } from '../ui.js';
+import { rotuloDe } from '../rotulos.js';
+import { carregarAprovacoes } from '../aprovacoes.js';
+import { modalComAlteracao, openModal, forceCloseModal, showToast, escapeHTML, formatarData, tituloDaTela, pedirTexto } from '../ui.js';
 
 const PAPEIS = {
     ciso: 'Aprovação do Líder SGSI / DPO',
@@ -41,21 +43,23 @@ const CAMPOS_RISCO = [['ameaca', 'Ameaça'], ['ativo', 'Ativo'], ['nivel', 'Nív
     ['nivel_residual', 'Nível do risco residual'], ['impacto_residual', 'Impacto residual'], ['probabilidade_residual', 'Probabilidade residual'],
     ['estrategia', 'Estratégia de tratamento'], ['plano', 'Plano de tratamento'], ['controle', 'Controle vinculado']];
 const SIM_NAO = ['transferencia_internacional', 'dpia_requerido', 'dados_sensiveis', 'criancas_adolescentes'];
-const textoDoCampo = (k, v) => (Array.isArray(v) ? v.join('\n') : SIM_NAO.includes(k) ? (v ? 'Sim' : 'Não') : String(v));
+// CL-ped-02: nível e estratégia do risco chegam em inglês ('critical', 'mitigate'); a mesma função do modal de aceite traduz.
+const ROTULADOS = ['nivel', 'nivel_residual', 'estrategia'];
+const textoDoCampo = (k, v) => (Array.isArray(v) ? v.join('\n') : SIM_NAO.includes(k) ? (v ? 'Sim' : 'Não') : ROTULADOS.includes(k) ? rotuloDe('', v) || String(v) : String(v));
 
 const data = (s) => formatarData(s, { hora: true, vazio: '' });
 const el = (id) => document.getElementById(id);
 const args = (...v) => escapeHTML(JSON.stringify(v));
 
 window.renderMeusPedidos = async function renderMeusPedidos(c, h, a) {
-    h.textContent = tituloDaTela('nav-meus', 'Minhas aprovações');
+    h.textContent = tituloDaTela('nav-meus', 'Aprovações');
     a.innerHTML = '';
     c.innerHTML = '<div class="loading"></div>';
     let pedidos = [];
     try {
         pedidos = (await api('GET', '/api/v1/pedidos')).pedidos || [];
     } catch (e) {
-        c.innerHTML = window.renderEmptyState({ titulo: 'Não foi possível carregar os pedidos', texto: e.message });
+        window.falhaDeCarga(c, a, 'Não foi possível carregar os pedidos.', e);
         return;
     }
     if (!pedidos.length) {
@@ -87,13 +91,15 @@ window.renderMeusPedidos = async function renderMeusPedidos(c, h, a) {
 function conteudoHtml(tipo, conteudo) {
     const campos = tipo === 'dpia' ? CAMPOS_DPIA : tipo === 'politica' ? CAMPOS_POLITICA : tipo === 'documento' ? CAMPOS_DOCUMENTO : tipo === 'excecao' ? CAMPOS_EXCECAO : tipo === 'tratamento' ? CAMPOS_TRATAMENTO : tipo === 'risco' ? CAMPOS_RISCO : Object.keys(conteudo).map((k) => [k, k]);
     return campos.filter(([k]) => conteudo[k] !== null && conteudo[k] !== undefined && conteudo[k] !== '' && !(Array.isArray(conteudo[k]) && !conteudo[k].length))
-        .map(([k, rotulo]) => `<div style="margin-bottom:12px">
-            <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-dim);margin-bottom:4px">${escapeHTML(rotulo)}</div>
-            <div style="font-size:14px;color:var(--text);white-space:pre-wrap">${escapeHTML(textoDoCampo(k, conteudo[k]))}</div>
-        </div>`).join('') || '<p style="color:var(--text-dim)">Documento sem conteúdo preenchido.</p>';
+        .map(([k, rotulo]) => `<div class="pd-campo">
+            <div class="pd-campo-rotulo">${escapeHTML(rotulo)}</div>
+            <div class="pd-campo-valor">${escapeHTML(textoDoCampo(k, conteudo[k]))}</div>
+        </div>`).join('') || '<p class="t-dim">Documento sem conteúdo preenchido.</p>';
 }
 
 window.abrirPedido = async function abrirPedido(id) {
+    // Aberto a partir de um modal com edição não salva (faixa "Aguardando você"): pergunta antes de trocar o conteúdo.
+    if (modalComAlteracao() && !(await window.confirmar('O que foi digitado nesta janela será descartado.', { titulo: 'Abrir o pedido', rotulo: 'Descartar e abrir' }))) return;
     let r;
     try {
         r = await api('GET', `/api/v1/pedidos/${encodeURIComponent(id)}`);
@@ -105,36 +111,38 @@ window.abrirPedido = async function abrirPedido(id) {
     const decide = p.status === 'aberto' && d.status === 'pendente';
     if (decide && typeof window.lotePedidoVisto === 'function') window.lotePedidoVisto(p.id, p.hash); // libera a caixa do lote
     const aviso = p.status === 'substituido'
-        ? '<p class="login-error" role="status">O documento mudou depois deste pedido. Um pedido novo, com o texto atual, está em Minhas aprovações.</p>'
+        ? '<p class="login-error" role="status">O documento mudou depois deste pedido. Um pedido novo, com o texto atual, está em Aprovações.</p>'
         : '';
-    openModal(`
-        <div style="padding:1.5rem 1.75rem;max-width:720px">
-            <h3 style="font-family:var(--font-head);font-weight:600;font-size:17px;margin:0 0 4px">${escapeHTML(p.titulo)}</h3>
-            <p style="font-size:12px;color:var(--text-dim);margin:0 0 16px">${escapeHTML(PAPEIS[p.papel_exigido] || p.papel_exigido)} · pedido por ${escapeHTML(p.criado_por)} em ${data(p.criado_em)} · situação: ${escapeHTML(STATUS[p.status] || p.status)}</p>
+    // CL-ped-01: o resumo vem primeiro e recebe o foco; uma rolagem só; Aprovar e Recusar ficam no rodapé fixo. Senha e hash seguem como estavam.
+    const resumo = `<section id="pd-resumo" class="pd-resumo" tabindex="-1" aria-label="O que você está decidindo">
+            <p class="pd-meta">${escapeHTML(PAPEIS[p.papel_exigido] || p.papel_exigido)} · pedido por ${escapeHTML(p.criado_por)} em ${data(p.criado_em)} · situação: ${escapeHTML(STATUS[p.status] || p.status)}</p>
             ${aviso}
-            <div style="max-height:50vh;overflow:auto;border:1px solid var(--border);padding:16px;margin-bottom:12px">${conteudoHtml(p.tipo, p.conteudo || {})}</div>
-            <p style="font-size:11px;color:var(--text-dim);margin:0 0 16px;word-break:break-all">Versão (SHA-256): <span style="font-family:var(--font-mono)">${escapeHTML(p.hash)}</span></p>
-            ${decide ? `
-            <form id="pd-form" data-action-submit="aprovarPedido" data-arg-event data-args='${args(p.id)}' data-prevent novalidate>
-                <div class="form-group">
-                    <label class="form-label" for="pd-senha">Sua senha, para registrar a decisão</label>
-                    <input class="form-input" id="pd-senha" type="password" autocomplete="current-password">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="pd-motivo">Motivo (só para recusar)</label>
-                    <textarea class="form-input" id="pd-motivo" rows="2" maxlength="2000"></textarea>
-                </div>
-                <p class="login-error" id="pd-erro" role="alert" aria-live="polite"></p>
-                <div style="display:flex;justify-content:flex-end;gap:8px">
-                    <button type="button" class="btn btn-secondary" data-action="forceCloseModal">Fechar</button>
-                    <button type="button" class="btn btn-secondary" data-action="recusarPedido" data-args='${args(p.id)}'>Recusar</button>
-                    <button type="submit" class="btn btn-primary">${p.papel_exigido === 'ciente' ? 'Confirmar ciência' : 'Aprovar'}</button>
-                </div>
-            </form>` : `
-            <p style="font-size:13px;color:var(--text)">Sua resposta: ${escapeHTML(STATUS[d.status] || d.status)}${d.decidido_em ? ' em ' + data(d.decidido_em) : ''}</p>
-            <div style="display:flex;justify-content:flex-end"><button type="button" class="btn btn-secondary" data-action="forceCloseModal">Fechar</button></div>`}
-        </div>`);
-    if (decide) el('pd-senha').focus();
+            <div class="pd-conteudo">${conteudoHtml(p.tipo, p.conteudo || {})}</div>
+            <p class="pd-hash">Versão (SHA-256): <span class="t-mono">${escapeHTML(p.hash)}</span></p>
+        </section>`;
+    // O formulário envolve o conteúdo todo: o rodapé fixo só gruda dentro do pai (modal-rodape, style.css).
+    openModal(`
+        <h3 class="pd-titulo">${escapeHTML(p.titulo)}</h3>
+        ${decide ? `
+        <form id="pd-form" data-action-submit="aprovarPedido" data-arg-event data-args='${args(p.id)}' data-prevent novalidate>
+            ${resumo}
+            <div class="form-group">
+                <label class="form-label" for="pd-senha">Sua senha, para registrar a decisão</label>
+                <input class="form-input" id="pd-senha" type="password" autocomplete="current-password">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="pd-motivo">Motivo (só para recusar)</label>
+                <textarea class="form-input" id="pd-motivo" rows="2" maxlength="2000"></textarea>
+            </div>
+            <p class="login-error" id="pd-erro" role="alert" aria-live="polite"></p>
+            <div class="modal-rodape">
+                <button type="button" class="btn btn-secondary" data-action="recusarPedido" data-args='${args(p.id)}'>Recusar</button>
+                <button type="submit" class="btn btn-primary">${p.papel_exigido === 'ciente' ? 'Confirmar ciência' : 'Aprovar'}</button>
+            </div>
+        </form>` : `
+        ${resumo}
+        <p class="pd-resposta">Sua resposta: ${escapeHTML(STATUS[d.status] || d.status)}${d.decidido_em ? ' em ' + data(d.decidido_em) : ''}</p>`}`);
+    el('pd-resumo').focus();
 };
 
 async function enviarDecisao(id, acao) {
@@ -163,6 +171,7 @@ async function enviarDecisao(id, acao) {
     forceCloseModal();
     showToast(acao === 'recusar' ? 'Recusa registrada' : 'Decisão registrada');
     if (typeof window.invalidarInicio === 'function') window.invalidarInicio(); // o Início guarda a lista por 60 s
+    carregarAprovacoes(); // a contagem do menu e a faixa da tela de origem
     redesenha();
 }
 
@@ -229,7 +238,7 @@ window.enviarPedidoAprovacao = async function enviarPedidoAprovacao(_evento, pro
         return;
     }
     forceCloseModal();
-    showToast('Pedido enviado. Os destinatários o veem em Minhas aprovações.');
+    showToast('Pedido enviado. Os destinatários o veem em Aprovações.');
     // A página da atividade mostra a aprovação na etapa 5: o pedido novo aparece na hora.
     if (S.view === 'ropa-atividade' && typeof window.render === 'function') window.render();
 };
@@ -399,6 +408,6 @@ window.cancelarPedido = async function cancelarPedido(projectId, id) {
         showToast('Erro ao cancelar: ' + e.message, 'error');
         return;
     }
-    showToast('Pedido cancelado. Ele saiu de Minhas aprovações dos destinatários.');
+    showToast('Pedido cancelado. Ele saiu de Aprovações dos destinatários.');
     await window.abrirAcompanhamento(projectId, id);
 };

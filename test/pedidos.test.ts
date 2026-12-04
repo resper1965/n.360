@@ -3,7 +3,7 @@ import { env } from 'cloudflare:test';
 import app from '../src/index';
 import { hashPassword } from '../src/helpers';
 import { hashConteudo, criarPedido } from '../src/services/pedidos';
-import { applySchema, sessionFor, workerEnv } from './helpers/d1';
+import { applySchema, sessionFor, workerEnv, completarRipd } from './helpers/d1';
 
 /**
  * Fatia 2 do acesso de stakeholders: pedidos de aprovação/ciência com conteúdo congelado (SHA-256),
@@ -52,6 +52,7 @@ beforeAll(async () => {
     env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, processing_name, data_category_risk, necessity_proportionality, technical_measures, residual_risk_level, status)
       VALUES (?, ?, 'Folha de pagamento', 'Dados de salário', 'Necessário', 'Criptografia', 'Medium', 'Under Review')`).bind(DPIA, P),
     env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, processing_name, status) VALUES (?, ?, 'Do outro', 'Draft')`).bind(DPIA_OUTRO, OUTRO),
+    completarRipd(),
     env.DB.prepare(`INSERT INTO users (id, email, password_hash, name, role, client_project_id, org_id) VALUES
       ('u-cons', 'cons@ness.lat', ?, 'Cons', 'consultor', NULL, 'org_ness'),
       ('u-cons2', 'cons2@ness.lat', ?, 'Cons2', 'consultor', NULL, 'org_ness'),
@@ -158,6 +159,8 @@ describe('meus pedidos', () => {
     expect(lista.status).toBe(200);
     const { pedidos } = await lista.json<any>();
     expect(pedidos.map((p: any) => p.id)).toEqual([meu]);
+    // Etapa 4 (D-07): a lista diz de que registro é o pedido, para a faixa "Aguardando você" na tela de origem.
+    expect(pedidos[0]).toMatchObject({ tipo: 'dpia', ref_id: expect.any(String) });
     const um = await chamar(stDpo, 'GET', `/api/v1/pedidos/${meu}`);
     expect(um.status).toBe(200);
     const corpo = await um.json<any>();

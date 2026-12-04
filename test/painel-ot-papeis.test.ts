@@ -37,6 +37,20 @@ beforeAll(async () => {
   cons = await sessionFor({ id: c!.id, email: 'c@ness.lat', role: 'consultor' });
 });
 
+describe('Etapa 2 (2.4): "Em dia" só sem desvio aberto e sem pendência', () => {
+  it('papel que não vê desvios nem sondas não recebe "Em dia" com desvio aberto no projeto', async () => {
+    for (const h of [tecnico, leitor, plat]) {
+      const { saude } = (await ot(h)).modulos.ot;
+      expect(saude.rotulo, JSON.stringify(saude)).not.toBe('Em dia');
+      expect(saude.tom).not.toBe('ok');
+    }
+  });
+  it('quem não vê as sondas lê que a saúde delas não é visível para o papel', async () => {
+    const { saude } = (await ot(tecnico)).modulos.ot;
+    expect(saude.apoio).toContain('não é visível para o seu papel');
+  });
+});
+
 describe('?modulo=ot por papel', () => {
   it('Gestor ARCiber: "O que fazer" e Por site no ?modulo=ot; no Início do n.360 continua sem os dois (decisão 1)', async () => {
     const d = await ot(gestor);

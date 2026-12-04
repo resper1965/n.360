@@ -546,13 +546,13 @@ function soltarAoFechar() {
 }
 
 /** Multipart (o api() só manda JSON): `enviar` faz o fetch, com o caminho literal (catraca contrato-tela-api). Devolve o corpo do 2xx ou lança Error para a tela. */
-async function enviarArquivo(enviar) {
+async function enviarArquivo(enviar, rota) {
     let r, corpo;
     try {
         r = await enviar();
         corpo = await r.json().catch(() => ({}));
     } catch { throw new Error('Não foi possível enviar o arquivo. Verifique a conexão e tente de novo.'); }
-    if (r.status === 401) throw sessaoTerminada(corpo, '401 no de-para do n.ot');
+    if (r.status === 401) throw await sessaoTerminada(corpo, '401 no de-para do n.ot', rota);
     if (r.status === 429) throw new Error('Limite por hora do de-para atingido; tente mais tarde.');
     if (r.status === 422) throw new Error(`${String(corpo.error || 'A IA não respondeu').replace(/\.$/, '')}. Registre os achados à mão.`);
     if (!r.ok) throw Object.assign(new Error(corpo.error || ''), { status: r.status, body: corpo });
@@ -585,7 +585,7 @@ async function lerArquivo(escolhido, jaConfirmou = false) {
         if (!jaConfirmou && !await confirmar(...CONFIRMA_IA)) return;
         try {
             const r = await enviarArquivo(() => fetch(`${API_BASE}/api/v1/projects/${S.activeProject.id}/ot/levantamentos/${encodeURIComponent(atual.id)}/depara/texto`,
-            { method: 'POST', headers: cabecalhosAuth(), body: fd, signal: AbortSignal.timeout(120000) }));
+            { method: 'POST', headers: cabecalhosAuth(), body: fd, signal: AbortSignal.timeout(120000) }), '/api/v1/projects/:id/ot/levantamentos/:id/depara/texto');
             forceCloseModal();
             showToast(`${conta(r.criados, 'achado sugerido', 'achados sugeridos')} pela IA. ${conta(r.descartados, 'descartado', 'descartados')} por evidência ausente.`
                 + (r.trechos_pulados > 0 ? ` ${conta(r.trechos_pulados, 'trecho pulado', 'trechos pulados')} por endereço sem máscara.` : ''), 'success');
@@ -598,7 +598,7 @@ async function lerArquivo(escolhido, jaConfirmou = false) {
     let p;
     const aberto = fechamentos;
     try { p = await enviarArquivo(() => fetch(`${API_BASE}/api/v1/projects/${S.activeProject.id}/ot/levantamentos/${encodeURIComponent(atual.id)}/depara/planilha/proposta`,
-            { method: 'POST', headers: cabecalhosAuth(), body: fd, signal: AbortSignal.timeout(120000) })); }
+            { method: 'POST', headers: cabecalhosAuth(), body: fd, signal: AbortSignal.timeout(120000) }), '/api/v1/projects/:id/ot/levantamentos/:id/depara/planilha/proposta'); }
     catch (e) { return falhou(e, 'Não foi possível ler a planilha.'); }
     if (aberto !== fechamentos) return; // fechou durante a leitura: não reabre o mapeamento nem guarda o arquivo
     importacao = { file, cabecalho: p.cabecalho || [] };
@@ -638,7 +638,7 @@ async function aplicarDepara() {
     }
     try {
         const r = await enviarArquivo(() => fetch(`${API_BASE}/api/v1/projects/${S.activeProject.id}/ot/levantamentos/${encodeURIComponent(atual.id)}/depara/planilha/aplicar`,
-            { method: 'POST', headers: cabecalhosAuth(), body: fd, signal: AbortSignal.timeout(120000) }));
+            { method: 'POST', headers: cabecalhosAuth(), body: fd, signal: AbortSignal.timeout(120000) }), '/api/v1/projects/:id/ot/levantamentos/:id/depara/planilha/aplicar');
         importacao = null;
         forceCloseModal();
         showToast(`${conta(r.criados, 'achado criado', 'achados criados')} (${r.com_aviso} com aviso).`
@@ -672,7 +672,7 @@ async function importarRede() {
     fd.append('file', importacao.file);
     try {
         const r = await enviarArquivo(() => fetch(`${API_BASE}/api/v1/projects/${S.activeProject.id}/ot/levantamentos/${encodeURIComponent(atual.id)}/depara/rede`,
-            { method: 'POST', headers: cabecalhosAuth(), body: fd, signal: AbortSignal.timeout(120000) }));
+            { method: 'POST', headers: cabecalhosAuth(), body: fd, signal: AbortSignal.timeout(120000) }), '/api/v1/projects/:id/ot/levantamentos/:id/depara/rede');
         importacao = null;
         forceCloseModal();
         const fora = (r.nao_importados || 0) + (r.pendentes_nao_importados || 0);

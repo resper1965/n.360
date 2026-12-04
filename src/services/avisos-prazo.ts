@@ -418,7 +418,7 @@ async function enviarResumos(env: EnvAvisos, r: ResultadoAvisos): Promise<void> 
   for (const [userId, linhas] of porPessoa) {
     const n = linhas.length;
     try {
-      const ok = await enviarEmail(env, linhas[0].email, `n.360: ${n} ${n === 1 ? 'prazo' : 'prazos'} para acompanhar`, emailResumo(linhas, appUrl(env)));
+      const ok = await enviarEmail(env, linhas[0].email, assuntoResumo(n), emailResumo(linhas, appUrl(env)));
       // Recusado: fica nulo e o dia seguinte tenta de novo, sem notificação nova. O log leva o id, não o e-mail.
       if (!ok) { r.falhas.push(`email ${userId}: envio recusado`); continue; }
       await env.DB.prepare(`UPDATE avisos_prazo SET email_enviado_em = datetime('now') WHERE email_enviado_em IS NULL AND id IN (SELECT value FROM json_each(?))`)
@@ -432,12 +432,14 @@ async function enviarResumos(env: EnvAvisos, r: ResultadoAvisos): Promise<void> 
 }
 
 /** Resumo agrupado por projeto, no invólucro único. Link único para o app: o SPA não roteia por URL. */
+export const assuntoResumo = (n: number) => `n.360: ${n} ${n === 1 ? 'prazo' : 'prazos'} para acompanhar`;
+
 export function emailResumo(linhas: LinhaEmail[], base: string): EmailMontado {
   const n = linhas.length;
   const porProjeto = new Map<string, LinhaEmail[]>();
   for (const l of linhas) porProjeto.set(l.projeto, [...(porProjeto.get(l.projeto) ?? []), l]);
   const primeiro = linhas.map((l) => l.vence_em).sort()[0];
-  const assunto = `n.360: ${n} ${n === 1 ? 'prazo' : 'prazos'} para acompanhar`;
+  const assunto = assuntoResumo(n);
   return montarEmail({
     assunto,
     previa: `${n} ${n === 1 ? 'prazo precisa' : 'prazos precisam'} da sua atenção. O mais antigo: ${dataBr(primeiro)}.`,

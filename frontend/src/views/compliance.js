@@ -1,6 +1,7 @@
 import { S } from '../state.js';
+import { somenteLeitura, AVISO_SOMENTE_LEITURA } from '../somente-leitura.js';
 import { api, API_BASE } from '../api.js';
-import { showToast, openModal, closeModal, escapeHTML, traduzStatus, renderEmptyState, renderSemProjeto, markdownSeguro, formatarData, tituloDaTela } from '../ui.js';
+import { showToast, openModal, closeModal, escapeHTML, traduzStatus, renderEmptyState, renderErrorState, renderSemProjeto, markdownSeguro, formatarData, tituloDaTela } from '../ui.js';
 import { navigate } from '../router.js';
 import { temProduto, projetoDoId, modulosVisiveis } from '../produto.js';
 import { montarLista, colunasDe } from '../lista.js';
@@ -51,37 +52,44 @@ import { classeDoControle } from '../classe-controle.js';
                 : renderSemProjeto('Escolha um projeto para carregar o catálogo de controles.');
             return;
         }
-        c.innerHTML = `<div class="fade-in card" style="padding:0;overflow:hidden">${controls.map(ctrl => `
-            <div class="phase-item clicavel" data-action="openControlDetail" data-args='["${ctrl.id}"]'>
-                <div class="phase-num" style="width:3.5rem;color:var(--accent-text)">${escapeHTML(codigoDoControle(ctrl))}</div>
-                <div class="flex-1">
-                    <div class="phase-title">${escapeHTML(ctrl.title)}</div>
-                    <div class="t-xs t-dim" data-cobertura="${escapeHTML(ctrl.id)}"></div>
-                    ${ctrl.maturity ? `<div class="t-xs t-dim">Maturidade: ${ctrl.maturity}/5</div>` : ''}
-                </div>
-                <div class="phase-status ${{ feito: 'status-done', andamento: 'status-progress' }[classeDoControle(ctrl.status)] || 'status-pending'}">${escapeHTML(traduzStatus(ctrl.status))}</div>
-            </div>`).join('')}</div>`;
-        if (S.currentProject) preencherCobertura(c, S.currentProject.id);
+        // Busca ("A.8.2", "acesso"), filtro de estado e ordem natural do Anexo A (A.5.2 antes de A.5.10); o selo é o da SoA.
+        const semCodigo = (ctrl) => { const t = ctrl.title || '', cod = codigoDoControle(ctrl); return (t.startsWith(cod) ? t.slice(cod.length) : t).replace(/^\s*[—–-]\s*/, '').trim(); };
+        let cob = null; // política que cobre cada controle (chega depois; a lista se redesenha com ela)
+        const textoCobertura = (ctrl) => {
+            if (!cob || ctrl.status === 'Not Applicable') return '';
+            const docs = cob.por_controle?.[ctrl.id] || [];
+            const vigente = docs.find((d) => d.status === 'vigente');
+            return vigente ? `Coberto por ${vigente.titulo}` : docs.length ? `Política em rascunho: ${docs[0].titulo}` : 'Sem política';
+        };
+        const tom = (st) => ({ feito: 'success', na: 'info' }[classeDoControle(st)] || 'warning');
+        c.innerHTML = '<div id="controles-lista"></div>';
+        const lista = montarLista(c.querySelector('#controles-lista'), {
+            id: 'controles', unidade: 'Controles', linhas: controls, porPagina: 50,
+            ordenar: (x, y) => compareControlCode(codigoDoControle(x), codigoDoControle(y)),
+            busca: (ctrl) => `${codigoDoControle(ctrl)} ${ctrl.title}`, buscaDica: 'Código ou nome do controle, por exemplo A.8.2',
+            filtros: [{ chave: 'estado', rotulo: 'Estado', valor: (ctrl) => traduzStatus(ctrl.status), opcoes: [...new Set(controls.map((x) => traduzStatus(x.status)))].sort((x, y) => x.localeCompare(y, 'pt-BR')).map((v) => [v, v]) }],
+            colunas: colunasDe(['Código', 'Controle', 'Estado'], (ctrl) => [
+                `<button type="button" class="btn btn-ghost btn-sm" data-action="openControlDetail" data-args='${escapeHTML(JSON.stringify([ctrl.id]))}'>${escapeHTML(codigoDoControle(ctrl))}</button>`,
+                `<div class="phase-title">${escapeHTML(semCodigo(ctrl))}</div><div class="t-xs t-dim" data-cobertura="${escapeHTML(ctrl.id)}">${escapeHTML(textoCobertura(ctrl))}</div>${ctrl.maturity ? `<div class="t-xs t-dim">Maturidade: ${ctrl.maturity}/5</div>` : ''}`,
+                window.renderStatusBadge(tom(ctrl.status), ctrl.status || 'Pendente'),
+            ]),
+        });
+        if (S.currentProject) preencherCobertura(S.currentProject.id, (r) => { cob = r; lista.atualizar(controls); });
     }
 
     // Política temática que cobre cada controle (spec 2026-10-23). Falha de leitura deixa a célula vazia.
-    async function preencherCobertura(c, projectId) {
+    async function preencherCobertura(projectId, aoChegar) {
         let cob;
         try { cob = await api('GET', `/api/v1/projects/${projectId}/documentos/cobertura`); } catch (e) { return; }
         if (S.currentProject?.id !== projectId || S.view !== 'controls') return;
-        c.querySelectorAll('[data-cobertura]').forEach((el) => {
-            const docs = cob?.por_controle?.[el.dataset.cobertura] || [];
-            const vigente = docs.find((d) => d.status === 'vigente');
-            const na = (S.controls || []).find((x) => x.id === el.dataset.cobertura)?.status === 'Not Applicable';
-            el.textContent = na ? '' : vigente ? `Coberto por ${vigente.titulo}` : docs.length ? `Política em rascunho: ${docs[0].titulo}` : 'Sem política';
-        });
+        aoChegar(cob || {});
     }
 
     // Diagnóstico de Prontidão (F1): busca o raio-x determinístico e mostra num
     // painel agrupado por categoria, com severidade. É auto-diagnóstico, não
     // auditoria — o rótulo vem do próprio backend e é exibido aqui.
     window.runReadinessCheck = async function (projectId, comIA = false) {
-        openModal(`<div class="modal-header"><span class="modal-title">Diagnóstico de prontidão</span></div><div class="py-6 px-0 t-center"><div class="loading"></div>${comIA ? '<p class="t-sm t-dim mt-2">Analisando com IA…</p>' : ''}</div>`);
+        openModal(`<div class="modal-header"><span class="modal-title">Diagnóstico de prontidão</span></div><div class="py-6 px-0 t-center"><p class="carregando-texto" role="status">Carregando…</p><div class="loading"></div>${comIA ? '<p class="t-sm t-dim mt-2">Analisando com IA…</p>' : ''}</div>`);
         try {
             const r = await api('GET', `/api/v1/projects/${projectId}/readiness-check${comIA ? '?ai=1' : ''}`);
             const cor = { critico: 'var(--danger)', alto: 'var(--warning)', medio: 'var(--muted)' };
@@ -712,6 +720,7 @@ import { classeDoControle } from '../classe-controle.js';
     window.MIN_NA_JUSTIFICATION = MIN_NA_JUSTIFICATION;
 
     async function renderSoA(c, h, a) {
+        const leitor = somenteLeitura(S.user);
         h.textContent = tituloDaTela('nav-soa', 'SoA');
         const proj = S.activeProject || S.projects[0];
         if (!proj) {
@@ -765,7 +774,7 @@ import { classeDoControle } from '../classe-controle.js';
             window.soaAccordionStates = window.soaAccordionStates || {};
             window.soaSel = new Set();
 
-            let totalApplicable = 0, totalNA = 0, totalJustified = 0;
+            let totalApplicable = 0, totalNA = 0, totalJustified = 0, totalImplementados = 0, totalComEvidencia = 0;
             const bloqueios = [];
 
             controls.forEach(ctrl => {
@@ -775,6 +784,8 @@ import { classeDoControle } from '../classe-controle.js';
                     else totalJustified++;
                 } else {
                     totalApplicable++;
+                    if (classeDoControle(ctrl.status) === 'feito') totalImplementados++;
+                    if (((traceMap[ctrl.id] || {}).evidence || []).length) totalComEvidencia++;
                 }
             });
 
@@ -785,7 +796,7 @@ import { classeDoControle } from '../classe-controle.js';
                 ? `${bloqueios.length} ${bloqueios.length === 1 ? 'controle N/A está' : 'controles N/A estão'} sem justificativa de exclusão`
                 : `Considera o recorte atual (${controls.length} controles)`;
             a.innerHTML = `
-                <button class="btn btn-secondary mr-2" data-action="runReadinessCheck" data-args='["${proj.id}"]'>Diagnóstico de prontidão</button>
+                ${leitor ? AVISO_SOMENTE_LEITURA + ' ' : ''}<button class="btn btn-secondary mr-2" data-action="runReadinessCheck" data-args='["${proj.id}"]'>Diagnóstico de prontidão</button>
                 ${window.ehEquipeNess && window.ehEquipeNess() ? `<button class="btn btn-secondary" data-action="migrate27701" data-args='["${proj.id}"]'>Migrar 27701</button>` : ''}`;
 
             const stdGroups = {};
@@ -812,7 +823,9 @@ import { classeDoControle } from '../classe-controle.js';
             });
 
             const statsHtml = window.renderStatCards([
-                { label: 'Controles Aplicáveis', value: `${totalApplicable} / ${controls.length}`, color: 'var(--accent-text)', subtext: `${controls.length > 0 ? ((totalApplicable / controls.length) * 100).toFixed(0) : 0}% de cobertura` },
+                { label: 'Controles Aplicáveis', value: `${totalApplicable} / ${controls.length}`, color: 'var(--accent-text)', subtext: `${controls.length > 0 ? ((totalApplicable / controls.length) * 100).toFixed(0) : 0}% definidos como aplicáveis` },
+                // D-04: aplicabilidade, implementação e evidência são três coisas; "definidos como aplicáveis" não diz que estão implementados.
+                { label: 'Controles Implementados', value: `${totalImplementados} / ${totalApplicable}`, color: 'var(--text)', subtext: `${totalComEvidencia} de ${totalApplicable} com evidência` },
                 { label: 'Controles Não Aplicáveis', value: totalNA, color: 'var(--text-dim)', subtext: 'Exclusões de escopo' },
                 // Sem exclusão não há o que justificar: "0 / 1 Conforme" em verde era contradição.
                 { label: 'Justificativas de Exclusão', value: totalNA ? `${totalJustified} / ${totalNA}` : '—', color: travado ? 'var(--danger)' : totalNA ? 'var(--success)' : 'var(--text-dim)', subtext: travado ? 'Pendente' : totalNA ? 'Todas justificadas' : 'Nenhum controle excluído' }
@@ -835,7 +848,7 @@ import { classeDoControle } from '../classe-controle.js';
 
                 <div class="soa-filters fade-in" style="display:flex;flex-wrap:wrap;gap:16px;margin-bottom:2rem;align-items:center;background:var(--surface);border:1px solid var(--border);padding:16px">
                     <div style="flex:1;min-width:280px;position:relative">
-                        <input type="text" id="soa-search" placeholder="Buscar por ID ou termo..." data-action-input="filterSoATable" style="width:100%;background:var(--bg);border:1px solid var(--border);padding:8px 12px 8px 36px;color:var(--text);font-size:0.85rem;outline:none" />
+                        <input type="text" id="soa-search" placeholder="Buscar por ID ou termo..." data-action-input="filterSoATable" style="width:100%;background:var(--bg);border:1px solid var(--border);padding:8px 12px 8px 36px;color:var(--text);font-size:0.85rem" />
                         <svg viewBox="0 0 24 24" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--text-dim);fill:none;stroke-width:1.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
@@ -895,7 +908,7 @@ import { classeDoControle } from '../classe-controle.js';
                                     <table class="data-table" style="width:100%; table-layout:fixed">
                                         <thead>
                                             <tr>
-                                                <th style="width:34px"><input type="checkbox" class="soa-check-all" aria-label="Selecionar todos os controles desta seção" data-action-change="toggleSoASectionSelection" data-arg-el></th>
+                                                ${leitor ? '<th></th>' : `<th style="width:34px"><input type="checkbox" class="soa-check-all" aria-label="Selecionar todos os controles desta seção" data-action-change="toggleSoASectionSelection" data-arg-el></th>`}
                                                 <th style="width:75px">ID</th>
                                                 <th style="width:220px">Controle</th>
                                                 <th style="width:105px">Aplicável?</th>
@@ -934,13 +947,13 @@ import { classeDoControle } from '../classe-controle.js';
 
                         html += `
                             <tr id="soa-row-${ctrl.id}" class="soa-row" data-standard="${escapeHTML(ctrl.standard || '')}" data-title="${escapeHTML(ctrl.title || '')}" data-status="${escapeHTML(ctrl.status || 'Missing')}">
-                                <td><input type="checkbox" class="soa-check" data-id="${escapeHTML(String(ctrl.id))}" aria-label="Selecionar ${escapeHTML(parsed.code)}" data-action-change="toggleSoASelection" data-args='["${ctrl.id}"]' data-arg-el></td>
+                                ${leitor ? '<td></td>' : `<td><input type="checkbox" class="soa-check" data-id="${escapeHTML(String(ctrl.id))}" aria-label="Selecionar ${escapeHTML(parsed.code)}" data-action-change="toggleSoASelection" data-args='["${ctrl.id}"]' data-arg-el></td>`}
                                 <td style="font-weight:600;color:var(--accent-text);font-size:0.8rem;white-space:nowrap;font-variant-numeric:tabular-nums">${escapeHTML(parsed.code)}</td>
                                 <td style="font-weight:400;font-size:0.8rem;line-height:1.45;word-break:break-word">${escapeHTML(parsed.title)}</td>
                                 <td>
                                     <div class="segmented-control ${isNA ? 'not-applicable' : 'applicable'}" id="seg-toggle-${ctrl.id}">
-                                        <button type="button" class="seg-btn ${!isNA ? 'active' : ''}" ${!isNA ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Applicable"]'`}>Sim</button>
-                                        <button type="button" class="seg-btn ${isNA ? 'active' : ''}" ${isNA ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Not Applicable"]'`}>Não</button>
+                                        <button type="button" class="seg-btn ${!isNA ? 'active' : ''}" ${!isNA || leitor ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Applicable"]'`}>Sim</button>
+                                        <button type="button" class="seg-btn ${isNA ? 'active' : ''}" ${isNA || leitor ? '' : `data-action="toggleSoAApplicability" data-args='["${ctrl.id}","Not Applicable"]'`}>Não</button>
                                     </div>
                                 </td>
                                 <td>
@@ -949,10 +962,10 @@ import { classeDoControle } from '../classe-controle.js';
                                 <td>
                                     <div class="d-flex gap-15">
                                         <span data-action="showControlRisks" data-args='["${ctrl.id}","${escapeHTML(parsed.code)}"]' class="badge-trace" style="cursor:pointer;background:${risksCount > 0 ? 'rgba(0,173,232,0.12)' : 'rgb(var(--wash) / 0.02)'};color:${risksCount > 0 ? 'var(--accent)' : 'var(--text-dim)'};border:1px solid ${risksCount > 0 ? 'rgba(0,173,232,0.2)' : 'var(--border)'};padding:3px 7px;font-size:0.7rem;font-weight:600;display:flex;align-items:center;gap:4px" title="${risksCount} risco(s) vinculado(s)">
-                                            R: ${risksCount}
+                                            Riscos ${risksCount}
                                         </span>
                                         <span data-action="showControlEvidence" data-args='["${ctrl.id}","${escapeHTML(parsed.code)}"]' class="badge-trace" style="cursor:pointer;background:${evidenceCount > 0 ? 'rgba(16,185,129,0.08)' : 'rgb(var(--wash) / 0.02)'};color:${evidenceCount > 0 ? 'var(--success)' : 'var(--text-dim)'};border:1px solid ${evidenceCount > 0 ? 'rgba(16,185,129,0.15)' : 'var(--border)'};padding:3px 7px;font-size:0.7rem;font-weight:600;display:flex;align-items:center;gap:4px" title="${evidenceCount} evidência(s) vinculada(s)">
-                                            E: ${evidenceCount}
+                                            Evidências ${evidenceCount}
                                         </span>
                                     </div>
                                     <div class="d-flex gap-1 mt-1">
@@ -961,18 +974,18 @@ import { classeDoControle } from '../classe-controle.js';
                                     </div>
                                 </td>
                                 <td>
-                                    <input type="text" value="${escapeHTML(justVal)}"
-                                        placeholder="${isNA ? 'Justificativa obrigatória para exclusão' : 'Notas do consultor...'}"
+                                    <input type="text" value="${escapeHTML(justVal)}" ${leitor ? 'readonly aria-readonly="true" title="Somente leitura: a justificativa é registrada pela consultoria"' : ''}
+                                        placeholder="${leitor ? '' : isNA ? 'Justificativa obrigatória para exclusão' : 'Notas do consultor...'}"
                                         class="soa-justification-input ${isJustificationMissing ? 'required-missing' : ''}"
                                         style="width:100%; box-sizing:border-box; background:var(--bg); border:1px solid var(--border); padding:6px 10px; color:var(--text); font-size:0.8rem;"
-                                        data-action-blur="__saveSoAJustification" data-args='["${ctrl.id}",${isNA ? 'true' : 'false'}]' data-arg-el />
+                                        ${leitor ? '' : 'data-action-blur="__saveSoAJustification"'} data-args='["${ctrl.id}",${isNA ? 'true' : 'false'}]' data-arg-el />
                                 </td>
                                 <td>
                                     <!-- Controle fora do escopo não tem grau de implementação: o
                                          seletor fica travado em vez de aceitar um número que
                                          mentiria no relatório. -->
                                     <select data-action-change="updateControlMaturity" data-args='["${ctrl.id}"]' data-arg-val class="custom-select"
-                                        ${isNA ? 'disabled title="Controle N/A não tem maturidade: está fora do escopo"' : ''}
+                                        ${isNA ? 'disabled title="Controle N/A não tem maturidade: está fora do escopo"' : leitor ? 'disabled title="Somente leitura"' : ''}
                                         style="padding:6px 10px;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);font-weight:600;font-size:0.8rem;font-variant-numeric:tabular-nums;cursor:${isNA ? 'not-allowed' : 'pointer'};${isNA ? 'opacity:0.45' : ''}">
                                         ${isNA ? '<option>—</option>' : [0, 1, 2, 3, 4, 5].map(val => `<option value="${val}" ${ctrl.maturity === val ? 'selected' : ''}>CMM ${val}</option>`).join('')}
                                     </select>
@@ -1000,30 +1013,16 @@ import { classeDoControle } from '../classe-controle.js';
             }
             c.innerHTML = html;
         } catch(e) {
-            // Erro precisa dizer que NADA foi gravado, dar o código para o
-            // suporte achar a requisição e preservar o que o usuário já filtrou.
-            const req = `req ${Math.random().toString(16).slice(2, 6)}-${Math.random().toString(16).slice(2, 5)}`;
-            const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            // Erro diz que NADA foi gravado e dá o código real da requisição (estado único); os filtros e a seleção continuam.
             const semPermissao = e.status === 403;
             c.innerHTML = semPermissao ? `
                 <div style="background:var(--surface);border-left:2px solid var(--text-faint);padding:18px 20px">
-                    <h3 style="font-family:var(--font-head);font-weight:600;font-size:17px;margin:0 0 8px">Sem acesso à SoA deste projeto</h3>
+                    <h2 style="font-family:var(--font-head);font-weight:600;font-size:17px;margin:0 0 8px">Sem acesso à SoA deste projeto</h2>
                     <p style="font-size:13px;color:var(--text-2);line-height:1.5;margin:0 0 14px">
                         Seu papel não alcança o catálogo de controles deste projeto. Quem tem acesso é o consultor responsável e a gestão do cliente.
                     </p>
                     <button class="btn btn-secondary" data-action="navigate" data-args='["dashboard"]'>Voltar ao início</button>
-                </div>` : `
-                <div style="background:rgba(248,113,113,0.10);border-left:2px solid var(--danger);padding:18px 20px">
-                    <h3 style="font-family:var(--font-head);font-weight:600;font-size:17px;margin:0 0 8px">Não foi possível carregar a SoA</h3>
-                    <p style="font-size:13px;color:var(--text-2);line-height:1.5;margin:0 0 6px">
-                        ${escapeHTML(e.message)} — <strong>nada foi gravado</strong>. Seus filtros e sua seleção continuam como estavam.
-                    </p>
-                    <p style="font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--text-dim);margin:0 0 14px">${req} · ${hora} BRT</p>
-                    <div class="d-flex gap-25 flex-wrap">
-                        <button class="btn btn-primary" data-action="render">Tentar de novo</button>
-                        <button class="btn btn-secondary" data-action="copiarCodigoRequisicao" data-args='["${req}"]'>Copiar código</button>
-                    </div>
-                </div>`;
+                </div>` : renderErrorState('Não foi possível carregar a SoA.', { erro: e, texto: 'Nada foi gravado. Seus filtros e sua seleção continuam como estavam. Tente de novo; se continuar, avise o suporte da ness.' });
         }
     }
 
@@ -1065,7 +1064,7 @@ import { classeDoControle } from '../classe-controle.js';
     function renderSoABatchBar() {
         let bar = document.getElementById('soa-batch-bar');
         const n = soaSelection().size;
-        if (!n) { if (bar) bar.remove(); return; }
+        if (!n || somenteLeitura(S.user)) { if (bar) bar.remove(); return; }
         if (!bar) {
             bar = document.createElement('div');
             bar.id = 'soa-batch-bar';
@@ -1527,26 +1526,24 @@ import { classeDoControle } from '../classe-controle.js';
         }
     };
 
-    window.copiarCodigoRequisicao = function(req) {
-        navigator.clipboard?.writeText(req);
-        showToast('Código copiado');
-    };
-
     window.saveSoAJustification = async function(ctrlId, value) {
+        if (somenteLeitura(S.user)) return false;
         const ctrl = (window.currentSoAControls || []).find(x => String(x.id) === String(ctrlId));
         // Apagar a justificativa de um controle N/A é desfazer o registro da
         // exclusão pela porta dos fundos. O campo volta ao valor gravado.
         if (ctrl && isControlNA(ctrl) && !value.trim()) {
             showToast('Controle N/A não pode ficar sem justificativa', 'error');
             render();
-            return;
+            return false;
         }
         try {
             await api('PUT', `/api/v1/controls/${ctrlId}`, { description: value });
             if (ctrl) ctrl.description = value;
             showToast('Justificativa salva');
+            return true;
         } catch(e) {
             showToast('Erro ao salvar justificativa', 'error');
+            return false;
         }
     };
 
@@ -1594,7 +1591,7 @@ import { classeDoControle } from '../classe-controle.js';
             { label: 'Avaliadas', value: aiEvaluatedCount, color: 'var(--text)', subtext: 'Revisão ou avaliação concluída' }
         ]);
 
-        const isOrgUser = S.user && S.user.role === 'org_user';
+        const isOrgUser = somenteLeitura(S.user);
         const comPrivacy = temProduto(proj, 'privacy');
 
         const validade = e => !e.valido_ate ? 'sem' : String(e.valido_ate).slice(0, 10) < hojeSP() ? 'vencida' : 'em_dia';
@@ -1629,12 +1626,12 @@ import { classeDoControle } from '../classe-controle.js';
                     !e.ceo_approved_by && !isOrgUser && { rotulo: 'Assinar CEO', action: 'signEvidence', args: [e.id, 'ceo', fileHash] },
                     { rotulo: 'Baixar', action: 'downloadEvidenceFile', args: [e.id] },
                     !isOrgUser && { rotulo: 'Avaliar com IA', action: 'evaluateEvidenceAI', args: [e.id] },
-                    { rotulo: 'Ver avaliação', action: 'abrirAvaliacaoEvidencia', args: [e.id, !isOrgUser && S.user?.role !== 'client'] },
+                    { rotulo: 'Ver avaliação', action: 'abrirAvaliacaoEvidencia', args: [e.id, !isOrgUser] },
                     // Cliente não troca o vínculo (escrita fora do allow-list dele).
                     !isOrgUser && { rotulo: 'Ligar a controles', action: 'abrirControlesEvidencia', args: [proj.id, e.id] },
-                    comPrivacy && { rotulo: 'Requisitos e validade', action: 'abrirRequisitosEvidencia', args: [proj.id, e.id] },
+                    comPrivacy && !isOrgUser && { rotulo: 'Requisitos e validade', action: 'abrirRequisitosEvidencia', args: [proj.id, e.id] },
                     // Sem o n.privacy, o mesmo modal só com a validade (rota do núcleo), para quem edita evidência.
-                    !comPrivacy && !isOrgUser && S.user?.role !== 'client' && { rotulo: 'Definir validade', action: 'abrirRequisitosEvidencia', args: [proj.id, e.id, { valido_ate: e.valido_ate || null }] },
+                    !comPrivacy && !isOrgUser && { rotulo: 'Definir validade', action: 'abrirRequisitosEvidencia', args: [proj.id, e.id, { valido_ate: e.valido_ate || null }] },
                 ].filter(Boolean);
                 const [proxima, ...demais] = acoes;
                 const acoesDaLinha = `<div class="acoes-linha"><button class="btn btn-ghost btn-sm" data-action="${proxima.action}" data-args='${escapeHTML(JSON.stringify(proxima.args))}' aria-label="${escapeHTML(`${proxima.rotulo}: ${fileName}`)}">${proxima.rotulo}</button>${window.renderMaisAcoes(demais, { nome: fileName })}</div>`;
@@ -1657,7 +1654,7 @@ import { classeDoControle } from '../classe-controle.js';
             <div id="evidencias-lista"></div>
         `;
         montarLista(c.querySelector('#evidencias-lista'), {
-            id: 'evidencias',
+            id: 'evidencias', unidade: 'Evidências', cartoes: { acao: 8, prazo: 7 },
             linhas: evidence,
             colunas: colunasDe(['Arquivo Evidência', 'Controle', 'Tamanho', 'Hash (SHA-256)', 'Revisão Líder SGSI', 'Assinatura CEO', 'Avaliação', 'Validade', 'Ações'], celulas),
             busca: e => `${e.file_name || e.filename || ''} ${controlesDe(e).map(id => tituloDoControle[id] || id).join(' ')}`,
@@ -1766,7 +1763,7 @@ import { classeDoControle } from '../classe-controle.js';
             <div class="card" style="flex: 1; min-width: 300px; margin-bottom: 0;">
                 <div class="card-label">Minha Declaração de Ciência</div>
                 <p class="t-sm t-dim mb-4">
-                    Declare ciencia de forma eletronica sob as diretrizes vigentes das politicas do projeto.
+                    Declare ciência de forma eletrônica sob as diretrizes vigentes das políticas do projeto.
                 </p>
                 <div class="form-group">
                     <label class="form-label">Política</label>
@@ -1790,7 +1787,7 @@ import { classeDoControle } from '../classe-controle.js';
             <div class="card" style="flex: 1; min-width: 300px; margin-bottom: 0;">
                 <div class="card-label">Registrar Ciência de Colaborador</div>
                 <p class="t-sm t-dim mb-4">
-                    Registrar ciencia eletronica em nome de terceiros ou colaboradores externos.
+                    Registrar ciência eletrônica em nome de terceiros ou colaboradores externos.
                 </p>
                 <div class="form-group">
                     <label class="form-label">Política</label>

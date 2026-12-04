@@ -12,6 +12,8 @@ import { defineConfig, devices } from '@playwright/test';
 // executablePath default resolve. Neste contêiner os browsers já estão em
 // /opt/pw-browsers, mas numa revisão diferente da que o Playwright espera —
 // então aponta-se via env PW_EXECUTABLE_PATH (ver package.json `test:e2e`).
+// PW_PORT: outra porta quando a 8787 está ocupada por outro build (as páginas públicas usam caminho relativo).
+const PORTA = process.env.PW_PORT || '8787';
 const executablePath = process.env.PW_EXECUTABLE_PATH || undefined;
 
 export default defineConfig({
@@ -23,14 +25,14 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['junit', { outputFile: 'test-results/e2e-junit.xml' }]] : 'list',
   use: {
-    baseURL: 'http://127.0.0.1:8787',
+    baseURL: `http://127.0.0.1:${PORTA}`,
     trace: 'on-first-retry',
     launchOptions: executablePath ? { executablePath } : {},
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: executablePath ? { executablePath } : {} } }],
   webServer: {
-    command: 'python3 -m http.server 8787 --directory dist',
-    url: 'http://127.0.0.1:8787/login.html',
+    command: `python3 -m http.server ${PORTA} --directory dist`,
+    url: `http://127.0.0.1:${PORTA}/login.html`,
     reuseExistingServer: !process.env.CI,
     timeout: 20_000,
   },

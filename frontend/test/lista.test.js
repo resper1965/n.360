@@ -28,11 +28,20 @@ const montar = (extra = {}) => montarLista(document.getElementById('alvo'), {
     vazio: { titulo: 'Nada aqui' }, ...extra,
 });
 
+describe('contador da lista', () => {
+    it('leva a unidade do chamador e some quando não há registro', () => {
+        montar({ unidade: 'Áreas' });
+        expect(contagem()).toBe('Áreas: 30');
+        montar({ linhas: [] });
+        expect(contagem()).toBe('');
+    });
+});
+
 describe('montarLista', () => {
     it('mostra 25, conta e carrega mais', () => {
         montar();
         expect(linhasDaTabela()).toHaveLength(25);
-        expect(contagem()).toBe('30');
+        expect(contagem()).toBe('Registros: 30');
         expect(mais().textContent).toContain('5 restantes');
         mais().click();
         expect(linhasDaTabela()).toHaveLength(30);
@@ -43,7 +52,7 @@ describe('montarLista', () => {
         montar();
         digitar('#tl-busca', 'ACAO');
         expect(linhasDaTabela().map((tr) => tr.textContent)).toEqual([expect.stringContaining('Ação')]);
-        expect(contagem()).toBe('1 de 30');
+        expect(contagem()).toBe('Registros: 1 de 30');
     });
 
     it('digitar na busca mantém o mesmo campo (o foco não se perde)', () => {
@@ -61,7 +70,7 @@ describe('montarLista', () => {
         expect(opcoes).toEqual(['Todos', 'Aberto', 'Concluído']);
         escolher('#tl-f-status', 'Closed');
         expect(linhasDaTabela()).toHaveLength(15);
-        expect(contagem()).toBe('15 de 30');
+        expect(contagem()).toBe('Registros: 15 de 30');
     });
 
     it('filtro com opções fixas usa as opções dadas', () => {
@@ -74,7 +83,7 @@ describe('montarLista', () => {
         montar({ linhas: varias, filtros: [{ chave: 'area', rotulo: 'Área', valor: (l) => l.areas }] });
         expect([...document.querySelectorAll('#tl-f-area option')].map((o) => o.value)).toEqual(['', 'RH', 'TI']);
         escolher('#tl-f-area', 'TI');
-        expect(contagem()).toBe('2 de 3');
+        expect(contagem()).toBe('Registros: 2 de 3');
         escolher('#tl-f-area', 'RH');
         expect(linhasDaTabela().map((tr) => tr.textContent)).toEqual([expect.stringContaining('A')]);
     });
@@ -116,7 +125,7 @@ describe('montarLista', () => {
         montar({ linhas: acoes, filtroPainel: { tela: 'capa' } });
         expect(document.querySelector('#alvo .filtro-painel').textContent).toContain('vencidas');
         expect(linhasDaTabela()).toHaveLength(1);
-        expect(contagem()).toBe('1 de 2');
+        expect(contagem()).toBe('Registros: 1 de 2');
     });
 
     it('colunasDe monta as células de cada linha uma vez por desenho, não uma vez por coluna', () => {
@@ -164,13 +173,13 @@ describe('montarLista', () => {
     it('filtrarPor soma um filtro da tela sem mudar as opções dos selects; null tira', () => {
         const l = montar();
         l.filtrarPor((x) => x.status === 'Open', { titulo: 'Nada nesta célula' });
-        expect(contagem()).toBe('15 de 30');
+        expect(contagem()).toBe('Registros: 15 de 30');
         expect([...document.querySelectorAll('#tl-f-status option')].map((o) => o.value)).toEqual(['', 'Open', 'Closed']);
         escolher('#tl-f-status', 'Closed');
         expect(document.querySelector('#alvo .empty-state').textContent).toContain('Nada nesta célula');
         escolher('#tl-f-status', '');
         l.filtrarPor(null);
-        expect(contagem()).toBe('30');
+        expect(contagem()).toBe('Registros: 30');
     });
 
     it('atualizar troca as linhas mantendo busca e filtro', () => {
@@ -178,5 +187,20 @@ describe('montarLista', () => {
         digitar('#tl-busca', 'item 1');
         l.atualizar([{ id: 'n', nome: 'Item 100', status: 'Open' }, { id: 'm', nome: 'Outro', status: 'Open' }]);
         expect(linhasDaTabela()).toHaveLength(1);
+    });
+});
+
+describe('filtro com valor inicial', () => {
+    it('abre já filtrado e o select mostra o valor', () => {
+        document.body.innerHTML = '<div id="alvo"></div>';
+        montarLista(document.getElementById('alvo'), {
+            id: 'lp', colunas: [{ label: 'Nome', key: 'nome' }],
+            linhas: [{ nome: 'A', s: 'ativa' }, { nome: 'B', s: 'desativada' }],
+            filtros: [{ chave: 's', rotulo: 'Situação', valor: (l) => l.s, opcoes: [['ativa', 'Ativas'], ['desativada', 'Desativadas']], padrao: 'ativa' }],
+        });
+        expect(document.getElementById('lp-f-s').value).toBe('ativa');
+        expect(document.getElementById('lp-corpo').textContent).toContain('A');
+        expect(document.getElementById('lp-corpo').textContent).not.toContain('B');
+        expect(document.getElementById('lp-contagem').textContent).toBe('Registros: 1 de 2');
     });
 });

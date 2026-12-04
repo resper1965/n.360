@@ -9,10 +9,13 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { Bindings } from '../index';
-import { genId, sha256Hex, rateLimitD1, erro500 } from '../helpers';
+import { genId, sha256Hex, rateLimitD1, erro500, sendEmail } from '../helpers';
 import { validateBody, propostaTokenSchema, propostaAceiteLinkSchema, propostaRecusaSchema, propostaAjusteSchema } from '../schemas';
 import { fecharVenda, ATOR_LINK } from '../services/fechar-venda';
 import { diaEmBrasilia } from './propostas';
+import { lerConfigOrg } from '../services/organizacao';
+import { remetente, nomeSeguro } from '../services/email-layout';
+import { emailComprovanteAceite } from '../services/emails';
 
 export const publicPropostasApp = new Hono<{ Bindings: Bindings }>();
 type Ctx = Context<{ Bindings: Bindings }>;
@@ -87,8 +90,10 @@ publicPropostasApp.post('/ver', async (c) => {
     }
     switch (p.status) {
       // o HTML gravado, nunca remontado; nada de memória, margem, desconto ou consultor
-      case 'visualizada': return c.json({ estado: 'visualizada', html: p.documento_html, numero: p.numero, revisao: p.revisao, validaAte: p.valida_ate });
-      case 'aceita': return c.json({ estado: 'aceita', aceitaPor: p.aceite_nome, aceitaEm: p.aceite_em });
+      case 'visualizada': return c.json({ estado: 'visualizada', html: p.documento_html, numero: p.numero, revisao: p.revisao, validaAte: p.valida_ate,
+        valorProjeto: p.total_projeto, mensalidade: p.mensalidade });
+      // o aceite não esconde o documento: a pessoa guarda ou imprime a cópia (D-06)
+      case 'aceita': return c.json({ estado: 'aceita', aceitaPor: p.aceite_nome, aceitaEm: p.aceite_em, html: p.documento_html, numero: p.numero, revisao: p.revisao });
       case 'expirada': case 'recusada': case 'substituida': return c.json({ estado: p.status });
       default: return c.json(INVALIDO, 404);
     }
@@ -111,6 +116,12 @@ publicPropostasApp.post('/aceitar', async (c) => {
     // a mensagem do fecharVenda diz o estado: para o cliente, só o 409 do já aceita ou o 404 uniforme
     if (!f.ok) return f.motivo === 'ja_fechada' ? c.json(JA_RESPONDIDA, 409) : c.json(INVALIDO, 404);
     const l = await c.env.DB.prepare('SELECT aceite_em FROM propostas WHERE id = ?').bind(p.id).first<any>();
+    // comprovante ao signatário: o aceite já está gravado, então falha de e-mail não o desfaz
+    try {
+      const org = nomeSeguro((await lerConfigOrg(c.env.DB, p.org_id)).nome) || 'ness.';
+      const m = emailComprovanteAceite({ organizacao: org, numero: p.numero, revisao: p.revisao, nome: dados.nome, cargo: dados.cargo, hash: p.documento_hash ?? null, aceitaEm: l?.aceite_em ?? new Date().toISOString() });
+      await sendEmail(c, dados.email, m.assunto, m, { from: remetente('n.360', org) });
+    } catch (e) { console.error('comprovante de aceite não enviado', e instanceof Error ? e.message : String(e)); }
     return c.json({ ok: true, aceitaEm: l?.aceite_em ?? null });
   } catch (e) { return erro500(c, 'Erro ao registrar o aceite', e); }
 });

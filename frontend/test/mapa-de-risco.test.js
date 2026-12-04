@@ -98,7 +98,7 @@ describe('mapa de risco', () => {
 
     it('a tela está ligada: item no menu do n.privacy (Diagnóstico), rota no router e módulo no main', () => {
         expect(html).toContain(`id="nav-mapa-de-risco" data-action="navigate" data-args='["mapa-de-risco"]'`);
-        expect(rota).toContain("S.view === 'mapa-de-risco') renderMapaDeRisco(");
+        expect(rota).toContain("S.view === 'mapa-de-risco') return renderMapaDeRisco(");
         expect(main).toContain("import './views/mapa-de-risco.js';");
         expect(SECOES_PRIVACY.find(([t]) => t === 'Diagnóstico')[1]).toContain('nav-mapa-de-risco');
         expect(SO_PRIVACY).toContain('nav-mapa-de-risco');
@@ -158,10 +158,10 @@ describe('Gestão de Riscos (lista, a vista padrão)', () => {
         const f = await abrir(LISTA);
         expect([...el('mr-f-motivo').options].map((o) => o.textContent)).toEqual(['Todos', 'Retenção', 'Vazamento']);
         expect([...el('mr-f-area').options].map((o) => o.textContent)).toEqual(['Todos', 'Jurídico', 'Recursos Humanos']);
-        expect(el('mr-contagem').textContent).toBe('3');
+        expect(el('mr-contagem').textContent).toBe('Riscos: 3');
         filtrar('mr-f-motivo', 'Vazamento');
         expect(linhas()).toHaveLength(2);
-        expect(el('mr-contagem').textContent).toBe('2 de 3');
+        expect(el('mr-contagem').textContent).toBe('Riscos: 2 de 3');
         filtrar('mr-f-area', 'Recursos Humanos');
         expect(linhas()).toHaveLength(1);
         filtrar('mr-f-motivo', '');

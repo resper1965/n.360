@@ -67,6 +67,8 @@ publicAuditorApp.post('/ver', async (c) => {
     return c.json({
       projeto,
       expira_em: t.expires_at,
+      // data e hora do retrato: o auditor cita os números com o instante em que foram lidos (D-26)
+      retrato_em: new Date().toISOString(),
       controles: controles.results.map(({ description, ...ct }) => ({
         ...ct,
         aplicavel: ct.status !== NA_STATUS,

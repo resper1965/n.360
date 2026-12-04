@@ -86,12 +86,12 @@ function desenharLista() {
                 !EDITAVEL.includes(p.status) && { rotulo: 'Ver documento', action: '__prpDocumento', args: [p.id] },
             ], { nome: p.cliente || '' });
         return `<tr>
-            <td>${numero}</td>
-            <td><span class="prp-cliente">${escapeHTML(p.cliente)}</span></td>
-            <td>${pilula(p.status)}</td>
-            <td class="prp-valor">${valor(p.total_projeto)}</td>
-            <td class="prp-valor">${valor(p.mensalidade)}</td>
-            <td><div class="prp-acoes">${acoes}</div></td>
+            <td data-rotulo="Número">${numero}</td>
+            <td data-rotulo="Cliente"><span class="prp-cliente">${escapeHTML(p.cliente)}</span></td>
+            <td data-rotulo="Status">${pilula(p.status)}</td>
+            <td class="prp-valor" data-rotulo="Projeto">${valor(p.total_projeto)}</td>
+            <td class="prp-valor" data-rotulo="Mensalidade">${valor(p.mensalidade)}</td>
+            <td class="cartao-acao"><div class="prp-acoes">${acoes}</div></td>
         </tr>`;
     }).join('');
     c.innerHTML = `
@@ -100,7 +100,7 @@ function desenharLista() {
                 <p class="prp-nota">Proposta nasce de um lead, com os serviços do catálogo. O documento é congelado ao gerar; mudança depois, só por nova revisão.</p>
                 <button type="button" class="btn btn-primary" data-action="__prpNova">Nova proposta</button>
             </div>
-            ${lista.length ? `<div class="prp-tabela-caixa"><table class="prp-tabela">
+            ${lista.length ? `<div class="prp-tabela-caixa cartoes"><table class="prp-tabela">
                 <caption class="prp-sr">Propostas da consultoria</caption>
                 <thead><tr><th scope="col">Número</th><th scope="col">Cliente</th><th scope="col">Status</th><th scope="col">Projeto</th><th scope="col">Mensalidade</th><th scope="col"><span class="prp-sr">Ações</span></th></tr></thead>
                 <tbody>${linhas}</tbody>
@@ -113,8 +113,9 @@ async function carregarLista() {
         lista = await api('GET', '/api/v1/propostas');
         if (!Array.isArray(lista)) lista = [];
     } catch (e) {
-        lista = [];
-        window.showToast(e.message || 'Erro ao carregar as propostas', 'error');
+        // Erro não é "Nenhuma proposta ainda": o estado de erro tem saída e a lista não se desenha sobre dado que não veio.
+        window.falhaDeCarga(ultimo.c, ultimo.a, 'Não foi possível carregar as propostas.', e, { escopo: 'org' });
+        return;
     }
     desenharLista();
 }

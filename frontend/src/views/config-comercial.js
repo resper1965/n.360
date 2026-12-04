@@ -5,6 +5,7 @@
 // cor), que vão também nos documentos Word do projeto. Numeração, preço e textos são da proposta e ficam de fora.
 import { S } from '../state.js';
 import { api, API_BASE, cabecalhosAuth } from '../api.js';
+import { nomeDoMenu } from '../rotulos.js';
 import { escapeHTML } from '../ui.js';
 
 const FAIXAS = { 1: 'Foundation', 2: 'Standard', 3: 'Enterprise' };
@@ -21,7 +22,7 @@ let logoAtualUrl = null;     // Blob URL do logo gravado
 let logoNovoUrl = null;      // Blob URL da pré-visualização do arquivo escolhido
 let logoArquivo = null;
 const soIdentidade = () => S.view === 'identidade-org';
-const tituloDaTela = () => (soIdentidade() ? (S.user?.org_tipo === 'direta' ? 'Identidade da organização' : 'Identidade da consultoria') : 'Configuração comercial');
+const tituloDaTela = () => (soIdentidade() ? nomeDoMenu('nav-identidade', S.user) : 'Configuração comercial');
 
 const LOGO_TIPOS = ['image/png', 'image/jpeg'];
 const LOGO_MAX = 200 * 1024;   // o mesmo LOGO_MAX_BYTES do servidor
@@ -158,8 +159,7 @@ async function renderConfigComercial(c, h, a) {
     try {
         cfg = await api('GET', '/api/v1/org/config');
     } catch (e) {
-        c.innerHTML = vazioConfig('Não foi possível carregar a configuração', 'Tente de novo; se persistir, avise o suporte.');
-        window.showToast(e.message || 'Erro ao carregar a configuração', 'error');
+        window.falhaDeCarga(c, a, 'Não foi possível carregar a configuração.', e, { escopo: 'org' });
         return;
     }
     // Resposta sem preço/textos (organização sem configuração gravada): estado próprio, não tela quebrada.

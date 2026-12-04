@@ -10,7 +10,7 @@ const HTML = lido(import.meta.glob('../public/proposta.html', { query: '?raw', i
 
 const TOKEN = 'tok_SEGREDO_abcdefghijklmnopqrstuvwxyz0123456789';
 const DOC = '<!doctype html><html><head><title>Proposta</title></head><body><div class="run"><span>Consultoria Alfa</span><span>Proposta ALF-2026-004</span></div><h1>Documento</h1></body></html>';
-const VER = { estado: 'visualizada', html: DOC, numero: 'ALF-2026-004', revisao: 2, validaAte: '2026-11-01' };
+const VER = { estado: 'visualizada', html: DOC, numero: 'ALF-2026-004', revisao: 2, validaAte: '2026-11-01', valorProjeto: 90000, mensalidade: 0 };
 
 const json = (corpo, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
 const espera = () => new Promise((r) => setTimeout(r, 20));
@@ -192,21 +192,46 @@ async function abreAceitar(rotas = {}) {
   $('pp-op-aceitar').click();
 }
 const preenche = (o) => { for (const [k, v] of Object.entries(o)) { if (k === 'poderes') $('pp-poderes').checked = v; else $('pp-' + k).value = v; } };
+const confirma = async () => { $('pp-aceitar-enviar').click(); await espera(); };
 const envia = async (form) => { $(form).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await espera(); };
 
 describe('aceitar', () => {
-  it('abre o formulário pelo botão e envia o corpo exato do schema', async () => {
+  it('em dois passos: o resumo vem antes, nada é enviado até confirmar, e o documento continua à vista depois', async () => {
     await abreAceitar({ '/api/v1/public/propostas/aceitar': json({ ok: true, aceitaEm: '2026-10-05T14:30:00.000Z' }) });
     expect($('pp-painel-aceitar').hidden).toBe(false);
     expect($('pp-op-aceitar').getAttribute('aria-expanded')).toBe('true');
     preenche({ nome: '  Maria Souza ', cargo: 'Diretora', email: 'maria@cliente.com.br', poderes: true });
     await envia('pp-painel-aceitar');
+    expect(chamadas('/aceitar')).toHaveLength(0);
+    expect($('pp-aceitar-resumo').hidden).toBe(false);
+    expect($('pp-aceitar-campos').hidden).toBe(true);
+    const resumo = $('pp-resumo-lista').textContent;
+    for (const t of ['ALF-2026-004 rev. 2', 'R$', '90.000,00', 'Maria Souza', 'Diretora', 'maria@cliente.com.br']) expect(resumo, t).toContain(t);
+    // corrigir volta aos campos, sem perder o que foi digitado
+    $('pp-aceitar-corrigir').click();
+    expect($('pp-aceitar-campos').hidden).toBe(false);
+    expect($('pp-nome').value).toBe('  Maria Souza ');
+    await envia('pp-painel-aceitar');
+    await confirma();
     expect(corpo('/aceitar')).toEqual({ token: TOKEN, nome: 'Maria Souza', cargo: 'Diretora', email: 'maria@cliente.com.br', poderes: true });
-    expect($('pp-proposta').hidden).toBe(true);
-    expect($('pp-estado').textContent).toMatch(/Proposta aceita em 05\/10\/2026 por Maria Souza/);
+    expect($('pp-proposta').hidden).toBe(false);
+    expect($('pp-aceita').hidden).toBe(false);
+    expect($('pp-resposta').hidden).toBe(true);
+    expect($('pp-aceita-titulo').textContent).toMatch(/Proposta aceita em 05\/10\/2026 por Maria Souza/);
+    expect($('pp-imprimir')).not.toBeNull();
+    expect($('pp-baixar')).not.toBeNull();
     // o topo continua com a organização e o número, sem a validade
     expect($('pp-org').textContent).toBe('Consultoria Alfa');
     expect($('pp-meta').textContent).toBe('ALF-2026-004 rev. 2');
+  });
+
+  it('abrir o link de uma proposta já aceita mostra o documento com a cópia', async () => {
+    servidor({ '/api/v1/public/propostas/ver': json({ estado: 'aceita', aceitaPor: 'Maria Souza', aceitaEm: '2026-10-05T14:30:00.000Z', html: DOC, numero: 'ALF-2026-004', revisao: 2 }) });
+    await abre();
+    expect($('pp-proposta').hidden).toBe(false);
+    expect($('pp-aceita').hidden).toBe(false);
+    expect($('pp-resposta').hidden).toBe(true);
+    expect($('pp-doc').srcdoc).toContain('Documento');
   });
 
   it('sem a caixa de poderes: não envia e diz o motivo junto da caixa', async () => {
@@ -214,55 +239,63 @@ describe('aceitar', () => {
     preenche({ nome: 'Maria Souza', cargo: 'Diretora', email: 'maria@cliente.com.br', poderes: false });
     await envia('pp-painel-aceitar');
     expect(chamadas('/aceitar')).toHaveLength(0);
+    expect($('pp-aceitar-resumo').hidden).toBe(true);
     expect($('pp-poderes-erro').textContent).toMatch(/poderes/i);
     expect($('pp-poderes-erro').getAttribute('role')).toBe('alert');
     expect($('pp-poderes').getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('campos vazios ou inválidos: erro em cada campo, foco no primeiro, nada enviado', async () => {
+  it('campos vazios ou inválidos: erro em cada campo, foco no primeiro, sem resumo', async () => {
     await abreAceitar({ '/api/v1/public/propostas/aceitar': json({ ok: true }) });
     preenche({ nome: ' ', cargo: 'X', email: 'maria@', poderes: true });
     await envia('pp-painel-aceitar');
     expect(chamadas('/aceitar')).toHaveLength(0);
+    expect($('pp-aceitar-resumo').hidden).toBe(true);
     expect($('pp-nome-erro').textContent).not.toBe('');
     expect($('pp-cargo-erro').textContent).not.toBe('');
     expect($('pp-email-erro').textContent).toMatch(/e-mail/i);
     expect($('pp-poderes-erro').textContent).toBe('');
     expect($('pp-nome').getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe($('pp-nome'));
-    // corrigido, o erro some e o envio sai
+    // corrigido, o erro some e o resumo abre; só a confirmação envia
     preenche({ nome: 'Maria Souza', cargo: 'Diretora', email: 'maria@cliente.com.br' });
     await envia('pp-painel-aceitar');
     expect($('pp-nome-erro').textContent).toBe('');
     expect($('pp-nome').hasAttribute('aria-invalid')).toBe(false);
+    expect($('pp-aceitar-resumo').hidden).toBe(false);
+    expect(chamadas('/aceitar')).toHaveLength(0);
+    await confirma();
     expect(chamadas('/aceitar')).toHaveLength(1);
   });
 
   it('409: avisa que já foi respondida e mostra o estado atual', async () => {
     let n = 0;
     servidor({
-      '/api/v1/public/propostas/ver': () => json(n++ === 0 ? VER : { estado: 'aceita', aceitaPor: 'Outra Pessoa', aceitaEm: '2026-10-04T10:00:00Z' }),
+      '/api/v1/public/propostas/ver': () => json(n++ === 0 ? VER : { estado: 'aceita', aceitaPor: 'Outra Pessoa', aceitaEm: '2026-10-04T10:00:00Z', html: DOC, numero: 'ALF-2026-004', revisao: 2 }),
       '/api/v1/public/propostas/aceitar': json({ error: 'Esta proposta já foi respondida' }, 409),
     });
     await abre();
     $('pp-op-aceitar').click();
     preenche({ nome: 'Maria Souza', cargo: 'Diretora', email: 'maria@cliente.com.br', poderes: true });
     await envia('pp-painel-aceitar');
+    await confirma();
     await espera();
-    expect($('pp-estado').textContent).toMatch(/já foi respondida/);
-    expect($('pp-estado').textContent).toMatch(/Proposta aceita em 04\/10\/2026 por Outra Pessoa/);
+    expect($('pp-aceita-texto').textContent).toMatch(/já foi respondida/);
+    expect($('pp-aceita-titulo').textContent).toMatch(/Proposta aceita em 04\/10\/2026 por Outra Pessoa/);
   });
 
   it('429 e 404 na ação: mensagem na tela', async () => {
     await abreAceitar({ '/api/v1/public/propostas/aceitar': json({ error: 'Muitas tentativas. Tente novamente mais tarde.' }, 429) });
     preenche({ nome: 'Maria Souza', cargo: 'Diretora', email: 'maria@cliente.com.br', poderes: true });
     await envia('pp-painel-aceitar');
+    await confirma();
     expect($('pp-aceitar-erro').textContent).toMatch(/Muitas tentativas/);
     expect($('pp-proposta').hidden).toBe(false);
 
     await abreAceitar({ '/api/v1/public/propostas/aceitar': json({ error: 'Link inválido ou expirado' }, 404) });
     preenche({ nome: 'Maria Souza', cargo: 'Diretora', email: 'maria@cliente.com.br', poderes: true });
     await envia('pp-painel-aceitar');
+    await confirma();
     expect($('pp-estado').textContent).toMatch(/Link inválido ou expirado/);
     expect($('pp-proposta').hidden).toBe(true);
   });
@@ -272,8 +305,9 @@ describe('aceitar', () => {
     await abreAceitar({ '/api/v1/public/propostas/aceitar': () => new Promise((r) => { solta = () => r(json({ ok: true, aceitaEm: '2026-10-05T14:30:00Z' })); }) });
     preenche({ nome: 'Maria Souza', cargo: 'Diretora', email: 'maria@cliente.com.br', poderes: true });
     await envia('pp-painel-aceitar');
+    await confirma();
     expect($('pp-aceitar-enviar').disabled).toBe(true);
-    await envia('pp-painel-aceitar');
+    await confirma();
     expect(chamadas('/aceitar')).toHaveLength(1);
     solta();
     await espera();

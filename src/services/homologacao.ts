@@ -8,6 +8,8 @@ import { PODE_QUESTIONARIO, registrarAvaliacao, type Avaliacao, type TipoTerceir
 import { escolherDestinatarios, pessoasDoProjeto } from './avisos-prazo';
 import { modulosDaPessoa, recusaDaPessoa } from '../modulos';
 import { emailLembreteHomologacao } from './emails';
+import { recusaDaCondicao, reordenar, visiveis, respondida, semOrfas, type AbreCom, type Forma, type LinhaCondicao, type MudancaCondicao, type Recusa } from './homologacao-condicao';
+import { anexosDaHomologacao, contagemPorPergunta, type AnexoLido } from './homologacao-anexos';
 import { perguntasDoEnvio, idsDasPerguntasOt, perguntasDoProjeto, type TipoModelo, type TipoQuestionario } from './fornecedor-modelos';
 
 /**
@@ -17,9 +19,15 @@ import { perguntasDoEnvio, idsDasPerguntasOt, perguntasDoProjeto, type TipoModel
  */
 
 export const RESPOSTAS = ['sim', 'nao', 'parcial', 'na'] as const;
-export type Resposta = { resposta: (typeof RESPOSTAS)[number]; justificativa?: string | null };
+export type Resposta = { resposta?: (typeof RESPOSTAS)[number]; justificativa?: string | null };
 export type Respostas = Record<string, Resposta>;
-type PerguntaCongelada = { id: string; tema: string; texto: string };
+/** O que o envio congela: as perguntas usadas, sem as de OT quando o fornecedor não está ligado ao n.ot, e sem filha de mãe que ficou de fora. */
+export async function perguntasParaEnvio(db: D1Database, projectId: string, tipo: TipoQuestionario, comOt: boolean): Promise<PerguntaCongelada[]> {
+  const deOt = comOt ? new Set<string>() : new Set(await idsDasPerguntasOt(projectId));
+  return semOrfas((await perguntasDoEnvio(db, projectId, tipo)).filter((p) => !deOt.has(p.id)));
+}
+
+export type PerguntaCongelada = { id: string; tema: string; texto: string; forma?: Forma; depende_de?: string | null; abre_com?: AbreCom | null };
 
 // O conteúdo padrão mora nos modelos da consultoria (migration 0106); reexportado para quem já o importava daqui.
 export { PERGUNTAS_PADRAO } from './fornecedor-modelos';
@@ -32,36 +40,77 @@ export type Pergunta = PerguntaCongelada & { ordem: number; ativa: number; orige
 /** O questionário do projeto para um tipo: o modelo vivo da consultoria, com os ajustes e as perguntas próprias (`perguntasDoProjeto`). */
 export const listarPerguntas = (db: D1Database, projectId: string, tipo: TipoModelo) => perguntasDoProjeto(db, projectId, tipo);
 
-/** Pergunta PRÓPRIA do projeto: `tipo` nulo vale para todos os tipos que recebem questionário. */
-export async function criarPergunta(db: D1Database, projectId: string, ator: string, d: { tema: string; texto: string; ordem?: number; tipo?: TipoQuestionario | null }): Promise<{ id: string }> {
-  const id = genId();
-  const ordem = d.ordem ?? ((await db.prepare(`SELECT COALESCE(MAX(ordem), 0) + 10 AS o FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto'`).bind(projectId).first<number>('o')) ?? 10);
-  await db.prepare(`INSERT INTO homologacao_perguntas (id, project_id, tema, texto, ordem, tipo) VALUES (?, ?, ?, ?, ?, ?)`).bind(id, projectId, d.tema, d.texto, ordem, d.tipo ?? null).run();
-  await logAudit(db, 'homologacao.perguntas', ator, `Pergunta ${id} criada no questionário de homologação`, '', '', projectId);
-  return { id };
+type IrmaDoProjeto = LinhaCondicao & { tipo: string | null };
+const irmasDoProjeto = async (db: D1Database, projectId: string) =>
+  (await db.prepare(`SELECT id, forma, depende_de, abre_com, tipo FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto'`).bind(projectId).all<IrmaDoProjeto>()).results;
+
+/** Filha e mãe próprias do projeto valem para os mesmos tipos: a mãe de um tipo só não abre filha de todos (a tela do outro tipo não a ofereceria). */
+function recusaDeTipos(irmas: IrmaDoProjeto[], tipoFilha: string | null, mae: string | null | undefined): Recusa | null {
+  if (!mae) return null;
+  const linha = irmas.find((p) => p.id === mae);
+  if (!linha || linha.tipo === null || linha.tipo === tipoFilha) return null;
+  return { ok: false, status: 400, error: 'A pergunta-mãe precisa valer para os mesmos tipos de fornecedor desta pergunta' };
 }
 
+/** Pergunta PRÓPRIA do projeto: `tipo` nulo vale para todos os tipos que recebem questionário. A mãe, se houver, é outra pergunta própria do projeto. */
+export async function criarPergunta(db: D1Database, projectId: string, ator: string,
+  d: { tema: string; texto: string; ordem?: number; tipo?: TipoQuestionario | null } & MudancaCondicao): Promise<Recusa | { ok: true; id: string }> {
+  const irmas = await irmasDoProjeto(db, projectId);
+  const recusa = recusaDaCondicao(irmas, null, d) ?? recusaDeTipos(irmas, d.tipo ?? null, d.depende_de);
+  if (recusa) return recusa;
+  const id = genId();
+  const ordem = d.ordem ?? ((await db.prepare(`SELECT COALESCE(MAX(ordem), 0) + 10 AS o FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto'`).bind(projectId).first<number>('o')) ?? 10);
+  await db.prepare(`INSERT INTO homologacao_perguntas (id, project_id, tema, texto, ordem, tipo, forma, depende_de, abre_com) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, projectId, d.tema, d.texto, ordem, d.tipo ?? null, d.forma ?? 'escolha', d.depende_de ?? null, d.abre_com ?? null).run();
+  await logAudit(db, 'homologacao.perguntas', ator, `Pergunta ${id} criada no questionário de homologação`, '', '', projectId);
+  return { ok: true, id };
+}
+
+/** null = não é pergunta própria deste projeto. A do modelo se liga e desliga pelo ajuste (`ajustarPerguntaDoModelo`). */
 export async function atualizarPergunta(db: D1Database, projectId: string, perguntaId: string, ator: string,
-  d: { tema?: string; texto?: string; ordem?: number; ativa?: boolean }): Promise<boolean> {
+  d: { tema?: string; texto?: string; ordem?: number; ativa?: boolean } & MudancaCondicao): Promise<Recusa | { ok: true } | null> {
+  const irmas = await irmasDoProjeto(db, projectId);
+  const atual = irmas.find((p) => p.id === perguntaId);
+  if (!atual) return null;
+  if (d.forma !== undefined || d.depende_de !== undefined || d.abre_com !== undefined) {
+    const recusa = recusaDaCondicao(irmas, perguntaId, d) ?? recusaDeTipos(irmas, atual.tipo, d.depende_de !== undefined ? d.depende_de : atual.depende_de);
+    if (recusa) return recusa;
+  }
   const sets: string[] = [];
   const vals: unknown[] = [];
   if (d.tema !== undefined) { sets.push('tema = ?'); vals.push(d.tema); }
   if (d.texto !== undefined) { sets.push('texto = ?'); vals.push(d.texto); }
   if (d.ordem !== undefined) { sets.push('ordem = ?'); vals.push(d.ordem); }
   if (d.ativa !== undefined) { sets.push('ativa = ?'); vals.push(d.ativa ? 1 : 0); }
-  // só a pergunta própria do projeto; a do modelo se liga e desliga pelo ajuste (`ajustarPerguntaDoModelo`)
+  if (d.forma !== undefined) { sets.push('forma = ?'); vals.push(d.forma); }
+  if (d.depende_de !== undefined) { sets.push('depende_de = ?'); vals.push(d.depende_de); }
+  if (d.abre_com !== undefined) { sets.push('abre_com = ?'); vals.push(d.abre_com); }
   const r = await db.prepare(`UPDATE homologacao_perguntas SET ${[...sets, 'updated_at = CURRENT_TIMESTAMP'].join(', ')} WHERE id = ? AND project_id = ? AND origem = 'projeto'`)
     .bind(...vals, perguntaId, projectId).run();
-  if (!r.meta.changes) return false;
+  if (!r.meta.changes) return null;
   await logAudit(db, 'homologacao.perguntas', ator, `Pergunta ${perguntaId} alterada (${Object.keys(d).join(', ')})`, '', '', projectId);
-  return true;
+  return { ok: true };
 }
 
-/** % respondido: perguntas congeladas com resposta válida sobre o total. */
-export function percentual(perguntas: { id: string }[], respostas: Respostas): { respondidas: number; total: number; percentual: number } {
-  const total = perguntas.length;
-  const validas: readonly string[] = RESPOSTAS;
-  const respondidas = perguntas.filter((p) => validas.includes(respostas[p.id]?.resposta as string)).length;
+/** Move uma pergunta própria do projeto e renumera as próprias (todos os tipos) de 10 em 10. null = não é pergunta própria deste projeto. */
+export async function moverPergunta(db: D1Database, projectId: string, id: string, depoisDe: string | null, ator: string): Promise<Recusa | { ok: true } | null> {
+  const ids = (await db.prepare(`SELECT id FROM homologacao_perguntas WHERE project_id = ? AND origem = 'projeto' ORDER BY ordem, created_at, id`)
+    .bind(projectId).all<{ id: string }>()).results.map((r) => r.id);
+  if (!ids.includes(id)) return null;
+  const nova = reordenar(ids, id, depoisDe);
+  if (!nova) return { ok: false, status: 400, error: 'A posição escolhida não é uma pergunta deste questionário' };
+  await db.batch(nova.map((p, i) => db.prepare(`UPDATE homologacao_perguntas SET ordem = ? WHERE id = ? AND project_id = ? AND origem = 'projeto'`).bind((i + 1) * 10, p, projectId)));
+  await logAudit(db, 'homologacao.pergunta', ator, `Pergunta ${id} movida no questionário do projeto (depois de ${depoisDe ?? 'início'})`, '', '', projectId);
+  return { ok: true };
+}
+
+/** % respondido: perguntas VISÍVEIS com resposta válida para a sua forma, sobre as visíveis. `anexos` = quantos arquivos por pergunta. */
+export function percentual(perguntas: { id: string; forma?: Forma; depende_de?: string | null; abre_com?: AbreCom | null }[], respostas: Respostas,
+  anexos: Record<string, number> = {}): { respondidas: number; total: number; percentual: number } {
+  const ve = visiveis(perguntas, respostas);
+  const exibidas = perguntas.filter((p) => ve.has(p.id));
+  const total = exibidas.length;
+  const respondidas = exibidas.filter((p) => respondida(p, respostas[p.id], anexos[p.id] ?? 0)).length;
   return { respondidas, total, percentual: total ? Math.round((respondidas / total) * 100) : 0 };
 }
 
@@ -85,25 +134,43 @@ export function lerCongelado(s: string) {
   return { perguntas: Array.isArray(v.perguntas) ? v.perguntas : [], fornecedor: v.fornecedor ?? null, cliente: v.cliente ?? null } as C;
 }
 
-function resumo(h: Linha) {
+function resumo(h: Linha, anexos: Record<string, number> = {}) {
   const perguntas = lerCongelado(h.perguntas_json).perguntas;
   const respostas = lerJson<Respostas>(h.respostas_json, {});
   const { perguntas_json: _p, respostas_json: _r, expirada, ...resto } = h;
-  return { ...resto, expirada: !!expirada && h.status === 'aberta', ...percentual(perguntas, respostas), _perguntas: perguntas, _respostas: respostas };
+  return { ...resto, expirada: !!expirada && h.status === 'aberta', ...percentual(perguntas, respostas, anexos), _perguntas: perguntas, _respostas: respostas };
 }
 
 export async function listarHomologacoes(db: D1Database, projectId: string, parteId?: string) {
-  const { results } = await db.prepare(`SELECT ${COLS} FROM homologacoes h JOIN partes pa ON pa.id = h.parte_id
-     WHERE h.project_id = ?1 AND (?2 IS NULL OR h.parte_id = ?2) ORDER BY h.created_at DESC, h.rowid DESC`).bind(projectId, parteId ?? null).all<Linha>();
-  return results.map((h) => { const { _perguntas, _respostas, ...r } = resumo(h); return r; });
+  const [lista, contagens] = await db.batch([
+    db.prepare(`SELECT ${COLS} FROM homologacoes h JOIN partes pa ON pa.id = h.parte_id
+     WHERE h.project_id = ?1 AND (?2 IS NULL OR h.parte_id = ?2) ORDER BY h.created_at DESC, h.rowid DESC`).bind(projectId, parteId ?? null),
+    // chega às linhas pelo índice (homologacao_id, pergunta_id), pelos questionários do projeto
+    db.prepare(`SELECT homologacao_id, pergunta_id, count(*) AS n FROM homologacao_anexos
+     WHERE homologacao_id IN (SELECT id FROM homologacoes WHERE project_id = ?1 AND (?2 IS NULL OR parte_id = ?2)) GROUP BY homologacao_id, pergunta_id`).bind(projectId, parteId ?? null),
+  ]);
+  const porHomologacao = new Map<string, Record<string, number>>();
+  for (const c of contagens.results as { homologacao_id: string; pergunta_id: string; n: number }[]) {
+    porHomologacao.set(c.homologacao_id, { ...(porHomologacao.get(c.homologacao_id) ?? {}), [c.pergunta_id]: c.n });
+  }
+  return (lista.results as Linha[]).map((h) => { const { _perguntas, _respostas, ...r } = resumo(h, porHomologacao.get(h.id)); return r; });
 }
 
-/** A homologação com cada pergunta congelada e a resposta ao lado. null = não é do projeto. */
+/** A homologação com cada pergunta congelada, a resposta e os anexos ao lado. null = não é do projeto. */
 export async function lerHomologacao(db: D1Database, projectId: string, id: string) {
   const h = await db.prepare(`SELECT ${COLS} FROM homologacoes h JOIN partes pa ON pa.id = h.parte_id WHERE h.id = ? AND h.project_id = ?`).bind(id, projectId).first<Linha>();
   if (!h) return null;
-  const { _perguntas, _respostas, ...r } = resumo(h);
-  return { ...r, perguntas: _perguntas.map((p) => ({ ...p, resposta: _respostas[p.id]?.resposta ?? null, justificativa: _respostas[p.id]?.justificativa ?? null })) };
+  const anexos = await anexosDaHomologacao(db, id);
+  const { _perguntas, _respostas, ...r } = resumo(h, contagemPorPergunta(anexos));
+  const ve = visiveis(_perguntas, _respostas);
+  return { ...r, perguntas: _perguntas.map((p) => {
+    const exibida = ve.has(p.id);
+    // resposta de pergunta escondida só existe em rascunho; a ficha não a mostra como resposta dada
+    return {
+      ...p, exibida, resposta: exibida ? _respostas[p.id]?.resposta ?? null : null, justificativa: exibida ? _respostas[p.id]?.justificativa ?? null : null,
+      anexos: anexos.filter((a: AnexoLido) => a.pergunta_id === p.id).map(({ id: anexoId, file_name, file_type, file_size }) => ({ id: anexoId, file_name, file_type, file_size })),
+    };
+  }) };
 }
 
 const ehQuestionario = (tipo: TipoTerceiro | null) => !!tipo && PODE_QUESTIONARIO.has(tipo);
@@ -120,8 +187,7 @@ export async function criarHomologacao(db: D1Database, projectId: string, ator: 
   // Decisão do dono (19/11): as perguntas de OT só vão ao fornecedor ligado ao n.ot. Quem não tem o n.ot pode notar que um questionário
   // tem perguntas a mais (texto genérico, sem citar OT, site ou norma): pista fraca aceita pelo dono.
   const ligadoAoOt = !!(await db.prepare('SELECT 1 FROM ot_fornecedores WHERE project_id = ? AND parte_id = ? LIMIT 1').bind(projectId, parte.id).first());
-  const deOt = ligadoAoOt ? new Set<string>() : new Set(await idsDasPerguntasOt(projectId));
-  const ativas: PerguntaCongelada[] = (await perguntasDoEnvio(db, projectId, tipo)).filter((p) => !deOt.has(p.id));
+  const ativas = await perguntasParaEnvio(db, projectId, tipo, ligadoAoOt);
   if (!ativas.length) return falha(400, 'O questionário deste tipo não tem pergunta ativa');
   const token = genToken();
   const id = genId();
@@ -325,7 +391,10 @@ export async function visaoDoFornecedor(db: D1Database, h: Aberta) {
     db.prepare('SELECT nome FROM partes WHERE id = ? AND project_id = ?').bind(h.parte_id, h.project_id).first<string>('nome'),
   ]);
   const respostas = lerJson<Respostas>(h.respostas_json, {});
-  return { cliente: projeto ?? '', fornecedor: parte ?? '', expira_em: h.expira_em, perguntas, respostas, ...percentual(perguntas, respostas) };
+  const anexos = await anexosDaHomologacao(db, h.id);
+  const porPergunta: Record<string, { id: string; file_name: string; file_size: number }[]> = {};
+  for (const a of anexos) (porPergunta[a.pergunta_id] ??= []).push({ id: a.id, file_name: a.file_name, file_size: a.file_size });
+  return { cliente: projeto ?? '', fornecedor: parte ?? '', expira_em: h.expira_em, perguntas, respostas, anexos: porPergunta, ...percentual(perguntas, respostas, contagemPorPergunta(anexos)) };
 }
 
 /**
@@ -333,20 +402,47 @@ export async function visaoDoFornecedor(db: D1Database, h: Aberta) {
  * UPDATE condicional; null = o link deixou de valer no meio (o mesmo 404 da rota).
  */
 export async function gravarRespostas(db: D1Database, h: Aberta, novas: Respostas, enviar: boolean):
-  Promise<Falha | null | { ok: true; respondidas: number; total: number; percentual: number }> {
+  Promise<Falha | null | { ok: true; respondidas: number; total: number; percentual: number; chaves_orfas: string[] }> {
   const perguntas = lerCongelado(h.perguntas_json).perguntas;
   const validas = new Set(perguntas.map((p) => p.id));
   if (Object.keys(novas).some((k) => !validas.has(k))) return falha(400, 'Resposta para pergunta que não está neste questionário');
+  const formaDe = new Map(perguntas.map((p) => [p.id, p.forma ?? 'escolha']));
+  // escolha exige uma das quatro respostas; texto e documento não têm escolha (a de documento se responde com o anexo)
+  if (Object.entries(novas).some(([id, r]) => (formaDe.get(id) === 'escolha') !== !!r.resposta)) return falha(400, 'Resposta fora da forma da pergunta');
   // ponytail: ler-mesclar-gravar sem trava; um fornecedor responde de cada vez. Se houver edição simultânea, guardar versão.
-  const respostas = { ...lerJson<Respostas>(h.respostas_json, {}), ...novas };
-  const r = await db.prepare(`UPDATE homologacoes SET respostas_json = ?, updated_at = CURRENT_TIMESTAMP
+  let respostas: Respostas = { ...lerJson<Respostas>(h.respostas_json, {}), ...novas };
+  let escondidas: string[] = [];
+  if (enviar) {
+    // o que fica gravado é o que o fornecedor via ao enviar: a resposta de pergunta escondida sai (em rascunho ela fica, para ele poder voltar atrás na mãe)
+    const ve = visiveis(perguntas, respostas);
+    escondidas = perguntas.filter((p) => !ve.has(p.id)).map((p) => p.id);
+    respostas = Object.fromEntries(Object.entries(respostas).filter(([id]) => ve.has(id)));
+  }
+  const atualizar = db.prepare(`UPDATE homologacoes SET respostas_json = ?, updated_at = CURRENT_TIMESTAMP
        ${enviar ? `, status = 'respondida', enviada_em = CURRENT_TIMESTAMP` : ''}
-     WHERE id = ? AND status = 'aberta' AND datetime(expira_em) > datetime('now')`).bind(JSON.stringify(respostas), h.id).run();
-  if (!r.meta.changes) return null;
-  const p = percentual(perguntas, respostas);
-  // rascunho não vai à trilha (seria uma linha por clique); o envio vai, só com a contagem
-  if (enviar) await logAudit(db, 'homologacao.enviada', `fornecedor:${h.id}`, `Homologação ${h.id} enviada: ${p.respondidas} de ${p.total} respondidas`, '', '', h.project_id);
-  return { ok: true, ...p };
+     WHERE id = ? AND status = 'aberta' AND datetime(expira_em) > datetime('now')`).bind(JSON.stringify(respostas), h.id);
+  let chaves_orfas: string[] = [];
+  let mudou = 0;
+  if (escondidas.length) {
+    // o anexo de pergunta escondida sai ANTES do UPDATE que fecha o envio: depois dele o gatilho não deixa apagar
+    const [apagados, atualizado] = await db.batch([
+      db.prepare(`DELETE FROM homologacao_anexos WHERE homologacao_id = ?1 AND pergunta_id IN (SELECT value FROM json_each(?2))
+         AND EXISTS (SELECT 1 FROM homologacoes WHERE id = ?1 AND status = 'aberta' AND datetime(expira_em) > datetime('now')) RETURNING r2_key`).bind(h.id, JSON.stringify(escondidas)),
+      atualizar,
+    ]);
+    chaves_orfas = (apagados.results as { r2_key: string }[]).map((l) => l.r2_key);
+    mudou = atualizado.meta.changes ?? 0;
+  } else {
+    mudou = (await atualizar.run()).meta.changes ?? 0;
+  }
+  if (!mudou) return null;
+  const restantes = await anexosDaHomologacao(db, h.id);
+  const p = percentual(perguntas, respostas, contagemPorPergunta(restantes));
+  // rascunho não vai à trilha (seria uma linha por clique); o envio vai, só com as contagens
+  if (enviar) {
+    await logAudit(db, 'homologacao.enviada', `fornecedor:${h.id}`, `Homologação ${h.id} enviada: ${p.respondidas} de ${p.total} respondidas, ${restantes.length} anexos`, '', '', h.project_id);
+  }
+  return { ok: true, ...p, chaves_orfas };
 }
 
 /**

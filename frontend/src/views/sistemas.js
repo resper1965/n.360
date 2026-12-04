@@ -28,7 +28,7 @@ async function renderSistemas(c, h, a) {
     S.sistemas = sistemas;
     const empresa = escapeHTML(proj.client_name || '—');
     montarLista(c, {
-        id: 'sistemas',
+        id: 'sistemas', unidade: 'Sistemas',
         linhas: sistemas,
         ...(sistemas.length ? { busca: (s) => `${s.name || ''} ${s.description || ''}`, buscaDica: 'Ativo ou descrição' } : {}),
         colunas: colunasDe(['Ativo', 'Descrição', 'Empresa', 'Ações'], (s) => [

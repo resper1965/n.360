@@ -1,0 +1,227 @@
+name: Gate
+
+# Roda `scripts/ci/gate.sh` (o mesmo portao que o dono e os agentes rodam na maquina) em cada PR do proprio repositorio e grava
+# o status `gate/local` no SHA DA CABECA do PR, que e o que a ruleset da `main` exige. Plano: docs/superpowers/plans/2026-12-03-gate-no-actions.md.
+#
+# INTERRUPTOR: liga com a variavel de repositorio GATE_NO_ACTIONS=true (`gh variable set GATE_NO_ACTIONS --body true`); sem ela
+# todos os jobs sao pulados. O Actions esta ligado no repositorio, entao o arquivo sozinho NAO desliga nada: so a variavel.
+#
+# Jobs em paralelo (cada um roda um GATE_PASSO do gate.sh): `tipos-e-build`, `frontend`, `backend` (matriz de 4 fatias) e `e2e`
+# executam codigo do PR (npm ci, testes) e NAO tem token com escrita; so `pendente` e `status`, que nao fazem checkout nem
+# executam codigo do PR, escrevem `gate/local` (o `status` so grava success se todos passam). O `escopo` lista os arquivos do PR
+# pela API, sem checkout: PR so de documentacao (docs/superpowers, docs/auditoria-ux, AGENTS/CHANGELOG/README.md; o resto de docs/ alimenta testes) pula `frontend`, `backend` e `e2e`. NAO use `pull_request_target`,
+# nao dispare em PR de fork e nao de `secrets` aos jobs que rodam codigo. `test/workflows-gate.test.ts` trava isso.
+on:
+  pull_request:
+    branches: [main]
+    # Sem `edited` de proposito: editar titulo/descricao dispararia um run no mesmo grupo de concorrencia, cancelaria o gate em
+    # andamento e deixaria `gate/local` em `pending`. Troca de base e rara e a ruleset strict forca atualizar a branch (synchronize).
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Padrao minimo; so o job `pendente` e o `status` ampliam para `statuses: write`.
+permissions:
+  contents: read
+
+# Push novo no mesmo PR cancela a execucao antiga: o status que conta e o do ultimo commit.
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pendente:
+    # Interruptor, so PR do proprio repositorio (fork nao recebe token com escrita) e fora de rascunho.
+    if: vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: gate/local pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state=pending -f context=gate/local \
+            -f description="rodando no Actions" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  escopo:
+    needs: pendente
+    if: vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      so_doc: ${{ steps.lista.outputs.so_doc }}
+    steps:
+      # Sem checkout: so a lista de arquivos do PR pela API. so_doc=true quando todos sao desses caminhos.
+      - id: lista
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          arquivos=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)') || exit 1
+          [ -n "$arquivos" ] || exit 1
+          if printf '%s\n' "$arquivos" | grep -qvE '^docs/(superpowers|auditoria-ux)/|^(AGENTS|CHANGELOG|README)\.md$'; then echo so_doc=false >> "$GITHUB_OUTPUT"; else echo so_doc=true >> "$GITHUB_OUTPUT"; fi
+
+  tipos-e-build:
+    needs: escopo
+    if: vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # O padrao em `pull_request` e o merge commit sintetico, que nao e o SHA que a ruleset olha: o checkout do SHA da cabeca
+      # testa o codigo do PR (a ruleset strict barra branch desatualizada; "Atualizar branch" cria outro SHA e roda de novo).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+            mcp-server-niso/package-lock.json
+      - name: Portao (tipos-e-build)
+        # SEM GH_TOKEN: o codigo do PR roda aqui. GATE_SEM_STATUS=1: quem grava o status e o job `status`.
+        env:
+          GATE_SEM_STATUS: '1'
+          GATE_PASSO: tipos-e-build
+        run: |
+          bash scripts/ci/gate.sh
+
+  frontend:
+    needs: escopo
+    if: vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false && needs.escopo.outputs.so_doc != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # O padrao em `pull_request` e o merge commit sintetico, que nao e o SHA que a ruleset olha: o checkout do SHA da cabeca
+      # testa o codigo do PR (a ruleset strict barra branch desatualizada; "Atualizar branch" cria outro SHA e roda de novo).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+            mcp-server-niso/package-lock.json
+      - name: Portao (frontend)
+        # SEM GH_TOKEN: o codigo do PR roda aqui. GATE_SEM_STATUS=1: quem grava o status e o job `status`.
+        env:
+          GATE_SEM_STATUS: '1'
+          GATE_PASSO: frontend
+        run: |
+          bash scripts/ci/gate.sh
+
+  backend:
+    needs: escopo
+    if: vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false && needs.escopo.outputs.so_doc != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      # O padrao em `pull_request` e o merge commit sintetico, que nao e o SHA que a ruleset olha: o checkout do SHA da cabeca
+      # testa o codigo do PR (a ruleset strict barra branch desatualizada; "Atualizar branch" cria outro SHA e roda de novo).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+            mcp-server-niso/package-lock.json
+      - name: Portao (backend)
+        # SEM GH_TOKEN: o codigo do PR roda aqui. GATE_SEM_STATUS=1: quem grava o status e o job `status`.
+        env:
+          GATE_SEM_STATUS: '1'
+          GATE_PASSO: backend
+          GATE_SHARD: ${{ matrix.shard }}/4
+        run: |
+          # Workers pelo n de CPUs do runner (4 em repo publico, 2 em privado), em vez dos 8 da maquina do dono.
+          export GATE_BACKEND_WORKERS=$(nproc)
+          bash scripts/ci/gate.sh
+
+  e2e:
+    needs: escopo
+    if: vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false && needs.escopo.outputs.so_doc != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # O padrao em `pull_request` e o merge commit sintetico, que nao e o SHA que a ruleset olha: o checkout do SHA da cabeca
+      # testa o codigo do PR (a ruleset strict barra branch desatualizada; "Atualizar branch" cria outro SHA e roda de novo).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+            mcp-server-niso/package-lock.json
+      # Navegador do Playwright: chave pela versao do playwright-core travada no lockfile do frontend.
+      - id: pw
+        run: echo "versao=$(node -p "require('./frontend/package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.versao }}
+      - name: Portao (e2e)
+        # SEM GH_TOKEN: o codigo do PR roda aqui. GATE_SEM_STATUS=1: quem grava o status e o job `status`.
+        env:
+          GATE_SEM_STATUS: '1'
+          GATE_PASSO: e2e
+          GATE_PLAYWRIGHT_DEPS: '1'
+        run: |
+          bash scripts/ci/gate.sh
+
+  status:
+    needs: [pendente, escopo, tipos-e-build, frontend, backend, e2e]
+    # `!cancelled()`: roda quando um job falha (grava failure), nao grava nada se a execucao foi cancelada por push novo (o SHA novo tem a sua).
+    if: ${{ !cancelled() && vars.GATE_NO_ACTIONS == 'true' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      # Sem checkout: nada do PR e executado com este token. Success so se tudo passou; com so documentacao
+      # (escopo.so_doc), frontend, backend e e2e ficam `skipped` de proposito e tipos-e-build basta.
+      - name: gate/local resultado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SO_DOC: ${{ needs.escopo.outputs.so_doc }}
+          R_BASE: ${{ needs.pendente.result }} ${{ needs.escopo.result }} ${{ needs.tipos-e-build.result }}
+          R_PESADOS: ${{ needs.frontend.result }} ${{ needs.backend.result }} ${{ needs.e2e.result }}
+        run: |
+          ok=1
+          for r in $R_BASE; do [ "$r" = "success" ] || ok=0; done
+          for r in $R_PESADOS; do [ "$r" = "success" ] || { [ "$SO_DOC" = "true" ] && [ "$r" = "skipped" ]; } || ok=0; done
+          if [ $ok = 1 ]; then estado=success; desc="tipos, testes, build e E2E no Actions"; [ "$SO_DOC" = "true" ] && desc="so documentacao: tipos e build no Actions"
+          else estado=failure; desc="gate no Actions: $R_BASE $R_PESADOS"; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$estado" -f context=gate/local \
+            -f description="${desc:0:130}" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

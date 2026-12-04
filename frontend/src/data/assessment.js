@@ -1,7 +1,7 @@
 export     const ASSESSMENT_BLOCKS = [
         {
             block: 1,
-            title: 'Qualificacao e Perfil',
+            title: 'Qualificação e Perfil',
             questions: [
                 { key: 'sector', type: 'select', text: 'Setor ou tipo de negócio?', options: ['Fintech', 'Healthtech', 'Edtech', 'Legaltech', 'Insurtech', 'Govtech', 'Agritech', 'Logistics/Supply Chain', 'E-commerce/Marketplace', 'Indústria/Manufatura', 'Serviços Financeiros', 'Telecomunicações', 'Energia', 'Varejo', 'Outro'] },
                 { key: 'company_type', type: 'select', text: 'Estágio da empresa?', options: ['Startup (< 3 anos)', 'Scale-up (crescimento acelerado)', 'Empresa madura', 'Grupo econômico / Holding', 'Software house / Fábrica de software', 'Consultoria de tecnologia'] },
@@ -22,7 +22,7 @@ export     const ASSESSMENT_BLOCKS = [
         },
         {
             block: 2,
-            title: 'Escopo e Abrangencia',
+            title: 'Escopo e Abrangência',
             questions: [
                 { key: 'scope_type', type: 'select', text: 'Escopo da certificação?', options: ['Empresa inteira', 'Produto / plataforma específica', 'Unidade de negócio', 'Processo específico'] },
                 { key: 'org_units', type: 'multi', text: 'Unidades organizacionais incluídas?', options: ['Engenharia', 'Produto', 'DevOps/SRE', 'Segurança', 'Jurídico', 'RH', 'Suporte/CS', 'Comercial', 'Marketing', 'Financeiro', 'Todas'] },
@@ -36,7 +36,7 @@ export     const ASSESSMENT_BLOCKS = [
         },
         {
             block: 3,
-            title: 'Ambiente Tecnologico',
+            title: 'Ambiente Tecnológico',
             questions: [
                 { key: 'cloud_provider', type: 'multi', text: 'Cloud provider(s)?', options: ['AWS', 'Google Cloud', 'Azure', 'Oracle Cloud', 'Cloudflare', 'DigitalOcean', 'On-premises', 'Híbrido', 'Outro'] },
                 { key: 'databases', type: 'multi', text: 'Bancos de dados?', options: ['PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'DynamoDB', 'SQL Server', 'Elasticsearch', 'Outro'] },
@@ -82,7 +82,7 @@ export     const ASSESSMENT_BLOCKS = [
         },
         {
             block: 6,
-            title: 'Governanca e Lideranca',
+            title: 'Governança e Liderança',
             questions: [
                 { key: 'commitment', type: 'select', text: 'Comprometimento da alta direção com Segurança da Informação?', options: ['C-Level engajado ativamente', 'Apoio passivo', 'Sem engajamento'] },
                 { key: 'si_policy', type: 'select', text: 'Política de Segurança da Informação?', options: ['Aprovada e comunicada', 'Em desenvolvimento', 'Inexistente'] },
@@ -110,7 +110,7 @@ export     const ASSESSMENT_BLOCKS = [
         },
         {
             block: 8,
-            title: 'Documentacao e Políticas',
+            title: 'Documentação e Políticas',
             questions: [
                 { key: 'doc_repo', type: 'select', text: 'Repositório de documentos de SI?', options: ['Repositório centralizado (Confluence, SharePoint)', 'Google Drive / pasta de rede', 'Documentos espalhados', 'Sem repositório'] },
                 { key: 'doc_version', type: 'select', text: 'Controle de versão de documentos?', options: ['Versionamento automático', 'Versionamento manual', 'Sem controle de versão'] },

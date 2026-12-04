@@ -4,19 +4,19 @@ Como o código sai da `main` para `https://n360.ness.com.br`, o que fazer quando
 roda, e o que muda quando o repositório ficar privado. Incidente em produção é o
 [`runbook-incidente.md`](runbook-incidente.md); restauração de banco, o [`backups/README.md`](../backups/README.md).
 
-## 0. O que vale hoje (conferido em 23/11/2026 pela API do GitHub)
+## 0. O que vale hoje (conferido em 02/12/2026 pela API do GitHub e no painel da Cloudflare)
 
 - O repositório é **público** (`gh api repos/resper1965/n.360 --jq .visibility`).
-- O deploy da `main` é o workflow **Deploy** (`.github/workflows/deploy.yml`, ativo), disparado pelo merge; ele **recusa publicar com
-  migration pendente**. Passo a passo na seção 1.
+- O deploy da `main` é o **Workers Builds** da Cloudflare (Worker `niso`, Settings > Build): build command `bash scripts/ci/build.sh`
+  (na `main` roda `scripts/ci/publicar.sh`: tipos, build e **recusa publicar com migration pendente**), deploy command
+  `npx wrangler deploy --var VERSAO_SHA:...`. O workflow **Deploy** (`deploy.yml`) está `disabled_manually` desde 02/12/2026: os dois
+  publicavam o mesmo SHA. A seção 1 descreve o Deploy do Actions, para quando ele for religado.
 - Migration: workflow manual **Apply DB migrations** (`.github/workflows/db-migrate.yml`; digitar `APLICAR`; faz o backup antes) ou pelo
-  terminal, com `npm run db:backup` antes. Seção 2.
+  terminal, com `npm run db:backup` antes, ANTES do merge. Build recusado por migration pendente: aplicar e "Retry build" no painel. Seção 2.
 - O ruleset vivo é o **25554528** ("main protegida", `gh api repos/resper1965/n.360/rulesets/25554528`): exige PR, branch em dia e só o
   status **`gate/local`**, gravado pelo portão local abaixo; bloqueia deleção e force-push.
-- Workflows ativos (`gh api repos/resper1965/n.360/actions/workflows`): Deploy, Apply DB migrations, Sonda externa e Dependabot. Os
-  demais (`ci.yml`, `codeql.yml`, `slo.yml`, `db-backup.yml`, `schema-drift.yml`, `conferencia-dados.yml`) estão `disabled_manually`.
-- **Workers Builds da Cloudflare: não confirmado.** Nem este repositório nem a API do GitHub dizem se o Worker `niso` ainda está ligado
-  ao Workers Builds e se ele também publica a `main`. Confira no painel da Cloudflare antes de afirmar qualquer uma das duas coisas.
+- Workflows ativos (`gh api repos/resper1965/n.360/actions/workflows`): Apply DB migrations, Sonda externa e Dependabot. Os
+  demais (`deploy.yml`, `ci.yml`, `codeql.yml`, `slo.yml`, `db-backup.yml`, `schema-drift.yml`, `conferencia-dados.yml`) estão `disabled_manually`.
 
 **Portão local (desde 16/10/2026).** O build de branch do Workers Builds levava ~14 min por PR (e de novo a cada merge, pela
 regra de branch em dia), falhava sem log legível pela linha de comando e nunca rodava o E2E. Agora:
@@ -33,12 +33,12 @@ regra de branch em dia), falhava sem log legível pela linha de comando e nunca 
 ### Histórico: Workers Builds de 15 a 16/10/2026
 
 O que segue descreve o arranjo de 15 e 16/10/2026 e **não** é o estado conferido de hoje (acima). Em 16/10 a coluna "PR" da tabela
-deixou de valer e os builds de branch foram desligados na Cloudflare (Settings > Builds > Branch control); se a `main` ainda builda e
-publica por lá é o "não confirmado" acima.
+deixou de valer e os builds de branch foram desligados na Cloudflare (Settings > Builds > Branch control); a `main` segue buildando e
+publicando por lá (o estado de hoje, acima).
 
 Em 15/10/2026 o repositório ficou privado (hoje é público) e o dono decidiu não pagar minutos do GitHub Actions. O portão de PR e o
 deploy passaram para o **Workers Builds** da Cloudflare, ligado ao Worker `niso`. Os workflows foram desabilitados
-(`gh workflow disable`), não apagados; hoje Deploy e Apply DB migrations estão ativos de novo e as seções 1 e 2 descrevem o que vale.
+(`gh workflow disable`), não apagados; o Apply DB migrations voltou a ficar ativo e o Deploy foi desligado de novo em 02/12/2026 (seção 0).
 
 | Momento | O que roda | Onde está |
 |---|---|---|
@@ -85,7 +85,25 @@ acima continua obrigatório.
 O Workers Builds usa **um só build command** para a `main` e para as outras branches; por isso
 [`scripts/ci/build.sh`](../scripts/ci/build.sh) escolhe o script pela variável `WORKERS_CI_BRANCH`.
 
-## 1. Publicação normal (pelo Actions)
+### Gate no Actions (`gate.yml`, opcional: liga com a variável `GATE_NO_ACTIONS=true`)
+
+Um workflow (`.github/workflows/gate.yml`) roda `bash scripts/ci/gate.sh` em cada PR do próprio repositório e grava **`gate/local`**
+(`success` ou `failure`) no SHA da cabeça do PR, no lugar do `ship.sh` na máquina do dono. Plano e riscos:
+`docs/superpowers/plans/2026-12-03-gate-no-actions.md`.
+
+- **Ligar (dono):** o Actions está ligado no repositório, então o arquivo sozinho **não** desliga nada. Quem liga é a variável de
+  repositório: `gh variable set GATE_NO_ACTIONS --body true`. Sem ela, todos os jobs são pulados (o PR que traz o workflow não roda
+  o gate). Desligar: `gh variable delete GATE_NO_ACTIONS`. Ao ligar, atualizar a ruleset/AGENTS.md ("gravado pelo gate.sh, via ship.sh").
+- **Como atende o `gate/local`:** em `opened`/`synchronize`/`reopened`/`ready_for_review` (rascunho não roda; `edited` não dispara: cancelaria o gate em andamento), o job
+  `pendente` grava `pending`; o job `gate` roda o gate (25–35 min) **sem token**; o job `status` (sem checkout) grava `success` ou
+  `failure` no SHA da cabeça. Push novo cancela a execução anterior; "Atualizar branch" cria SHA novo e roda de novo.
+- **Runner:** `ubuntu-latest` de repositório público tem 4 vCPU e 16 GB (grátis); em privado, 2 vCPU e 8 GB, com minutos cobrados.
+  O gate usa `nproc` workers no backend. Privado: espere mais tempo por execução; confirme no primeiro PR.
+- **Risco:** com `pull_request` vale o `gate.yml`/`gate.sh` do HEAD do PR: o status protege contra acidente, não contra quem escreve o
+  PR. Ver o plano (revisar todo diff em `.github/` e `scripts/ci/`, ou um segundo status obrigatório).
+- **Convivência:** `ship.sh` continua válido. Os dois gravam o mesmo contexto; vale o último estado gravado no SHA.
+
+## 1. Publicação pelo Actions (desligada desde 02/12/2026; o que vale hoje é a seção 0)
 
 1. PR para a `main` e portão local: `bash scripts/ci/ship.sh <PR>` roda o `scripts/ci/gate.sh` e grava o status **`gate/local`**,
    que é o único que o ruleset exige (seção 0), com a branch em dia com a base. O CI do Actions (`.github/workflows/ci.yml`:

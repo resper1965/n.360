@@ -49,6 +49,17 @@ describe('rotas da base do site', () => {
     expect((await chamar(gestor, 'GET', `${P}/sites/sb/situacao`)).status).toBe(404);
   });
 
+  it('situacao: com a base em aprovação, o consultor lê o nome do Gestor ARCiber; fora disso, nulo', async () => {
+    await prepararBase();
+    await run(`INSERT INTO project_governance (project_id, name, email, role_category, job_title) VALUES ('proj-a', 'A. Usuário', 'g@cliente.teste', 'cliente', 'Gestor ARCiber')`);
+    // sem e-mail ou com o e-mail de quem pediu a base: não é quem aprova, mesmo sendo o principal
+    await run(`INSERT INTO project_governance (project_id, name, email, role_category, job_title, is_primary) VALUES ('proj-a', 'Sem e-mail', ' ', 'cliente', 'Gestor ARCiber', 1), ('proj-a', 'Quem pediu', 'c@ness.lat', 'consultor', 'Gestor ARCiber', 1)`);
+    const sit = async () => (await chamar(cons, 'GET', `${P}/sites/s1/situacao`)).json<Record<string, unknown>>();
+    expect(await sit()).toMatchObject({ gestor_nome: null });
+    await chamar(cons, 'POST', `${P}/sites/s1/base/pedir`);
+    expect(await sit()).toMatchObject({ fase: 'base_em_aprovacao', gestor_nome: 'A. Usuário' });
+  });
+
   it('pedir: técnico dá 403; consultor pede e a trilha leva só ids', async () => {
     await prepararBase();
     expect((await chamar(tec, 'POST', `${P}/sites/s1/base/pedir`)).status).toBe(403);

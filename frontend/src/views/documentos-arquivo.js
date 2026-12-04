@@ -42,7 +42,7 @@ async function renderDocumentosArquivo(c, h, a) {
     const editar = podeEditar();
     c.innerHTML = '<div id="da-lista"></div>';
     montarLista(el('da-lista'), {
-        id: 'da',
+        id: 'da', unidade: 'Documentos',
         linhas: docs,
         colunas: colunasDe(['Nome', 'Tipo', 'Responsável', 'Vencimento', 'Status', 'Ações'], (d) => [
             `<strong>${escapeHTML(d.nome)}</strong>`,

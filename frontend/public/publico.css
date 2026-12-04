@@ -16,7 +16,7 @@
     --accent-dim: rgba(0, 173, 232, 0.12);
     --accent-ink: #04121c;
     --accent-text: #00ade8;
-    --accent-text-strong: #4cc3ee;
+    --accent-text-strong: #7fd6f6;
     --focus: #00ade8;
     --wash: 255 255 255;
     --shade: 0 0 0;
@@ -118,13 +118,13 @@ code, .pub-mono { font-family: var(--font-mono); }
 /* ——— Campos ——— */
 .pub-campo { margin: 0 0 16px; max-width: 520px; }
 .pub-rotulo { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--text-2); }
-.pub-input { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: rgb(var(--wash) / 0.03); color: var(--text); font: 400 16px/1.4 var(--font-body); }
+.pub-input { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--text-dim); border-radius: var(--radius); background: rgb(var(--wash) / 0.03); color: var(--text); font: 400 16px/1.4 var(--font-body); }
 .pub-input::placeholder { color: var(--text-dim); }
-.pub-input:hover { border-color: rgb(var(--wash) / 0.2); }
+.pub-input:hover { border-color: var(--text-2); }
 .pub-input:focus { border-color: var(--accent); }
 textarea.pub-input { resize: vertical; line-height: 1.5; }
 .pub-input[aria-invalid="true"] { border-color: var(--danger); }
-.pub-erro { margin: 6px 0 0; font-size: 13px; color: var(--danger-ink); }
+.pub-erro { margin: 6px 0 12px; font-size: 13px; color: var(--danger-ink); }
 .pub-erro:empty { display: none; }
 .pub-caixa { display: flex; align-items: flex-start; gap: 10px; }
 .pub-caixa input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent); cursor: pointer; }

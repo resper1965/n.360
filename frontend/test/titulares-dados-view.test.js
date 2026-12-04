@@ -165,8 +165,8 @@ describe('Dados de titular', () => {
 
 describe('ligação', () => {
     it('duas telas no router e no menu do n.privacy; a tela antiga de catálogos saiu', () => {
-        expect(rota).toContain("S.view === 'titulares') renderTitulares(");
-        expect(rota).toContain("S.view === 'dados-titular') renderDadosTitular(");
+        expect(rota).toContain("S.view === 'titulares') return renderTitulares(");
+        expect(rota).toContain("S.view === 'dados-titular') return renderDadosTitular(");
         expect(rota).not.toContain("'catalogos'");
         expect(SO_PRIVACY).toEqual(expect.arrayContaining(['nav-titulares', 'nav-dados-titular']));
         expect(TELAS_DOS_MODULOS).toEqual(expect.arrayContaining(['titulares', 'dados-titular']));
