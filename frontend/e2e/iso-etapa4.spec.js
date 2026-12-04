@@ -99,6 +99,18 @@ for (const [rotulo, largura, altura] of [['1280', 1280, 800], ['375', 375, 667]]
     await expect(page.getByRole('button', { name: 'Registrar Risco' })).toBeVisible();
     await semSobreposicao();
     // o título do modal-header some da vista e não reserva margem
-    await expect(page.locator('.modal-header').first()).toBeHidden();
+    expect((await page.locator('.modal-header').first().boundingBox()).height).toBeLessThanOrEqual(1);
+    // a 375, o primeiro campo começa logo abaixo do cabeçalho do modal, sem faixa vazia
+    const topo = await page.locator('#modal-content').evaluate((c) => c.querySelector('label, input, select').getBoundingClientRect().top - c.getBoundingClientRect().top);
+    expect(topo).toBeLessThan(24);
+  });
+}
+
+for (const [rotulo, largura, altura] of [['1280', 1280, 800], ['375', 375, 667]]) {
+  test(`Dados da empresa a ${rotulo}: o foco programático fica no título (#emp-titulo)`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    await preparar(page);
+    await page.evaluate(() => window.abrirDadosEmpresa('proj-e2e'));
+    await expect(page.locator('#emp-titulo')).toBeFocused();
   });
 }

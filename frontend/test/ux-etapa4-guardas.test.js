@@ -73,7 +73,7 @@ describe('contagem e CSS', () => {
     });
     it('rodapé fixo sem folga sob ele e cabeçalho sem título visível não reserva espaço', () => {
         expect(sem(css)).toMatch(/#modal-content:has\(\.modal-rodape\)\s*\{\s*padding-bottom:\s*0/);
-        expect(sem(css)).toMatch(/\.modal-header:not\(:has\(:not\(\.sr-only\)\)\)\s*\{\s*display:\s*none/);
+        expect(sem(css)).toMatch(/\.modal-header:not\(:has\(:not\(\.sr-only\)\)\)\s*\{\s*margin:\s*0/);
     });
     it('a SoA separa aplicável, implementado e com evidência', () => {
         const fonte = Object.values(import.meta.glob('../src/views/compliance.js', { query: '?raw', import: 'default', eager: true }))[0];
