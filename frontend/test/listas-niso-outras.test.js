@@ -83,6 +83,15 @@ describe('outras listas do n.iso', () => {
         expect(document.getElementById('a').textContent).not.toMatch(/Exportar/);
     });
 
+    it('Evidências: em ≤640 px a linha é cartão com Validade e a ação (Revisar/Assinar) marcadas', async () => {
+        await tela('renderEvidence');
+        expect(document.querySelector('#c .table-container.cartoes')).not.toBeNull();
+        for (const tr of document.querySelectorAll('#c tbody tr')) {
+            expect(tr.querySelector('td.cartao-prazo').dataset.rotulo).toBe('Validade');
+            expect(tr.querySelector('td.cartao-acao button')).not.toBeNull();
+        }
+    });
+
     it('Evidências: busca pelo controle, filtros de avaliação e validade, sem exportar', async () => {
         await tela('renderEvidence');
         expect(contagem('evidencias')).toBe('Evidências: 3');

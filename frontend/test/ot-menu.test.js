@@ -126,7 +126,7 @@ describe('menu do n.ot em três grupos (PR5)', () => {
         }
     });
     it('Agente e Integração sem cartão: a tela diz que não há, em vez de ficar em branco', async () => {
-        await abrirOt(EDITA, '/ot?ot=agente');
+        await abrirOt(EDITA, '/ot?ot=agente', { [`GET ${B}/agente`]: { ligado: false, pode_ligar: false, pode_emitir: false } });
         expect(el('c').textContent).toContain('Agente de coleta indisponível');
         await abrirOt(EDITA, '/ot?ot=integracao');
         expect(el('c').textContent).toContain('Integração indisponível');

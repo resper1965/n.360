@@ -17,10 +17,9 @@ const SITUACAO = { Active: ['success', 'Ativa'], Revoked: ['neutral', 'Revogada'
 let ligado = false; // o estado que o interruptor mostra; o servidor é quem decide
 let endpoint = ''; // do GET /agente (o POST não o devolve); não é segredo
 
-/** HTML do cartão, ou '' para quem não liga nem emite (ou se a leitura falhar: a aba segue sem ele). */
+/** HTML do cartão, ou '' para quem não liga nem emite. Se a leitura falhar, o erro sobe: a tela mostra o estado de erro. */
 export async function cartaoAgente(p) {
-    let ag;
-    try { ag = await api('GET', `/api/v1/projects/${p.id}/ot/agente`); } catch { return ''; }
+    const ag = await api('GET', `/api/v1/projects/${p.id}/ot/agente`);
     if (!ag || !(ag.pode_ligar || ag.pode_emitir)) return '';
     ligado = ag.ligado === true;
     endpoint = String(ag.endpoint || '');

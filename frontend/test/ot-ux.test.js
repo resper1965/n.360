@@ -180,6 +180,13 @@ describe('P1b: entrada com próximo passo', () => {
     const lote = (id, status, criado_por = 'u-tec') => ({ id, site_id: 's1', fonte: 'planilha', status, criado_por, created_at: '2026-10-30 10:00:00', itens: 1, com_erro: 0, gravados: 0 });
     const BASE = { ...SITES, [`GET ${B}/zonas`]: { zonas: [] }, [`GET ${B}/ativos`]: { ativos: [] } };
 
+    it('Sites: em ≤640 px a linha é cartão com a ação Editar ao fim', async () => {
+        servirOt(BASE);
+        await abrir('inventario');
+        const tr = document.querySelector('#c .table-container.cartoes tbody tr');
+        expect(tr.querySelector('td.cartao-acao [data-action="otEditarSite"]')).not.toBeNull();
+    });
+
     it('inventário vazio: o vazio traz a ação "Cadastrar o primeiro site", única principal da tela', async () => {
         servirOt({ ...BASE, [`GET ${B}/sites`]: { sites: [] } });
         await abrir('inventario');

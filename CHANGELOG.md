@@ -12,6 +12,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: Etapa 1, fechar a Onda 1
+
+- Tabelas viram cartões no celular (≤640 px) em Evidências, Propostas, Incidentes, Pedidos do titular, Desvios, Assessment e Sites do n.ot: a ação principal e o prazo aparecem sem rolar (`renderCartoes`); acima de 640 px nada muda.
+- Entrada: `marcarErro`/`limparErro` marcam o campo com `aria-invalid`, ligam a mensagem por `aria-describedby` com `role="alert"` e devolvem o foco ao campo (código de MFA e modais de MFA); o erro de senha do login continua geral por política, ligado aos dois campos.
+- SoA: a justificativa compara com o último valor confirmado pelo servidor e serializa os envios (o segundo envio não é mais suprimido); `ot-agente` com a API em erro mostra "Tentar de novo"; `assessment-detail` importa `ASSESSMENT_BLOCKS` e abre.
+- Menu do celular: a gaveta fechada fica `inert`, então Shift+Tab a partir de "Abrir menu" não entra mais nela.
+
 ### UX: estados vazio, erro e carregando (PR-02)
 
 - Vazio e erro emitem `h2` (antes `h3` logo abaixo do `h1`). Erro sempre com "Tentar de novo" (menos no 403) e código curto (`Código 500 · abcdef12`: status e início do `request_id`), sem a mensagem do servidor.

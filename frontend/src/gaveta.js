@@ -21,15 +21,18 @@ export function iniciarGaveta(doc = document, mq = window.matchMedia('(max-width
     const sincronizar = () => {
         const a = aberta();
         const veio = principal?.hasAttribute('inert');
+        const dentro = menu.contains(doc.activeElement) || doc.activeElement === doc.body; // antes do inert: ele tira o foco de dentro
         scrim.hidden = !a;
         principal?.toggleAttribute('inert', a);
+        // Fechada no celular a gaveta sai do Tab e do leitor de tela: visibility só some depois da saída de 150 ms e o foco entrava.
+        menu.toggleAttribute('inert', mq.matches && !a);
         doc.getElementById('abrir-menu')?.setAttribute('aria-expanded', String(a));
         // o rótulo do botão « é "Fechar menu" na gaveta; no desktop volta ao de recolher/expandir
         doc.getElementById('toggle-sidebar')?.setAttribute('aria-label', mq.matches ? 'Fechar menu' : `${menu.classList.contains('collapsed') ? 'Expandir' : 'Recolher'} navegação`);
         if (a) {
             doc.getElementById('notif-dropdown')?.classList.remove('open'); // o painel de avisos (z-index 500) ficaria por cima da gaveta
             if (!menu.contains(doc.activeElement)) menu.querySelector(FOCAVEL)?.focus();
-        } else if (veio && (menu.contains(doc.activeElement) || doc.activeElement === doc.body)) botao()?.focus();
+        } else if (veio && dentro) botao()?.focus();
     };
     const fim = new AbortController(); // devolvido a quem chama: desfaz os ouvintes (testes recriam o documento)
     const { signal } = fim;
@@ -39,6 +42,7 @@ export function iniciarGaveta(doc = document, mq = window.matchMedia('(max-width
     // Girar o tablet (>640 -> <=640) com o menu expandido: a gaveta não pode abrir sozinha.
     mq.addEventListener?.('change', () => { if (mq.matches && !menu.classList.contains('collapsed')) window.toggleSidebar(); sincronizar(); }, { signal });
     if (mq.matches) window.toggleSidebar();
+    sincronizar(); // já recolhida ao iniciar: sem mutação de classe, o inert não viria
     menu.addEventListener('click', (e) => { if (aberta() && e.target.closest('.sidebar-nav')) setTimeout(fechar, 0); }, { signal });
     doc.addEventListener('keydown', (e) => {
         // com modal ou pergunta de descarte aberto (menu de conta), o Esc e o Tab são deles
