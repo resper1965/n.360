@@ -25,12 +25,19 @@ window.__setFilter = function (field, value) { S[field] = value; render(); };
 window.__syncSiblingText = function () { if (this.nextElementSibling) this.nextElementSibling.textContent = this.value; };
 // __saveSoAJustification: substitui o onblur composto (salva a justificativa e
 // marca/desmarca visualmente o campo obrigatório vazio quando o controle é aplicável).
-window.__saveSoAJustification = async function (id, isNA, el) {
-    if (el.value === el.defaultValue) return; // CL-glob-03: sair do campo sem mudar não grava (e não dá 403 ao leitor)
-    const valor = el.value;
-    if (await window.saveSoAJustification(id, valor) === true) el.defaultValue = valor; // após erro, sair do campo tenta de novo
-    if (el.value.trim() !== '') el.classList.remove('required-missing');
-    else if (isNA) el.classList.add('required-missing');
+// Fila por campo: cada salvamento espera o anterior, então as respostas voltam na ordem do envio, e a comparação usa o último
+// valor que o servidor confirmou (data-gravado; sem ele, o carregado). Sair sem mudar não grava (CL-glob-03: nem dá 403 ao leitor).
+window.__saveSoAJustification = function (id, isNA, el) {
+    const fila = (el._soaFila || Promise.resolve()).catch(() => {}).then(async () => {
+        const valor = el.value;
+        if (valor !== (el.dataset.gravado ?? el.defaultValue)) {
+            if (await window.saveSoAJustification(id, valor) === true) el.dataset.gravado = valor; // após erro, o próximo sair tenta de novo
+        }
+        if (el.value.trim() !== '') el.classList.remove('required-missing');
+        else if (isNA) el.classList.add('required-missing');
+    });
+    el._soaFila = fila;
+    return fila;
 };
 
 window.viewEvidence = async function viewEvidence(id) {
