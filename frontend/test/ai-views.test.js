@@ -163,3 +163,28 @@ describe('perguntas sugeridas com a conversa vazia', () => {
     expect($('chat-messages').textContent).toContain('Como preparar a auditoria interna?');
   });
 });
+
+describe('D-30: assistente do leitor', () => {
+  it('leitor vê o aviso e só manda o contexto do projeto se marcar; outros papéis não veem a caixa', async () => {
+    S.activeProject = { id: 'p1' };
+    apiMock.mockResolvedValue({ reply: 'ok' });
+    S.user = { role: 'client' };
+    const [c, h, a] = dom();
+    await window.renderAIChat(c, h, a);
+    expect(c.textContent).toMatch(/Enviar ao assistente o nome da empresa/);
+    $('chat-input').value = 'oi';
+    await window.sendChatMessage('p1');
+    expect(apiMock.mock.calls[0][2]).toMatchObject({ message: 'oi', com_contexto: false });
+    $('chat-contexto').checked = true;
+    $('chat-input').value = 'oi 2';
+    await window.sendChatMessage('p1');
+    expect(apiMock.mock.calls[1][2]).toMatchObject({ com_contexto: true });
+    S.user = { role: 'org_user' };
+    const [c2, h2, a2] = dom();
+    await window.renderAIChat(c2, h2, a2);
+    expect($('chat-contexto')).toBeNull();
+    $('chat-input').value = 'oi 3';
+    await window.sendChatMessage('p1');
+    expect(apiMock.mock.calls[2][2]).not.toHaveProperty('com_contexto');
+  });
+});

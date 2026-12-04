@@ -233,6 +233,7 @@ export const evidenceEvaluateSchema = z.object({
 export const chatSchema = z.object({
   message: z.string().trim().min(1).max(10_000),
   modulo: z.enum(MODULOS).optional(),
+  com_contexto: z.boolean().optional(), // leitor: concordou em enviar o contexto do projeto ao modelo (D-30)
 }).passthrough();
 
 export const gerarPoliticaSchema = z.object({

@@ -2,6 +2,7 @@ import { S } from '../state.js';
 import { api } from '../api.js';
 import { escapeHTML } from '../ui.js';
 import { produtoAtual, modulosVisiveis } from '../produto.js';
+import { ehLeitor } from '../somente-leitura.js';
 
     // Convite e exemplo do campo por produto: no n.privacy nada de ISO.
     const COPIA = {
@@ -45,6 +46,7 @@ import { produtoAtual, modulosVisiveis } from '../produto.js';
                 <button class="btn btn-primary" data-action="sendChatMessage" data-args='["${proj.id}"]'>Enviar</button>
             </div>
             <p style="margin:0.5rem 0 0;font-size:12px;color:var(--text-dim)">A resposta é sugestão, não parecer jurídico. A conversa não fica salva.</p>
+            ${ehLeitor(S.user) ? `<label style="display:flex;gap:0.5rem;align-items:flex-start;margin-top:0.5rem;font-size:12px;color:var(--text-dim)"><input type="checkbox" id="chat-contexto"> <span>Enviar ao assistente o nome da empresa, o setor e o escopo do projeto. Sem isto, ele responde só com o que você perguntar.</span></label>` : ''}
         </div>`;
         const msgs = document.getElementById('chat-messages');
         if (msgs) msgs.scrollTop = msgs.scrollHeight;
@@ -63,7 +65,7 @@ import { produtoAtual, modulosVisiveis } from '../produto.js';
         msgs.scrollTop = msgs.scrollHeight;
         try {
             const produto = produtoAtual(); // n.360: sem módulo, o servidor escolhe o que o projeto e a pessoa têm
-            const res = await api('POST', `/api/v1/projects/${projectId}/chat`, { message, ...(produto === 'n360' ? {} : { modulo: produto }) });
+            const res = await api('POST', `/api/v1/projects/${projectId}/chat`, { message, ...(produto === 'n360' ? {} : { modulo: produto }), ...(ehLeitor(S.user) ? { com_contexto: !!document.getElementById('chat-contexto')?.checked } : {}) });
             const loading = document.getElementById('chat-loading');
             if (loading) { loading.id = ''; loading.style.color = 'var(--text)'; loading.textContent = res.reply || 'Sem resposta.'; }
             msgs.scrollTop = msgs.scrollHeight;

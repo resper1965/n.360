@@ -94,3 +94,25 @@ describe('o que o leitor continua escrevendo', () => {
     }
   });
 });
+
+describe('assistente (POST /projects/:id/chat): leitor sem contexto do projeto por padrão', () => {
+  const prompts: string[] = [];
+  const envIa = { ...workerEnv(), AI: { run: async (_m: string, o: { messages: { content: string }[] }) => { prompts.push(o.messages[0].content); return { response: 'ok' }; } } } as any;
+  const chat = (quem: string, corpo: unknown) => app.fetch(new Request(`http://localhost/api/v1/projects/${P}/chat`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...S[quem] }, body: JSON.stringify(corpo),
+  }), envIa);
+  it('leitor: responde 200, mas o nome da empresa só vai ao modelo com com_contexto: true', async () => {
+    prompts.length = 0;
+    expect((await chat('client', { message: 'o que é A.5.1?' })).status).toBe(200);
+    expect((await chat('client', { message: 'o que é A.5.1?', com_contexto: false })).status).toBe(200);
+    expect((await chat('client', { message: 'o que é A.5.1?', com_contexto: true })).status).toBe(200);
+    expect(prompts[0]).not.toContain('Cliente Exemplo');
+    expect(prompts[1]).not.toContain('Cliente Exemplo');
+    expect(prompts[2]).toContain('Cliente Exemplo');
+  });
+  it('colaborador e gestor: contexto como antes, sem pedir', async () => {
+    prompts.length = 0;
+    for (const quem of ['org_user', 'org_admin']) expect((await chat(quem, { message: 'oi' })).status, quem).toBe(200);
+    for (const p of prompts) expect(p).toContain('Cliente Exemplo');
+  });
+});

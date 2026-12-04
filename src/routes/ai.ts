@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { Bindings, Variables } from '../index';
 import { logAudit, erro500 } from '../helpers';
 import { validateBody, chatSchema } from '../schemas';
+import { ehLeitor } from '../leitor-escritas';
 import { chatModel } from '../config/models';
 import { MODULOS_PRODUTO, modulosDaPessoa, modulosDoProjeto, recusaDaPessoa, recusaDeModulo, type Modulo } from '../modulos';
 
@@ -28,7 +29,9 @@ aiApp.post('/projects/:id/chat', async (c) => {
   const recusa = recusaDe(modulo);
   if (recusa) return c.json({ error: recusa }, 403);
 
-  const contexto = `da empresa "${project.client_name}" (Setor: ${project.sector || 'Geral'}, Escopo: ${project.scope || 'SGSI Completo'})`;
+  // D-30: o leitor consulta sem mandar o contexto do projeto (nome, setor, escopo) ao modelo, a não ser que a tela tenha avisado e ele concordado.
+  const semContexto = ehLeitor(user) && body.com_contexto !== true;
+  const contexto = semContexto ? 'do projeto (o contexto da empresa não foi enviado)' : `da empresa "${project.client_name}" (Setor: ${project.sector || 'Geral'}, Escopo: ${project.scope || 'SGSI Completo'})`;
   const systemPrompt = modulo === 'ot'
     ? `Você é o Assistente Virtual de Segurança de Tecnologia Operacional (OT) do n.ot, da ness.
 Seu objetivo é auxiliar a equipe do projeto ${contexto} na governança de segurança cibernética do ARCiber (o ambiente regulado de OT) e no atendimento à rotina operacional do ONS RO-CB.BR.01.
