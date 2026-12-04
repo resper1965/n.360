@@ -127,3 +127,27 @@ test('n.360: Segurança do projeto abre e pergunta qual projeto; Ctrl abre pelo 
   await page.goto('/login.html?tela=audit-trail');
   await expect(page.locator('#header-title')).toHaveText('Escolha um projeto');
 });
+
+test('375 px: "Selecionar projeto" abre a gaveta com o seletor visível e focado', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  const outro = { ...PROJETO, id: 'proj-2', project_name: 'Projeto Dois' };
+  await preparar(page, { role: 'consultor' }, { projetos: [PROJETO, outro], ativo: null });
+  await page.goto('/privacy?tela=importacao');
+  await page.getByRole('button', { name: 'Selecionar projeto' }).click();
+  await expect(page.locator('#sidebar')).not.toHaveClass(/collapsed/);
+  await expect(page.locator('#sidebar-project-select')).toBeFocused();
+  await expect.poll(async () => (await page.locator('#sidebar-project-select').boundingBox()).x).toBeGreaterThanOrEqual(0);
+  await page.screenshot({ path: 'test-results/selecionar-375.png' });
+});
+
+test('375 px: o item desabilitado (n.iso, sem projeto) mantém a gaveta aberta no seletor', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  const outro = { ...PROJETO, id: 'proj-2' };
+  await preparar(page, { role: 'consultor' }, { projetos: [PROJETO, outro], ativo: null });
+  await page.goto('/iso?tela=audit-trail');
+  await expect(page.locator('#content')).toContainText('Escolha qual abrir');
+  await page.locator('#abrir-menu').click();
+  await page.locator('#nav-audit-trail').dispatchEvent('click'); // grupo Sistema recolhido: o clique é o da delegação
+  await expect(page.locator('#sidebar')).not.toHaveClass(/collapsed/);
+  await expect(page.locator('#sidebar-project-select')).toBeFocused();
+});

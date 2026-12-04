@@ -1427,8 +1427,11 @@ window.openActiveProjectModal = function openActiveProjectModal() {
             // Sem projeto, "Selecionar projeto" leva ao único lugar onde se escolhe: o seletor da barra lateral.
             const sb = document.getElementById('sidebar');
             if (sb && sb.classList.contains('collapsed') && typeof window.toggleSidebar === 'function') window.toggleSidebar();
-            const sel = document.getElementById('sidebar-project-select');
-            if (sel) { sel.focus(); try { sel.showPicker && sel.showPicker(); } catch (e) { /* sem gesto do usuário: o foco basta */ } }
+            // Depois do clique: a gaveta do celular acabou de abrir e ainda está inert neste instante.
+            setTimeout(() => {
+                const sel = document.getElementById('sidebar-project-select');
+                if (sel) { sel.focus(); try { sel.showPicker && sel.showPicker(); } catch (e) { /* sem gesto do usuário: o foco basta */ } }
+            }, 0);
             return;
         }
         navigate('project-detail', { currentProject: p });

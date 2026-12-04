@@ -43,7 +43,8 @@ export function iniciarGaveta(doc = document, mq = window.matchMedia('(max-width
     mq.addEventListener?.('change', () => { if (mq.matches && !menu.classList.contains('collapsed')) window.toggleSidebar(); sincronizar(); }, { signal });
     if (mq.matches) window.toggleSidebar();
     sincronizar(); // já recolhida ao iniciar: sem mutação de classe, o inert não viria
-    menu.addEventListener('click', (e) => { if (aberta() && e.target.closest('.sidebar-nav')) setTimeout(fechar, 0); }, { signal });
+    // Item desabilitado não navega: o clique abre o seletor de projeto, e a gaveta fica aberta para ele.
+    menu.addEventListener('click', (e) => { if (aberta() && e.target.closest('.sidebar-nav:not([aria-disabled="true"])')) setTimeout(fechar, 0); }, { signal });
     doc.addEventListener('keydown', (e) => {
         // com modal ou pergunta de descarte aberto (menu de conta), o Esc e o Tab são deles
         // idem a entrada/reautenticação (#login-overlay visível): o Tab e o Esc são dela, a barra está inert
@@ -59,6 +60,7 @@ export function iniciarGaveta(doc = document, mq = window.matchMedia('(max-width
         else if (e.shiftKey && doc.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
         else if (!e.shiftKey && doc.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
     }, { signal });
-    doc.addEventListener('click', (e) => { if (aberta() && !menu.contains(e.target) && !e.target.closest('#abrir-menu')) fechar(); }, { signal });
+    // "Selecionar projeto" abre a gaveta com o mesmo clique que sobe até aqui: não é clique fora.
+    doc.addEventListener('click', (e) => { if (aberta() && !menu.contains(e.target) && !e.target.closest('#abrir-menu, [data-action="openActiveProjectModal"]')) fechar(); }, { signal });
     return () => fim.abort();
 }

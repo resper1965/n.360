@@ -109,6 +109,13 @@ describe('5a.1: o menu só oferece o que o papel alcança', () => {
         S.activeProject = null;
         expect(projetoPendente('audit-trail', 'n360')).toBe(true);
         expect(projetoPendente('users', 'n360')).toBe(false);
+        // n.360 com um projeto só: não há o que perguntar
+        S.projects = [{ id: 'a' }];
+        expect(projetoPendente('audit-trail', 'n360')).toBe(false);
+        // cliente: um projeto só (client_project_id), nunca pergunta
+        S.projects = [{ id: 'a' }, { id: 'b' }];
+        S.user = { role: 'org_admin' };
+        expect(projetoPendente('importacao', 'privacy')).toBe(false);
     });
     it('Dados de titular abre o catálogo do projeto: o item vale para todos os papéis', () => {
         for (const role of ['consultoria_admin', 'client', 'org_user']) {
@@ -131,6 +138,8 @@ describe('5a.1: o menu só oferece o que o papel alcança', () => {
         expect(telaPedida()).toBe('audit-trail');
         ir('/?tela=seguranca-projeto');
         expect(telaPedida()).toBe('seguranca-projeto');
+        // Ctrl no item, num módulo: o link é absoluto para o n.360 (a tela é do hub)
+        expect(el('nav-audit-trail').getAttribute('href')).toBe('/?tela=audit-trail');
     });
 });
 

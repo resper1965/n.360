@@ -583,6 +583,8 @@ const SEM_PROJETO = ['projects', 'meus-pedidos', 'sem-acesso-produto', 'comercia
  */
 export function projetoPendente(view = S.view, produto = produtoAtual()) {
     if (S.activeProject) return false;
-    if (produto === 'n360') return ['seguranca-projeto', 'audit-trail'].includes(view);
+    // O cliente tem um projeto só (`client_project_id`, que a entrada já ativa): nunca há o que escolher.
+    if (S.user && ['org_admin', 'org_user', 'client'].includes(S.user.role)) return false;
+    if (produto === 'n360') return ['seguranca-projeto', 'audit-trail'].includes(view) && !projetoDaEntrada(null, S.projects);
     return Array.isArray(S.projects) && S.projects.length > 1 && !SEM_PROJETO.includes(view);
 }

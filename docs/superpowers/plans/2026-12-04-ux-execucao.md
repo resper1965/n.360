@@ -221,7 +221,7 @@ Grupos paralelos por etapa (tarefas da seção 5):
 
 ### Etapa 5a — Menu por papel e "onde estou"
 
-**Branch:** `claude/ux-etapa-5a-menu`. **Itens:** PR-17 e E-3 (`N360-shell-*`, UX-T09, UX-T19, UX-T20, ENT-02, ENT-03, ENT-04, ENT-08, ENT-10). **Decisões:** D-02 fase 1, D-31 (item "Dados de titular" visível a quem a rota aceita), 10.1.
+**Branch:** `claude/ux-etapa-5a-menu`. **Itens:** PR-17 e E-3 (`N360-shell-*`, UX-T09, UX-T19, UX-T20, ENT-02, ENT-03, ENT-04, ENT-08, ENT-10). **Decisões:** D-02 fase 1, D-31 (revisada na 5a: o item "Dados de titular" passou a valer para todos os papéis, porque abre o catálogo de categorias de dados, sem PII, com GET legível por quem lê o projeto e PUT só da equipe ness e do org_admin; a rota `/data-subject` não é a dele), 10.1.
 
 | Tarefa | Arquivos | Teste | Aceite |
 |---|---|---|---|
