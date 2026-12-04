@@ -634,6 +634,14 @@ test('375px: sem trilha; "Abrir menu" abre a gaveta sobre o conteúdo e Esc, scr
   await page.locator('#nav-ot-sites').click();
   await expect(page.locator('#sidebar')).toBeHidden(); // escolher um item fecha a gaveta
   await expect(abrir).toBeFocused();
+  // gaveta fechada não recebe foco: Shift+Tab logo após fechar (dentro dos 150 ms de saída) não entra nela
+  await abrir.click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift+Tab');
+  expect(await page.evaluate(() => !!document.activeElement.closest('#sidebar'))).toBe(false);
+  await expect(page.locator('#sidebar')).toHaveAttribute('inert', '');
+  await abrir.click();
+  await expect(page.locator('#sidebar')).not.toHaveAttribute('inert', '');
 });
 
 // Deep link /ot/desvios/<id>: abre o site do desvio, em Operação, na aba Desvios, com a linha marcada; recarregar mantém a aba.
