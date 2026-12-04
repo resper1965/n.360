@@ -512,6 +512,7 @@ export function atualizarSeletorDeModulo(doc = document) {
 
 const CHAVE_ULTIMO = 'niso_ultimoModulo';
 const CHAVE_ATERRISSOU = 'niso_aterrissou';
+let naMemoria = false; // sem sessionStorage a flag vive só na página: o Início segue alcançável sem recarregar
 const guardado = (area, chave) => { try { return window[area].getItem(chave); } catch { return null; } };
 
 /** Lembra o último módulo usado (a equipe volta a ele ao abrir o n.360). */
@@ -525,21 +526,25 @@ export function lembrarModulo(produto) {
  * rodapé dos módulos fica nele (sem laço). Comercial vai ao funil; 1 projeto com 1 módulo vai direto ao módulo; a equipe volta ao
  * último módulo, no último projeto, quando os dois ainda valem.
  */
-export function aterrissagem({ role, comercial, equipe, projetos, lembrado, jaAterrissou = guardado('sessionStorage', CHAVE_ATERRISSOU) === '1', ultimo = guardado('localStorage', CHAVE_ULTIMO) }) {
+export function aterrissagem({ role, comercial, equipe, projetos, lembrado, jaAterrissou = naMemoria || guardado('sessionStorage', CHAVE_ATERRISSOU) === '1', ultimo = guardado('localStorage', CHAVE_ULTIMO) }) {
     if (jaAterrissou) return null;
     if (role === 'comercial' && comercial) return `${enderecoDoProduto('iso')}?tela=leads`;
     const lista = Array.isArray(projetos) ? projetos : [];
     if (lista.length === 1) {
         const mods = modulosVisiveis(lista[0]);
-        return mods.length === 1 ? enderecoDoProduto(mods[0]) : null;
+        if (mods.length === 1) return enderecoDoProduto(mods[0]);
     }
     const projeto = lembrado && lista.find((p) => p.id === lembrado.id);
     return equipe && projeto && MODULOS.includes(ultimo) && modulosVisiveis(projeto).includes(ultimo) ? enderecoDoProduto(ultimo) : null;
 }
 
-/** Marca que esta aba já teve a sua aterrissagem (o próximo `/` é o Início). */
+/** Esquece a marca (logout; testes). */
+export function esquecerAterrissagem() { naMemoria = false; }
+
+/** Marca que esta aba já teve a sua aterrissagem (o próximo `/` é o Início). Falso sem storage: aí não se aterrissa (voltar ao Início seria um laço). */
 export function marcarAterrissagem() {
-    try { sessionStorage.setItem(CHAVE_ATERRISSOU, '1'); } catch { /* sem storage: pode aterrissar de novo */ }
+    naMemoria = true;
+    try { sessionStorage.setItem(CHAVE_ATERRISSOU, '1'); return true; } catch { return false; }
 }
 
 /**

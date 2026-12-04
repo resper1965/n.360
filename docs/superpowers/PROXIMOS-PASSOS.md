@@ -15,9 +15,11 @@ Fonte do plano: `docs/superpowers/plans/2026-12-04-ux-execucao.md`. Este arquivo
 | Etapa 3 (n.privacy) | mergeada (#679, `d83014d`) |
 | Etapa 4 (n.iso e modal de decisão) | mergeada (#682, `5e39ac4`) |
 | Etapa 5a (menu por papel e "onde estou") | mergeada (#683, `17153e1`) |
-| Etapa 5b (início e aterrissagem por papel) | em PR, branch `claude/ux-etapa-5b-inicio` |
+| Etapa 5b (início e aterrissagem por papel) | em PR (#684), branch `claude/ux-etapa-5b-inicio` |
 | Etapa 7 (segurança) | aguarda aprovação do dono |
 | Etapa 6 (aceite e canal do titular) | mergeada (#681, `51272bd`) |
+
+Decisão pendente do dono: o endereço do MCP no comando de Agentes segue `niso.ness.com.br/mcp` (`RECURSO_MCP`, `src/config/url.ts`, é o recurso OAuth anunciado; trocar só no front derrubaria os conectores).
 
 ## Passos do agente, em ordem
 

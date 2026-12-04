@@ -72,8 +72,8 @@ export function rotuloDe(dominio, valor) {
     return (dominio && POR_DOMINIO[dominio]?.[chave]) || GERAL[chave] || valor;
 }
 
-const PAPEIS = { platform_admin: 'Admin Plataforma', consultant: 'Consultor', consultor: 'Consultor', comercial: 'Comercial', consultoria_admin: 'Admin da consultoria',
-    stakeholder: 'Stakeholder', org_admin: 'Gestor Cliente', org_user: 'Colaborador Cliente', client: 'Leitor' };
+const PAPEIS = { platform_admin: 'Administrador', consultant: 'Consultor', consultor: 'Consultor', comercial: 'Comercial', consultoria_admin: 'Administrador da consultoria',
+    stakeholder: 'Stakeholder', org_admin: 'Gestor do Cliente', org_user: 'Colaborador do Cliente', client: 'Leitor' };
 /** O papel (`users.role`, em inglês no banco) em português: a lista de Usuários e o perfil da conta usam o mesmo nome. */
 export const rotuloDoPapel = (role) => PAPEIS[role] || role || '';
 

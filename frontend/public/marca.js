@@ -1,6 +1,6 @@
 // Marca e título certos no primeiro quadro: o login.html traz a marca do n.iso e só o bundle (aplicarCasca, src/produto.js) a
 // troca. Este script de mesma origem (dentro do CSP `script-src 'self'`) aplica o mesmo, pelo caminho, antes da primeira pintura.
-// Os textos repetem os de aplicarCasca de propósito (o bundle não carrega aqui); frontend/test/marca.test.js compara os dois.
+// Os textos repetem os de aplicarCasca de propósito (o bundle não carrega aqui); frontend/test/aterrissagem.test.js compara os dois.
 (function () {
     var m = /^\/(iso|privacy|ot)(\/|$)/.exec(location.pathname || '/');
     var p = m ? m[1] : '360';

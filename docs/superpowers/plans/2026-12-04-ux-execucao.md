@@ -27,7 +27,7 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 | 3 | n.privacy | mergeado | #679 | `d83014d` |
 | 4 | n.iso e modal de decisão do cliente | mergeado | #682 | `5e39ac4` |
 | 5a | Menu por papel e "onde estou" | mergeado | #683 | `17153e1` |
-| 5b | Início e aterrissagem por papel | em PR (branch `claude/ux-etapa-5b-inicio`) | | |
+| 5b | Início e aterrissagem por papel | em PR (branch `claude/ux-etapa-5b-inicio`) | #684 | |
 | 6 | Aceite da proposta e canal do titular | mergeado | #681 | `51272bd` |
 | 7 | Segurança: escrita do leitor e exportação | aguarda aprovação do dono | | |
 

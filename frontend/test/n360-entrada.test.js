@@ -12,7 +12,7 @@ vi.mock('../src/produto.js', async (original) => {
 
 import { S } from '../src/state.js';
 import { navigate } from '../src/router.js';
-import { irPara, destinoLegado } from '../src/produto.js';
+import { irPara, destinoLegado, esquecerAterrissagem } from '../src/produto.js';
 
 const montar = () => { document.body.innerHTML = '<div id="login-overlay"></div><h1 id="header-title"></h1><div id="content"></div>'; };
 
@@ -37,6 +37,7 @@ beforeEach(() => {
     localStorage.removeItem('niso_activeProject');
     localStorage.removeItem('niso_ultimoModulo');
     sessionStorage.clear();
+    esquecerAterrissagem();
     S.projects = [];
     projetos = [];
     apiMock.mockReset();
@@ -82,6 +83,7 @@ describe('initApp no n.360: o Início, sem escolher projeto (Etapa 5b: 1 projeto
         await window.initApp();
         expect(irPara).toHaveBeenCalledWith('/iso?tela=leads', true);
         sessionStorage.clear();
+        esquecerAterrissagem();
         irPara.mockClear();
         papel = { role: 'consultor' };
         projetos = [{ id: 'p1', modulos: ['iso', 'privacy'] }, { id: 'p2', modulos: ['iso'] }];
@@ -149,6 +151,36 @@ describe('initApp no n.360: o Início, sem escolher projeto (Etapa 5b: 1 projeto
         await window.initApp();
         expect(navigate).toHaveBeenCalledWith('meus-pedidos');
         expect(irPara).not.toHaveBeenCalled();
+    });
+});
+
+describe('marca da aterrissagem (5b)', () => {
+    it('entrar direto num módulo já conta: o logo para o Início na 1ª vez', async () => {
+        history.replaceState(null, '', '/privacy');
+        papel = { role: 'client', client_project_id: 'p1' };
+        projetos = [{ id: 'p1', modulos: ['privacy'] }];
+        await window.initApp();
+        expect(sessionStorage.getItem('niso_aterrissou')).toBe('1');
+        history.replaceState(null, '', '/');
+        irPara.mockClear(); navigate.mockClear();
+        await window.initApp();
+        expect(irPara).not.toHaveBeenCalled();
+        expect(navigate).toHaveBeenCalledWith('inicio');
+    });
+    it('retorno de sessão forçada no Início não perde a marca nem reaterrissa', async () => {
+        papel = { role: 'client', client_project_id: 'p1' };
+        projetos = [{ id: 'p1', modulos: ['privacy'] }];
+        sessionStorage.setItem('niso_retorno', JSON.stringify({ userId: 'u1', view: 'inicio', projectId: null, produto: 'n360' }));
+        await window.initApp();
+        expect(irPara).not.toHaveBeenCalled();
+        expect(navigate).toHaveBeenCalledWith('inicio');
+    });
+    it('página saindo: /auth/me abortado não derruba a sessão', async () => {
+        apiMock.mockImplementation(async (m, url) => { if (url === '/api/v1/auth/me') throw new Error('abortado'); return []; });
+        const sai = vi.spyOn(window, 'doLogout').mockImplementation(() => {});
+        window.dispatchEvent(new Event('pagehide'));
+        await window.initApp();
+        expect(sai).not.toHaveBeenCalled();
     });
 });
 

@@ -1,4 +1,4 @@
-import { PRODUTOS, aterrissagem, lembrarModulo, marcarAterrissagem, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada, projetoDaEntrada } from './produto.js';
+import { PRODUTOS, aterrissagem, esquecerAterrissagem, lembrarModulo, marcarAterrissagem, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada, projetoDaEntrada } from './produto.js';
 import { nomeDoMenu, rotuloDoPapel } from './rotulos.js';
 import { S } from './state.js';
 import { atualizarSelos } from './selos-menu.js';
@@ -664,7 +664,7 @@ window.doLogout = function doLogout(opcoes) {
         // chamava doLogout de novo.
         clearInterval(window._notifPoll);
         S.token = null; S.user = null; S.activeProject = null; S.orgAtuacao = null; S.painel = {}; S.otPermissoes = null;
-        try { sessionStorage.removeItem('niso_orgAtuacao'); sessionStorage.removeItem('niso_aterrissou'); } catch { /* sem storage */ }
+        try { sessionStorage.removeItem('niso_orgAtuacao'); if (!forcado) { sessionStorage.removeItem('niso_aterrissou'); esquecerAterrissagem(); } localStorage.removeItem('niso_ultimoModulo'); } catch { /* sem storage */ }
         localStorage.removeItem('niso_token');
         localStorage.removeItem('niso_user');
         localStorage.removeItem('niso_activeProject');
@@ -1016,15 +1016,7 @@ window.updateHeaderUser = function updateHeaderUser() {
             if (nameEl) nameEl.textContent = S.user.name || S.user.email || 'Consultor';
             
             if (roleEl) {
-                let roleText = 'Usuário';
-                if (S.user.role === 'platform_admin' || S.user.role === 'admin') roleText = 'Administrador';
-                else if (S.user.role === 'consultor' || S.user.role === 'consultant') roleText = 'Consultor';
-                else if (S.user.role === 'comercial') roleText = 'Comercial';
-                else if (S.user.role === 'consultoria_admin') roleText = 'Admin da consultoria';
-                else if (S.user.role === 'org_admin') roleText = 'Gestor do Cliente';
-                else if (S.user.role === 'org_user') roleText = 'Colaborador do Cliente';
-                else if (S.user.role === 'client') roleText = 'Leitor';
-                else if (S.user.role === 'stakeholder') roleText = 'Stakeholder';
+                const roleText = rotuloDoPapel(S.user.role === 'admin' ? 'platform_admin' : S.user.role) || 'Usuário';
                 roleEl.textContent = roleText;
             }
         }
@@ -1671,6 +1663,9 @@ function renderLegalBanner() {
         alvo.parentElement.insertBefore(faixa, alvo);
     }
 
+let saindo = false;
+window.addEventListener('pagehide', () => { saindo = true; });
+
 window.initApp = async function initApp() {
         // Domínio antigo (niso, nprivacy): a raiz e o /login saem como arquivo estático antes do Worker, então o app se
         // leva ao endereço canônico (o `app_url` do /health) antes de qualquer outra coisa (inclusive do ?assessment, que
@@ -1702,7 +1697,7 @@ window.initApp = async function initApp() {
             }
         } catch (e) {
             // 401: api() já encerrou a sessão com o aviso (codigo 'sessao'). Rede ou 5xx: a saída de sempre.
-            if (e && e.codigo !== 'sessao') doLogout();
+            if (e && e.codigo !== 'sessao' && !saindo) doLogout(); // página saindo: o /auth/me abortado não é sessão morta
             return;
         }
 
@@ -1753,6 +1748,7 @@ window.initApp = async function initApp() {
         // Sessão que terminou à força: volta à tela e ao projeto de antes (só da mesma pessoa, no mesmo módulo). Um pedido explícito
         // (?tela=, aviso, Bancada) vale mais. O Início e o painel são o destino de sempre: só o projeto volta, e só dentro de um módulo.
         let retorno = window.consumirRetorno();
+        if (retorno || produto !== 'n360') marcarAterrissagem(); // voltar ao Início pelo logo na 1ª vez deve funcionar
         if (retorno && (ehStakeholder || tela || doHub || S.bancadaAlvo)) retorno = null;
         if (retorno) {
             const padrao = retorno.view === 'inicio' || retorno.view === 'dashboard';
@@ -1775,8 +1771,7 @@ window.initApp = async function initApp() {
             let lembrado = null;
             try { lembrado = JSON.parse(localStorage.getItem('niso_activeProject')); } catch { /* sem lembrado */ }
             const destino = aterrissagem({ role: S.user.role, comercial: window.ehComercial(), equipe: window.ehEquipeNess(), projetos: S.projects, lembrado });
-            marcarAterrissagem();
-            if (destino) { irPara(destino, true); return; }
+            if (marcarAterrissagem() && destino) { irPara(destino, true); return; }
             navigate('inicio');
         } else if (!(S.projects || []).length && (produto === 'privacy' || produto === 'ot' || isClient)) {
             // Nenhum projeto com o módulo do caminho: diz isso, em vez de uma tela vazia.

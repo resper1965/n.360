@@ -76,7 +76,7 @@ describe('rotuloDoPapel()', () => {
     it('papel em português; desconhecido volta como veio', () => {
         expect(rotuloDoPapel('consultor')).toBe('Consultor');
         expect(rotuloDoPapel('client')).toBe('Leitor');
-        expect(rotuloDoPapel('org_admin')).toBe('Gestor Cliente');
+        expect(rotuloDoPapel('org_admin')).toBe('Gestor do Cliente');
         expect(rotuloDoPapel('novo_papel')).toBe('novo_papel');
         expect(rotuloDoPapel(undefined)).toBe('');
     });

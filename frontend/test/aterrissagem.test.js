@@ -31,6 +31,11 @@ describe('aterrissagem', () => {
         expect(aterrissagem({ ...base, projetos, lembrado: { id: 'a' }, ultimo: 'lixo' })).toBeNull();
         expect(aterrissagem({ ...base, equipe: false, role: 'org_admin', projetos, lembrado: { id: 'a' }, ultimo: 'iso' })).toBeNull();
     });
+    it('1 projeto com 2 módulos: a equipe volta ao último módulo', () => {
+        const projetos = [p('a', ['iso', 'privacy'])];
+        expect(aterrissagem({ ...base, projetos, lembrado: { id: 'a' }, ultimo: 'privacy' })).toBe('/privacy');
+        expect(aterrissagem({ ...base, projetos, lembrado: null, ultimo: 'privacy' })).toBeNull();
+    });
     it('sem projeto, o Início', () => {
         expect(aterrissagem({ ...base, projetos: [] })).toBeNull();
     });
