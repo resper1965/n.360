@@ -73,7 +73,7 @@ const ESTRUTURA_N360 = [
     'nav-inicio=Início',
     'nav-meus=Aprovações',
     '[Conta e acessos] true',
-    'group-conta (aberto): nav-projects=Projetos, nav-users=Usuários, nav-organizacoes=Organizações, nav-identidade=Identidade da consultoria, nav-seguranca-projeto=Segurança do projeto, nav-modelos-fornecedor=Modelos de avaliação de fornecedor, nav-api-keys=Chaves de API, nav-conectar-agente=Agentes',
+    'group-conta (aberto): nav-projects=Projetos, nav-users=Usuários, nav-organizacoes=Organizações, nav-identidade=Identidade da consultoria, nav-seguranca-projeto=Segurança do projeto, nav-modelos-fornecedor=Modelos de fornecedor, nav-api-keys=Chaves de API, nav-conectar-agente=Agentes',
     '[Sistema] false',
     'group-system-config: nav-audit-trail=Trilha de auditoria',
 ];
@@ -264,11 +264,11 @@ describe('menu: AI Assistant virou Assistente', () => {
 });
 
 describe('teclado na barra lateral', () => {
-    it('todo item e todo rótulo de grupo recebe foco e tem papel', () => {
+    it('todo item é um link real (foco e Enter nativos) e todo rótulo de grupo recebe foco e tem papel', () => {
         montarApp();
         for (const n of document.querySelectorAll('.sidebar-nav[id^="nav-"]')) {
-            expect(n.getAttribute('tabindex'), n.id).toBe('0');
-            expect(n.getAttribute('role'), n.id).toBe('link');
+            expect(n.tagName, n.id).toBe('A');
+            expect(n.hasAttribute('href'), n.id).toBe(true);
         }
         for (const l of document.querySelectorAll('.sidebar-label')) {
             expect(l.getAttribute('tabindex'), l.textContent).toBe('0');

@@ -257,7 +257,7 @@ function secaoRoteiro(roteiro) {
     if (roteiro === null) return `${titulo('Roteiro de conferência do trust center')}<p class="t-dim">Não foi possível carregar o roteiro.</p>`;
     const itens = lista(roteiro).filter((p) => p.usada);
     return `${titulo('Roteiro de conferência do trust center')}
-        <p class="t-dim">Do modelo da consultoria (Conta e acessos &gt; Modelos de avaliação de fornecedor). Confira cada item antes de registrar a avaliação.</p>
+        <p class="t-dim">Do modelo da consultoria (Conta e acessos &gt; Modelos de fornecedor). Confira cada item antes de registrar a avaliação.</p>
         ${itens.length ? `<ul id="tc-roteiro">${itens.map((p) => `<li><strong>${escapeHTML(p.tema)}:</strong> ${escapeHTML(p.texto)}</li>`).join('')}</ul>` : vazio('O roteiro do modelo está vazio.')}`;
 }
 

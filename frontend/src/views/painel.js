@@ -2,7 +2,7 @@ import { somenteLeitura } from '../somente-leitura.js';
 import { S } from '../state.js';
 import { api, baixarArquivo } from '../api.js';
 import { escapeHTML, openModal, showToast, renderEmptyState, renderErrorState, formatarData, renderDataTable } from '../ui.js';
-import { modulosDe, modulosVisiveis, enderecoDoProduto, irPara, semAcesso, DESCRICAO_DO_MODULO, orgDireta } from '../produto.js';
+import { modulosDe, modulosVisiveis, enderecoDoProduto, irPara, semAcesso, DESCRICAO_DO_MODULO, orgDireta, projetoDaEntrada as escolherEntrada } from '../produto.js';
 import { montarLista } from '../lista.js';
 import { aplicarSelos } from '../selos-menu.js';
 import { filtroValido } from '../filtro-painel.js';
@@ -33,14 +33,15 @@ let rodada = 0;
 export const TELAS_DO_PAINEL = new Set(['encarregado', 'ropa', 'titular', 'terceiros', 'mapa-de-risco', 'evidence', 'documentos', 'requisitos', 'capa', 'audits',
     'risks', 'soa', 'context', 'project-detail', 'assets', 'meus-pedidos', 'importacao', 'ot']);
 
-/** O projeto da entrada de um módulo: o ativo; sem ele, o primeiro da lista (e passa a ser o ativo: o módulo precisa de um). O Início do n.360 não usa. */
+/** O projeto da entrada de um módulo (produto.js, `projetoDaEntrada`); quando há um só, passa a ser o ativo. O Início do n.360 não usa. */
 function projetoDaEntrada() {
-    if (!S.activeProject && Array.isArray(S.projects) && S.projects.length) {
-        S.activeProject = S.projects[0];
-        S.currentProject = S.projects[0];
+    const p = escolherEntrada(S.activeProject, S.projects);
+    if (p && !S.activeProject) {
+        S.activeProject = p;
+        S.currentProject = p;
         if (typeof window.updateActiveProjectWidget === 'function') window.updateActiveProjectWidget();
     }
-    return S.activeProject || null;
+    return p;
 }
 
 /** O Início do n.360 não tem projeto ativo: solta o da memória. O lembrado (`niso_activeProject`) fica, só para o seletor oferecê-lo primeiro. */

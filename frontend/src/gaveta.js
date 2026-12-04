@@ -30,7 +30,7 @@ export function iniciarGaveta(doc = document, mq = window.matchMedia('(max-width
         // o rótulo do botão « é "Fechar menu" na gaveta; no desktop volta ao de recolher/expandir
         doc.getElementById('toggle-sidebar')?.setAttribute('aria-label', mq.matches ? 'Fechar menu' : `${menu.classList.contains('collapsed') ? 'Expandir' : 'Recolher'} navegação`);
         if (a) {
-            doc.getElementById('notif-dropdown')?.classList.remove('open'); // o painel de avisos (z-index 500) ficaria por cima da gaveta
+            doc.getElementById('notif-dropdown')?.classList.remove('open'); doc.getElementById('notif-badge')?.setAttribute('aria-expanded', 'false'); // o painel de avisos (z-index 500) ficaria por cima da gaveta
             if (!menu.contains(doc.activeElement)) menu.querySelector(FOCAVEL)?.focus();
         } else if (veio && dentro) botao()?.focus();
     };

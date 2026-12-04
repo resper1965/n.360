@@ -140,7 +140,7 @@ window.__adminCopiarApiKey = () => {
     const propria = (u) => !!(S.user && S.user.id && String(S.user.id) === String(u.id));
 
     async function renderUsers(c, h, a) {
-        h.textContent = 'Usuários';
+        h.textContent = tituloDaTela('nav-users', 'Usuários');
         a.innerHTML = `<button class="btn btn-ghost" data-action="alternarDesativadas">${mostrarDesativadas ? 'Ocultar desativadas' : 'Mostrar desativadas'}</button>
             <button class="btn btn-primary" data-action="openUserModal">Novo usuário</button>`;
         c.innerHTML = '<div class="loading"></div>';

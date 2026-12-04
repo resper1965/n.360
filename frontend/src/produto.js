@@ -479,24 +479,24 @@ export function atualizarItemOt(doc = document) {
 }
 
 /**
- * No Painel de um módulo, ao lado do título do cabeçalho: um link por módulo que a pessoa vê no projeto ativo, o atual marcado.
- * Só no Painel (decisão do dono, 19/10/2026: em toda tela confundia); nas outras, a troca é pelo link do rodapé do menu. Com um
- * módulo só, ou no início do n.360 (que já tem uma linha por módulo), fica escondido.
+ * Na barra lateral, logo abaixo do projeto, em toda tela de módulo (D-02 fase 1, E-3): um link por módulo que a pessoa tem em
+ * algum projeto dela, o atual marcado. Com um módulo só, ou no n.360 (o Início já tem uma linha por módulo), fica escondido.
  */
 export function atualizarSeletorDeModulo(doc = document) {
-    const caixa = doc.querySelector('.header-left');
-    if (!caixa) return;
+    const ancora = doc.getElementById('sidebar-project-selector-container');
+    if (!ancora) return;
     let nav = doc.getElementById('modulo-seletor');
     if (!nav) {
         nav = doc.createElement('nav');
         nav.id = 'modulo-seletor';
         nav.className = 'modulo-seletor';
         nav.setAttribute('aria-label', 'Módulo');
-        caixa.appendChild(nav);
+        ancora.after(nav);
     }
     const produto = produtoAtual();
-    const mods = S.activeProject ? MODULOS.filter((m) => modulosVisiveis(S.activeProject).includes(m)) : [];
-    nav.hidden = produto === 'n360' || mods.length < 2 || S.view !== PRODUTOS[produto].inicio;
+    const projetos = Array.isArray(S.projects) && S.projects.length ? S.projects : S.activeProject ? [S.activeProject] : [];
+    const mods = MODULOS.filter((m) => projetos.some((p) => modulosVisiveis(p).includes(m)));
+    nav.hidden = produto === 'n360' || mods.length < 2;
     nav.replaceChildren(...(nav.hidden ? [] : mods.map((m) => {
         const a = doc.createElement('a');
         a.href = enderecoDoProduto(m);
@@ -505,6 +505,12 @@ export function atualizarSeletorDeModulo(doc = document) {
         return a;
     })));
 }
+
+/**
+ * O projeto da entrada de um módulo: o ativo; sem ele, o único da lista. Com vários e nenhum ativo, null: a tela pergunta qual
+ * (renderSemProjeto), em vez de abrir o primeiro sem aviso (E-3, 5a.4).
+ */
+export const projetoDaEntrada = (ativo, lista) => ativo || (Array.isArray(lista) && lista.length === 1 ? lista[0] : null);
 
 /**
  * O `?tela=` com que o rodapé de um módulo abre o n.360, lido uma vez no boot. Só no n.360; sai do endereço (o resto da
@@ -563,3 +569,6 @@ window.alternarProdutoDoProjeto = async function (projectId, modulo, habilitar) 
 window.temProduto = temProduto;
 window.produtoAtual = produtoAtual;
 window.projetosDoProduto = projetosDoProduto;
+
+/** Quem a rota de dados de titular aceita (src/routes/data-subject.ts: PAPEIS_AUTORIZADOS, mais o admin da organização direta). */
+export const podeVerDadosTitular = (u) => !!u && (['platform_admin', 'consultor', 'consultant', 'org_admin'].includes(u.role) || (u.role === 'consultoria_admin' && u.org_tipo === 'direta'));
