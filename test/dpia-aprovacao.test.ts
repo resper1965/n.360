@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { env } from 'cloudflare:test';
 import app from '../src/index';
-import { applySchema, workerEnv, sessionFor } from './helpers/d1';
+import { applySchema, workerEnv, sessionFor, completarRipd } from './helpers/d1';
 
 /**
  * F9 do plano de fechamento (2026-10): a tela decide "Assinar" por dpo_signature/ceo_signature, mas a rota
@@ -20,6 +20,7 @@ describe('aprovação de DPIA grava o papel que assinou', () => {
     env.DB.batch([
       env.DB.prepare(`DELETE FROM dpia_assessments`),
       env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, system_name, status) VALUES ('dp-a','p-a','Sistema A','Under Review')`),
+      completarRipd(),
     ]);
 
   beforeAll(async () => {

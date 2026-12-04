@@ -15,7 +15,9 @@ const irBase = (site, zona, rotulo, aria) => `<button class="btn btn-sm" data-ac
 let raiz = null;
 let acoes = null;
 const situacao = (s) => renderStatusBadge(...(SITUACAO[s] || ['neutral', 'Sem evidência']));
-const dias = (p) => (!p ? 'Sem prazo' : p.vencido ? `Vencido há ${Math.abs(p.dias_restantes)} dia(s)` : `Faltam ${p.dias_restantes} dia(s)`);
+const nDias = (n) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+// O prazo da ONS conta a partir do início do projeto (D-22): sem site, zona nem ativo cadastrados, "Vencido há 1148 dias" só assusta.
+const dias = (p, iniciado) => (!p ? 'Sem prazo' : !p.vencido ? `Faltam ${nDias(p.dias_restantes)}` : iniciado ? `Vencido há ${nDias(Math.abs(p.dias_restantes))}` : 'Conta a partir do início do projeto');
 
 export async function montarSaidas(c, a, p) {
     raiz = c; acoes = a;
@@ -29,6 +31,7 @@ export async function montarSaidas(c, a, p) {
     const prazos = Object.fromEntries((ind.prazos || []).map((x) => [x.codigo, x]));
     const resumo = conf.resumo || {};
     const porZona = Array.isArray(ind.por_zona) ? ind.por_zona : [];
+    const iniciado = sites.length > 0 || porZona.length > 0 || (comp.total ?? 0) > 0; // leitor não lê os sites: zonas e ativos dizem o mesmo
 
     const exportar = podeEditarOt() && sites.length ? `<h3 class="mt-6 mb-3">Exportação do inventário</h3>
         <div class="d-flex gap-4 flex-wrap items-center">
@@ -59,7 +62,7 @@ export async function montarSaidas(c, a, p) {
         <p class="org-header-intro">Não atende: ${escapeHTML(String(resumo.nao_atende ?? 0))} · Evidência no inventário: ${escapeHTML(String(resumo.evidencia_no_inventario ?? 0))} · Sem evidência: ${escapeHTML(String(resumo.sem_evidencia ?? 0))}.
             O inventário mostra a falta do que ele registra e a evidência que ele guarda; ausência de falta não prova o item.</p>
         ${renderDataTable(['Código', 'Requisito', 'Prazo', 'Situação do prazo', 'Situação', 'Evidência'], lista(conf, 'itens').map((i) => [
-        escapeHTML(i.codigo), escapeHTML(i.titulo), escapeHTML(i.prazo_em ? formatarData(i.prazo_em) : 'Sem prazo'), escapeHTML(i.prazo_em ? dias(prazos[i.codigo]) : 'Sem prazo'),
+        escapeHTML(i.codigo), escapeHTML(i.titulo), escapeHTML(i.prazo_em ? formatarData(i.prazo_em) : 'Sem prazo'), escapeHTML(i.prazo_em ? dias(prazos[i.codigo], iniciado) : 'Sem prazo'),
         situacao(i.situacao), escapeHTML(i.evidencia || '—'),
     ]), { emptyMessage: 'Catálogo da RO-CB.BR.01 ainda não carregado.' })}
         ${exportar}`;

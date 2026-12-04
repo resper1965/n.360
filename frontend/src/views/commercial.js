@@ -327,7 +327,7 @@ window.__cmToggleChip = function (key) { window.toggleWizardChip(this, key); };
                 return `
                     <div class="wizard-step ${isActive ? 'active' : ''} ${isCompleted ? 'completed' : ''}" data-action="goToBlock" data-args='[${idx + 1}]'>
                         <div class="step-dot"></div>
-                        <div class="step-label">Bloco ${b.block}: ${b.title}</div>
+                        <div class="step-label">Bloco ${b.block} de ${ASSESSMENT_BLOCKS.length}: ${b.title}</div>
                         ${isCompleted ? '<span style="margin-left:auto;color:var(--success);font-size:0.72rem">&#10003;</span>' : ''}
                     </div>
                 `;

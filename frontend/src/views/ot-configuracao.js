@@ -38,14 +38,16 @@ export async function montarIntegracao(c, _a, p) {
 const ESTADO = { feito: 'Feito', falta: 'Falta', opcional: 'Opcional' };
 const VALIDADE_MS = 60000;
 
-async function sitesEmImplantacao(p) {
+/** Todos os sites do painel do n.ot (área e etapa vêm do servidor); a mesma resposta guardada por 60 s serve a Implantação e a lista de Sites. */
+export async function sitesDoPainel(p) {
     S.painel = S.painel || {};
     const chave = `${S.user ? S.user.id : ''}|${p.id}|ot`;
     let dados = S.painel[chave] && Date.now() - S.painel[chave].t < VALIDADE_MS ? S.painel[chave].dados : null;
     if (!dados) { dados = await api('GET', `/api/v1/projects/${p.id}/painel?modulo=ot`); S.painel[chave] = { t: Date.now(), dados }; }
     const ot = dados && dados.modulos && dados.modulos.ot;
-    return (ot && Array.isArray(ot.por_site) ? ot.por_site : []).filter((s) => (s.area ?? areaDaFase(s.fase)) !== 'operacao');
+    return ot && Array.isArray(ot.por_site) ? ot.por_site : [];
 }
+const sitesEmImplantacao = async (p) => (await sitesDoPainel(p)).filter((s) => (s.area ?? areaDaFase(s.fase)) !== 'operacao');
 
 /** Botão do passo; sem lugar para abrir (Sondas fora do papel, governança sem módulo que a tenha), um texto no lugar. */
 function acaoDoPasso(x) {

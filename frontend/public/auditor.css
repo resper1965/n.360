@@ -15,7 +15,10 @@
 .pa-legenda dt { color: var(--text-2); font-weight: 500; }
 .pa-legenda dd { margin: 0; }
 
-.pa-norma { margin: 0 0 24px; }
+.pa-resumo { margin: 0 0 12px; font-weight: 600; }
+.pa-ancoras { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.pa-ancoras a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--border); color: var(--accent-text); }
+.pa-norma { margin: 0 0 24px; scroll-margin-top: 16px; }
 .pa-norma-titulo { margin: 0 0 8px; font: 600 15px/1.3 var(--font-head); }
 .pa-conta { font: 400 13px var(--font-body); color: var(--text-dim); }
 .pa-tabela-wrap { overflow-x: auto; border: 1px solid var(--border); }

@@ -65,7 +65,7 @@ describe('abas', () => {
         await abrir(undefined);
         const abas = [...el('c').querySelectorAll('[data-action="escolherAbaTitular"]')];
         // contagem nas abas, com o atrasado em --danger-ink (texto); role=tab e a ativa marcada por aria-selected (sem preenchimento)
-        expect(abas.map((b) => b.textContent)).toEqual(['Pedidos do titular (3 · 1 atrasado)', 'Incidentes (1 · 1 atrasado)', 'Consentimentos', 'Prazos legais']);
+        expect(abas.map((b) => b.textContent)).toEqual(['Pedidos do titular (2 a tratar · 1 atrasado)', 'Incidentes (2 a tratar · 1 atrasado)', 'Consentimentos', 'Prazos legais']);
         expect(abas[1].querySelector('span span').getAttribute('style')).toContain('var(--danger-ink)');
         expect(el('c').querySelector('[role="tablist"]')).not.toBeNull();
         expect(abas.map((b) => b.getAttribute('role'))).toEqual(['tab', 'tab', 'tab', 'tab']);
@@ -113,7 +113,7 @@ describe('pedidos', () => {
         S.user = { role: 'org_user' };
         await abrir('pedidos');
         // Só o "Canal do titular" (leitura) fica para quem não registra.
-        expect([...el('a').querySelectorAll('button')].map((b) => b.dataset.action)).toEqual(['abrirCanalTitular']);
+        expect([...el('a').querySelectorAll('button')].map((b) => b.dataset.action)).toEqual(['abrirCanalTitular']); // um só secundário: sem menu
     });
     it('registrar manda tipo, canal, contato e, só se preenchida, a data; mostra o protocolo e o prazo', async () => {
         const f = await abrir('pedidos', { [`POST ${B}/titular-pedidos`]: { ok: true, id: 'n', protocolo: 'PT-2026-0004', prazo_em: '2026-10-25T00:00:00.000Z' } });
@@ -433,7 +433,7 @@ describe('incidentes', () => {
         const i21 = { ...INCIDENTES[0], ciencia_em: '2026-11-13T00:00:00.000Z', prazo_anpd_em: '2026-11-14T00:00:00.000Z', situacao_anpd: 'atrasado' };
         await abrir('incidentes', { [`GET ${B}/incidentes`]: [i21], [`GET ${B}/incidentes/i1`]: i21 });
         expect(el('c').textContent).toContain('12/11/2026');
-        expect(el('c').textContent).not.toContain('13/11/2026');
+        expect(el('c').textContent).not.toContain('14/11/2026');
         await ficha();
         expect(el('in-prazos').textContent).toContain('Ciência em 12/11/2026.');
         expect(el('in-prazos').textContent).toContain('(13/11/2026)');
@@ -747,7 +747,7 @@ describe('incidentes no n.iso', () => {
         S.activeProject = { id: 'p9', modulos: ['iso'] };
         await abrir('pedidos');
         expect(el('h').textContent).toBe('Incidentes');
-        expect([...el('c').querySelectorAll('[data-action="escolherAbaTitular"]')].map((b) => b.textContent)).toEqual(['Incidentes (1 · 1 atrasado)']);
+        expect([...el('c').querySelectorAll('[data-action="escolherAbaTitular"]')].map((b) => b.textContent)).toEqual(['Incidentes (2 a tratar · 1 atrasado)']);
         expect(el('c').textContent).toContain('IN-2026-0001');
         S.titularAba = 'pedidos';
         window.abrirIncidentesIso();
@@ -758,7 +758,7 @@ describe('incidentes no n.iso', () => {
         history.replaceState(null, '', '/');
         S.activeProject = { id: 'p9', modulos: ['iso', 'privacy'] };
         await abrir('pedidos');
-        expect([...el('c').querySelectorAll('[data-action="escolherAbaTitular"]')].map((b) => b.textContent)).toEqual(['Incidentes (1 · 1 atrasado)']);
+        expect([...el('c').querySelectorAll('[data-action="escolherAbaTitular"]')].map((b) => b.textContent)).toEqual(['Incidentes (2 a tratar · 1 atrasado)']);
     });
     it('ações corretivas nos dois módulos: lista com protocolo -PA, "Nenhuma ação" e cria pela janela, sem CAPA', async () => {
         history.replaceState(null, '', '/privacy');
@@ -955,9 +955,13 @@ describe('pedidos: colunas e filtros da lista (spec 2026-10-19)', () => {
 describe('portal público e tratativas (#14)', () => {
     const esperarEl = async (id) => { for (let i = 0; i < 30 && !el(id); i++) await new Promise((r) => setTimeout(r, 5)); };
 
-    it('a aba de pedidos traz o botão "Link do portal" para quem registra', async () => {
+    it('a aba de pedidos traz "Link do portal" e "Canal do titular" em Mais ações: o cabeçalho tem a ação principal e um menu', async () => {
         await abrir('pedidos');
         expect(el('a').textContent).toContain('Link do portal');
+        expect([...el('a').children].filter((n) => n.matches('button, .mais-acoes')).length).toBeLessThanOrEqual(3);
+        expect(el('a').querySelector('.mais-acoes [data-action="abrirPortalTitular"]')).not.toBeNull();
+        expect(el('a').querySelector('.mais-acoes [data-action="abrirCanalTitular"]')).not.toBeNull();
+        expect(el('a').querySelector(':scope > [data-action="abrirPortalTitular"]')).toBeNull();
     });
 
     it('gerar o link mostra a URL uma vez', async () => {

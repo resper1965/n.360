@@ -171,6 +171,8 @@ async function importarControle(
 
 export type ResumoImportacaoDocumentos = {
   criados: number; ja_existiam: number; versoes: number; ignorados_nao_aplicavel: number; ignorados_sem_texto: number; avisos: string[];
+  /** Cada controle que ficou de fora e por quê: a tela mostra a lista depois de importar. */
+  ignorados: { controle: string; motivo: 'nao_aplicavel' | 'sem_texto' }[];
 };
 
 /**
@@ -207,13 +209,13 @@ export async function importarDocumentos(db: D1Database, projectId: string, ator
     porControle.set(h.control_id, [...(porControle.get(h.control_id) ?? []), { texto: h.policy_text, por: h.created_by }]);
   }
 
-  const resumo: ResumoImportacaoDocumentos = { criados: 0, ja_existiam: 0, versoes: 0, ignorados_nao_aplicavel: 0, ignorados_sem_texto: 0, avisos: [] };
+  const resumo: ResumoImportacaoDocumentos = { criados: 0, ja_existiam: 0, versoes: 0, ignorados_nao_aplicavel: 0, ignorados_sem_texto: 0, avisos: [], ignorados: [] };
   for (const c of controles.results) {
-    if (c.status === 'Not Applicable') { resumo.ignorados_nao_aplicavel++; continue; }
+    if (c.status === 'Not Applicable') { resumo.ignorados_nao_aplicavel++; resumo.ignorados.push({ controle: c.title, motivo: 'nao_aplicavel' }); continue; }
     if (c.ja) { resumo.ja_existiam++; continue; }
 
     const feito = await importarControle(db, projectId, c, porControle.get(c.id) ?? [], ator);
-    if (!feito) { resumo.ignorados_sem_texto++; continue; }
+    if (!feito) { resumo.ignorados_sem_texto++; resumo.ignorados.push({ controle: c.title, motivo: 'sem_texto' }); continue; }
     resumo.criados++;
     resumo.versoes += feito.versoes;
   }

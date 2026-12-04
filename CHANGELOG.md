@@ -12,6 +12,46 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: Etapa 4, n.iso e modal de decisão do cliente
+
+- **Modal único (UX-T15):** título e "Fechar" na mesma linha, fixos ao rolar (o título do conteúdo fica só para o leitor de tela, que continua nomeando o diálogo); o conteúdo rola por baixo; "Fechar" com alvo de 44 px; `.modal-rodape` prende as ações ao fim.
+- **Decisão do cliente (CL-ped-01/02, D-07):** o resumo vem primeiro e recebe o foco, uma rolagem só, "Recusar" e "Aprovar" no rodapé fixo (primeira tela a 1280×800 e a 375 px); nível e estratégia do risco em português. Senha e hash seguem como antes. A lista de pedidos passa a trazer `ref_id` (`GET /api/v1/pedidos`).
+- **Aprovações (4.6, D-07):** o item vira "Aprovações", com contagem do que espera a pessoa (menu e menu de conta); a ficha do documento e do risco mostram a faixa "Aguardando você" com "Abrir o pedido".
+- **Controles (ISO-CONTROLS-01/02):** busca por código ou nome ("A.8.2"), filtro de Estado, ordem natural do Anexo A (A.5.2 antes de A.5.10), selo como o da SoA e código sem repetição.
+- **Importação de políticas (ISO-DOCUMENTOS-01/02/04):** o resultado fica na tela com a lista de ignorados e o motivo (`ignorados` em `POST .../documentos/importar`) até a pessoa fechar; "Nova política" é o único primário ("Novo documento" vai para "Mais ações"); Dono e Aprovação somem quando só têm "—". Organizar políticas: o cliente ganha o caminho para Políticas e normas.
+- **Selos honestos (D-04):** a SoA diz "N% definidos como aplicáveis"; a régua do Painel diz que conta passos do plano; a lista de CAPA marca "Vencida" pela regra do Painel (concluída com prazo passado não é atraso); Governança mostra o bloqueio de assinatura num bloco de alerta; Contexto só liga "Salvar alterações" com mudança e mostra "Salvo às hh:mm"; textos de exemplo sem AWS; Novo risco com escala 1 a 5 nomeada e rodapé fixo; lista sem registro esconde busca e filtros.
+- **Levantamento a 375 px (ISO-ASSESSMENT-DETAIL-01):** só o bloco atual ("Bloco N de M"), formulário na largura toda.
+- Não entram (Baixa ou decisão futura): agrupar Organizar políticas por tema, exportar a lista de ignorados, aviso ao sair do Contexto com alteração, CL-ped-03 (conferir substituição ao listar), progresso por bloco do Levantamento.
+
+### UX: Etapa 6, aceite da proposta e canal do titular
+
+- **Aceite da proposta em dois passos (D-06):** "Revisar o aceite" mostra o resumo (número, valor, nome, cargo e e-mail do comprovante) e só "Confirmar o aceite" envia; "Corrigir os dados" volta aos campos. O documento continua à vista depois do aceite, com "Imprimir cópia" e "Baixar cópia", inclusive ao reabrir o link. O bloco de assinatura em papel das próximas propostas sai marcado como "opcional". A rota pública `ver` passa a devolver o valor (o total que o documento já mostra) e, na proposta aceita, o documento.
+- **Comprovante do aceite por e-mail:** ao aceitar pelo link, o signatário recebe número, revisão, nome, cargo, data e o hash SHA-256 do documento. A falha do envio não desfaz o aceite. Amostra em `docs/design/emails/comprovante-aceite.*`.
+- **Canal do titular (D-09):** a página abre validando o link (link inválido é barrado antes do formulário, nova rota pública `POST /api/v1/public/titular-pedidos/portal`) e mostra o controlador, o encarregado e a data prevista da resposta.
+- **Relatórios RoPA e RIPD (D-27):** "Gerado em dd/mm/aaaa às hh:mm (Brasília) por …" e selo "Rascunho" enquanto faltar assinatura ou aprovação do DPO.
+- **Portal do auditor (D-26):** data e hora do retrato, resumo por status, âncoras por norma e exportação da SoA em CSV (com o retrato em cada linha e proteção contra fórmula de planilha).
+- **Pedidos do titular:** o cabeçalho fica com a ação principal e uma só "Mais ações" (Link do portal e Canal do titular), em vez de até quatro botões em várias linhas.
+- Playwright aceita `PW_PORT` para servir o build em outra porta.
+
+### UX: Etapa 3, n.privacy
+
+- **V-09 conferida (sem mudança no servidor):** `somarPrazo` (`src/services/parametros-legais.ts`) conta `dias_uteis` pelo calendário de São Paulo, pula sábado, domingo e feriado nacional (inclui 20/11 e a Sexta-feira Santa) e a tela usa o mesmo espelho (`hoje.js`); `test/titular-registros.test.ts` já cobre os dois lados. Por isso a lista mostra a data-limite e "em N dias / há N dias" (dias corridos até a data que o servidor calculou em dias úteis). Ponto facultativo e feriado local seguem de fora até o jurídico confirmar.
+- **Prazos (3.1):** pedido aberto mostra data-limite e delta; a ANPD do incidente também. A aba conta o mesmo que o selo do menu (aberto com prazo vencido ou em 7 dias; comunicação pendente) e diz "N a tratar · R atrasados".
+- **Incidente (3.2):** a faixa "Comunicação à ANPD atrasada" (e "até hoje") ganha o botão "Registrar comunicação", que abre a aba Comunicação; "Registrar incidente" abre com a ciência de hoje (D-08) e, ao registrar, abre a ficha e o formulário de classificação.
+- **RIPD (3.3, D-16):** barra "N de 8 campos obrigatórios" com o que falta; "Assinar" e "Pedir aprovação" ficam desligados até completar; só a assinatura aprova. A trava vale também no servidor (`faltamNoRipd`): assinar RIPD incompleto ou pedir aprovação dele responde 422 com o que falta; o nome vale com `system_name` ou `processing_name`.
+- **Fornecedores e RoPA (3.4):** lista em cinco colunas (Fornecedor com CNPJ, Criticidade, Avaliação com "vale até", O que falta, Ações); "Vigente" com pendência vira "Vigente, incompleto". A atividade do RoPA abre pelo link `?tela=ropa-atividade&ropa=<id>`. A leitura separada da edição já vem do papel (`podeEscrever`): quem só lê abre a ficha sem os controles de edição.
+- **Encarregado (3.5, D-10):** sem encarregado, "Indicar o encarregado" é o "Primeiro passo" do painel, antes dos pedidos atrasados, e a ação principal. "DPO" em campo próprio já existe nos Dados da empresa. Painel do administrador do cliente coberto por E2E a 1280 e 375 px (`painel-orgadmin.spec.js`).
+- **Rótulos por módulo (3.6, D-11, D-12):** Políticas no n.privacy mostra "N de M requisitos da LGPD cobertos" (não os controles da ISO); Cobertura da LGPD não lista a fonte da ONS; treinamento sem "Meta ISO 27001"; "Atividades de tratamento" como nome único no menu; RIPD por extenso na primeira ocorrência.
+
+### UX: Etapa 2, n.ot
+
+- Desvios: um botão visível por linha ("Tratar") e "Mais ações" com uma linha de consequência por verbo (Criar ação corretiva, Aceitar temporariamente, Regularizar ou Registrar achado, Ver achado); desvio de ativo diz "Ativo fora do inventário", fabricante, zona e portas, sem IP nem MAC (V-13 conferida: `GET /ot/desvios` já devolvia tipo, fabricante e portas ao técnico, agora com teste de contrato); filtrar mantém o foco no select.
+- Base: o modal de aprovar mostra "Resumo: N zonas, N ativos, N não verificados" antes do sim; o consultor lê o nome do Gestor ARCiber ("Aguardando A. Usuário aprovar a base"; `gestor_nome` em `GET /ot/sites/:id/situacao`, só com a base em aprovação).
+- Sites: a lista ganha a coluna Situação (área e etapa, preenchida sem bloquear a lista); sem site atribuído, "Nenhum site foi atribuído a você. Peça ao administrador"; prazo da ONS só diz "Vencido há N dias" (singular e plural certos) depois que o projeto começou (site, zona ou ativo cadastrado), antes diz "Conta a partir do início do projeto"; revogar sonda pede o nome digitado.
+- Painel: "Em dia" só sem pendência aberta (desvios abertos e itens exigidos do assessment, contados mesmo para quem não os vê); o papel sem sondas lê "A saúde das sondas não é visível para o seu papel".
+- Relatório de conformidade impresso: A4 paisagem, `colgroup` nas 9 colunas (Justificativa com a maior fatia) e cabeçalho repetido em cada página.
+- Decisões (menor mudança, D-20 a D-22): "pendência exigida" = desvios abertos + itens do assessment sem preencher ou a confirmar; "projeto iniciado" = ao menos um site, zona ou ativo (não há data de início no cadastro); "Sites em implantação" continua na tela Implantação (a lista única é a de Sites, com a Situação); a identidade do ativo no desvio não traz zona quando o ativo ainda não está no inventário.
+
 ### UX: Etapa 1, fechar a Onda 1
 
 - Tabelas viram cartões no celular (≤640 px) em Evidências, Propostas, Incidentes, Pedidos do titular, Desvios, Assessment e Sites do n.ot: a ação principal e o prazo aparecem sem rolar (`renderCartoes`); acima de 640 px nada muda.
