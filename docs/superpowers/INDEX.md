@@ -72,5 +72,6 @@ de apoio, não desenho de construção), **substituída**.
 | 2026-11-19 | [Saída do GitHub Actions](plans/2026-11-19-saida-do-github-actions.md) | para aprovação, não executado | `deploy.yml` e `db-migrate.yml` seguem ativos |
 | 2026-11-20 | [Lote 3 dos pontos menores e PR4 do canal](plans/2026-11-20-lote3-e-canal-pr4.md) | aprovado, a executar | #604 (`5b17283`) |
 | 2026-11-20 | [Painéis do n.ot](plans/2026-11-20-paineis-do-n-ot.md) | PR 1 a 4 construídos; PR 5 é esboço, não executado | #611, #616, #618, #619; spec acima |
+| 2026-12-04 | [UX/UI: plano de execução](plans/2026-12-04-ux-execucao.md) | em execução: painel na seção 1 do plano | auditoria em [`../auditoria-ux/`](../auditoria-ux/PLANO-UX-UI.md); #657, #659, #662, #663, #667, #668 |
 
 Planos executados de outubro e novembro: [`../arquivo/README.md`](../arquivo/README.md).

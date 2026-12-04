@@ -1,0 +1,198 @@
+# UX/UI do n.360 — plano de execução
+
+> **Para agentes:** SUB-SKILL OBRIGATÓRIA: superpowers:subagent-driven-development. Este arquivo é a fonte única do que fazer e do estado. Ao retomar uma sessão, leia a seção 1 (painel) e a seção 3 (rito) e siga do primeiro item em aberto. Cada etapa é um PR e abre com o seu plano de passos de código em `docs/superpowers/plans/AAAA-MM-DD-ux-etapa-<n>-<nome>.md` (skill writing-plans).
+
+**Objetivo:** corrigir os achados de severidade crítica, alta e média da auditoria de UX/UI do n.360, alinhados ao NESS Design System 2.5, em 9 PRs.
+
+**Arquitetura:** uma etapa por módulo ou camada; cada etapa é um PR com um implementador, uma revisão independente com Chrome real, uma rodada do Codex e um gate. Etapas de módulos diferentes andam em paralelo (2 PRs abertos).
+
+**Stack:** Cloudflare Worker (Hono) + D1; frontend em JS puro com Vite; testes com Vitest (`frontend/test`, `test/`) e Playwright (`frontend/e2e`); gate em `scripts/ci/gate.sh`.
+
+**Especificação:** `docs/auditoria-ux/PLANO-UX-UI.md` (auditoria: 263 achados com ID, severidade, evidência e correção; decisões D-01 a D-32 na seção 5 e 10) e `docs/auditoria-ux/analise/*.md` (evidência por área: `iso`, `privacy`, `ot`, `n360`, `publicas`, `cliente-leitor`, `entrada`). Design system: https://claude.ai/artifact/PMe52mzA3MzMGUVZYzRet5 (versão 2.5.0).
+
+---
+
+## 1. Painel de execução
+
+Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
+
+| # | Etapa | Estado | PR | Merge |
+|---|---|---|---|---|
+| P1 | Design system 2.5 (token, saída animada, tabelas, 320 px) | aprovado, gate verde em `150809031b1154117fee5728b108d945d556b927`, aguarda `gate/local` | #670 | |
+| P2 | PR-02: estados vazio, erro e carregando | aprovado, branch `claude/ux-pr02-estados`; abre PR após o merge do P1 | | |
+| 0 | Gate automático no Actions | workflow na `main` (`.github/workflows/gate.yml`), aguarda a variável `GATE_NO_ACTIONS` | | |
+| 1 | Fechar a Onda 1 e pendências de revisão | a iniciar | | |
+| 2 | n.ot | a iniciar | | |
+| 3 | n.privacy | a iniciar | | |
+| 4 | n.iso e modal de decisão do cliente | a iniciar | | |
+| 5a | Menu por papel e "onde estou" | a iniciar | | |
+| 5b | Início e aterrissagem por papel | a iniciar | | |
+| 6 | Aceite da proposta e canal do titular | a iniciar | | |
+| 7 | Segurança: escrita do leitor e exportação | a iniciar | | |
+
+**Já na `main`** (`bba193fd366eb1edfc1aa21d8f3f1e504acaab42`, em produção): Onda 0 (#657), E-1 sessão e retorno (#659), PR-31 leitor somente leitura no front (#662), lote de públicas, relatórios e e-mails (#663), lote de CSS e menu do celular conforme o DS 2.5 (#667), workflow do gate (#668).
+
+**Ordem:** P1 → P2 → Etapa 0 → Etapa 1 → (2 ‖ 3) → (4 ‖ 6) → (5a ‖ 7) → 5b.
+
+**Reserva** (entra quando houver pedido): seção 6 do `PLANO-UX-UI.md`, linhas PR-18, PR-28, PR-29, PR-30 e os itens de severidade baixa.
+
+## 2. Papéis
+
+| Quem | Faz |
+|---|---|
+| Dono | Cria a variável `GATE_NO_ACTIONS` (Etapa 0); grava `gate/local` enquanto o Actions estiver desligado; decide os padrões marcados "dono confirma"; segura os merges de outras frentes na `main` enquanto houver PR de UX em gate |
+| Agente coordenador | Despacha implementador e revisor, roda o gate local quando o Actions estiver desligado, abre o PR, responde ao Codex, faz o squash-merge e confere o deploy |
+| Implementador (subagente) | Escreve o plano da etapa e implementa em worktree própria, com TDD e um commit por tarefa |
+| Revisor (subagente opus) | Lê o diff, prova no Chrome o que é visual, roda a suíte e responde "aprovado" ou "bloqueado" |
+
+## 3. Rito de cada etapa
+
+1. **Worktree e branch.** `cd /home/user/n.360 && git fetch origin main && git worktree add /home/user/wt-ux-<n> -b claude/ux-etapa-<n>-<nome> origin/main`; ligar `node_modules` e `frontend/node_modules` por symlink a `/home/user/n.360`.
+2. **Plano da etapa.** O implementador lê a especificação dos itens (IDs da seção 5 abaixo), confere cada `arquivo:linha` no código atual e escreve `docs/superpowers/plans/AAAA-MM-DD-ux-etapa-<n>-<nome>.md` com passos de código e de teste.
+3. **Implementação.** TDD: teste que falha, correção, teste que passa, commit. Testes de fonte usam `import.meta.glob(..., { query: '?raw', eager: true })`. Vitest sempre com `--maxWorkers=2`, uma execução por vez. Suíte inteira do frontend verde (`cd frontend && npx vitest run --maxWorkers=2`) e os testes de servidor dos arquivos tocados (`npx vitest run test/<arquivo> --maxWorkers=2`). E2E dos specs tocados: `cd frontend && npx vite build && CI=1 npx playwright test e2e/<spec> --workers=1`.
+4. **Commits.** Cada mensagem termina com `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>` e `Claude-Session: https://claude.ai/code/session_01UEbxiCMkH9iY67oGxibHpT`. Conferir `git branch --show-current` antes de cada commit e push; push com `git push -u origin <branch>`.
+5. **PR aberto como pronto** logo que a suíte passa, para o Codex revisar em paralelo com o revisor: `gh api -X POST repos/resper1965/n.360/pulls -f title=... -f head=<branch> -f base=main -F draft=true -F body=@<arquivo>` e em seguida `gh api -X POST repos/resper1965/n.360/pulls/<n>/ccr/ready_for_review`; assinar com `subscribe_pr_activity`. O corpo segue `.github/pull_request_template.md` e termina com `🤖 Generated with [Claude Code](https://claude.com/claude-code)` e o link da sessão.
+6. **Revisão independente** (subagente opus, só leitura): diff contra `origin/main`, Chrome real para menu, modal, foco, 320 e 375 px (servir `frontend/dist` numa porta diferente da 8787), suíte inteira, primeira linha "aprovado" ou "bloqueado".
+7. **Um push de correções** com os achados do revisor e do Codex (responder em cada thread do Codex com o SHA da correção e o rodapé `_Generated by [Claude Code](https://claude.ai/code)_`). Re-revisão quando houve bloqueio.
+8. **Atualizar com a `main`.** `git fetch origin main && git merge origin/main`; no conflito de `CHANGELOG.md`, manter os dois lados.
+9. **Gate.**
+   - Actions ligado: o workflow roda sozinho no push e grava `gate/local` no SHA da cabeça; conferir com `gh api repos/resper1965/n.360/commits/<sha>/status --jq .state`.
+   - Actions desligado: em `/home/user/n.360`, `git checkout --detach <sha>`, `rmdir /tmp/gate.lock` se sobrou de um gate anterior, e `setsid nohup bash -c 'bash scripts/ci/gate.sh > <scratchpad>/gate-<n>.txt 2>&1; echo EXIT=$? >> <scratchpad>/gate-<n>.txt' &`; acompanhar com Monitor (`until grep -q '^EXIT=' ...`) mantendo a vez ativa até o `EXIT=`. Um gate por vez na máquina. Encerrar um gate pelo grupo de processos do próprio PID (`kill -- -<pgid>`). Com `EXIT=0`, passar ao dono o comando: `gh api -X POST repos/resper1965/n.360/statuses/<sha completo copiado de git rev-parse> -f state=success -f context=gate/local -f description="gate de nuvem verde"`.
+10. **Merge.** Conferir `gate/local=success` e `mergeable_state=clean`; `gh api -X PUT repos/resper1965/n.360/pulls/<n>/merge -f merge_method=squash -f sha=<sha>`; conferir `curl -s https://n360.ness.com.br/health` com o SHA do merge.
+11. **Painel.** Atualizar a seção 1 deste arquivo no PR da etapa seguinte.
+
+Se a `main` andar com o gate em curso, repetir os passos 8 e 9 no SHA novo.
+
+## 4. Regras do trabalho
+
+- Design system 2.5: raio 0, superfície chapada com hairline de 1px, um accent `#00ADE8` (como texto, `--accent-text`), carregando em skeleton, movimento de até 250 ms, teclado com resposta imediata, texto em português com acento.
+- Dados de exemplo fictícios em código, teste, doc e commit (`Cliente Exemplo`, `A. Usuário`).
+- Dois PRs de UX abertos por vez.
+- Toda mudança visível nasce com teste que falha antes; o que depende de navegador é provado no Chrome pela revisão.
+- Mensagem de erro diz a consequência e traz "Tentar de novo"; 403 explica o alcance do papel.
+- Mudança de permissão no servidor acontece na Etapa 7, com teste por rota e revisão de segurança.
+- Itens de cada etapa: linhas de severidade Crítica, Alta e Média do módulo em `docs/auditoria-ux/PLANO-UX-UI.md`, seção 4.
+
+## 5. Etapas
+
+### P1 e P2 — Fila de partida
+
+- [ ] P1: dono grava `gate/local` em `150809031b1154117fee5728b108d945d556b927`; coordenador faz o squash-merge do #670 e confere o `/health`.
+- [ ] P2: em `/home/user/wt-pr02` (branch `claude/ux-pr02-estados`): `git merge origin/main` (CHANGELOG com os dois lados); acrescentar o texto "Carregando…" aos três `.loading` de modal (`frontend/src/views/security.js:39`, `bancada.js:529`, `compliance.js:85`) e uma rota própria para `sem-acesso-produto` que chama `semAcesso(c)` (`frontend/src/globals.js:~1732`, `router.js`), cada um com teste; abrir o PR; gate; merge.
+
+### Etapa 0 — Gate automático no Actions
+
+**Entrega:** o `gate/local` passa a ser gravado pelo workflow em cada PR.
+
+- [ ] Dono: `gh variable set GATE_NO_ACTIONS --body true --repo resper1965/n.360`.
+- [ ] Coordenador: PR de teste com uma linha em `docs/runbook-publicacao.md`; conferir em `gh api repos/resper1965/n.360/commits/<sha>/statuses` a sequência `pending` → `success` gravada pelo Actions; medir a duração no runner.
+- [ ] Coordenador: segundo commit no mesmo PR com um teste que falha de propósito; conferir `failure`; reverter o commit e conferir `success`; merge do PR de teste.
+- [ ] Atualizar `AGENTS.md` (~linha 1159, "gravado pelo gate.sh") e `docs/runbook-publicacao.md` com o fluxo novo; registrar a duração medida.
+- [ ] Padrão adotado para o risco de um PR editar o próprio workflow: o dono revisa todo diff em `.github/` e `scripts/ci/` (dono confirma).
+
+**Aceite:** dois PRs seguidos entram com `gate/local` gravado pelo Actions.
+
+### Etapa 1 — Fechar a Onda 1 e pendências de revisão
+
+**Branch:** `claude/ux-etapa-1-onda1`. **Itens:** PR-06, PR-07, PR-20 e pendências.
+
+| Tarefa | Arquivos | Teste | Aceite |
+|---|---|---|---|
+| 1.1 Helper `renderCartoes` e cartões ≤640 px em Evidências, Propostas e Incidentes (UX-T02 etapa 2A) | `frontend/src/ui.js`, `views/compliance.js`, `grc.js`, `titular.js`, `style.css` | U do helper; E2E a 375 px: cada cartão mostra a ação e o prazo | "Assinar" e o prazo da ANPD visíveis a 375 px |
+| 1.2 Cartões em Desvios, Assessment e Sites (etapa 2B) | `views/ot-desvios.js`, `ot-assessment.js`, `ot.js` | `frontend/e2e/ot.spec.js` a 375 px | ação visível a 375 px |
+| 1.3 Entrada: erro de senha junto do campo, auxiliar `marcarErro` (N360-auth-03/06/08, UX-T06) | `frontend/login.html`, `views/security.js`, `style.css` | U `marcarErro`; `frontend/e2e/login-desafio.spec.js` | campo com `aria-invalid` e mensagem ligada por `aria-describedby` |
+| 1.4 SoA: a justificativa compara com o último valor enviado | `frontend/src/globals.js:~30` | U: A→B, sair, A, sair antes do primeiro PUT terminar: o segundo envio acontece | servidor e tela com o mesmo valor |
+| 1.5 Menu do celular: Shift+Tab a partir de `#abrir-menu` com a gaveta fechada segue para o elemento anterior da página | `frontend/src/gaveta.js`, `style.css` | E2E a 375 px | o foco passa por fora da gaveta fechada |
+| 1.6 `ot-agente`: erro com "Tentar de novo" | `frontend/src/views/ot*.js` (tela do agente de coleta) | U com API em 500 | `.error-state` com botão |
+| 1.7 `assessment-detail`: definir `ASSESSMENT_BLOCKS` | `frontend/src/views/commercial.js:297` | U: a tela desenha com um levantamento de exemplo | tela abre com dados |
+
+### Etapa 2 — n.ot
+
+**Branch:** `claude/ux-etapa-2-not`. **Itens:** PR-08, PR-09, PR-10 (crítica, alta e média de `OT-*`). **Decisões aplicadas:** D-20, D-21, D-22, D-04. **Abertura:** conferir que `GET /ot/desvios` devolve tipo, fabricante e zona do ativo sem IP e MAC (V-13).
+
+| Tarefa | Arquivos | Teste | Aceite |
+|---|---|---|---|
+| 2.1 Desvios: um botão "Tratar" e "Mais ações" com uma linha por verbo; identidade do ativo; foco mantido ao filtrar; erro com "Tentar de novo" | `views/ot-desvios.js`, `ot.js`, serviço de desvios | U: 1 botão visível por linha; E2E: filtrar mantém o foco no select; U servidor do contrato do GET | desvio de ativo mostra tipo, fabricante e zona |
+| 2.2 Base: modal de aprovação com resumo (zonas, ativos, não verificados); consultor vê o nome do Gestor | `views/ot-base.js`, `ot-site.js`, `ot-configuracao.js` | U do resumo; E2E: aprovar mostra as contagens | contagens no modal antes de confirmar |
+| 2.3 Sites numa lista com coluna Situação; "nenhum site foi atribuído a você; peça ao administrador"; "Vencido" a partir do início do projeto; revogar sonda por digitação | `views/ot.js`, `ot-site.js` | U por estado; E2E da lista | uma lista para Implantação e Operação |
+| 2.4 Painel: "Em dia" somente com zero desvio aberto e zero pendência exigida; papel sem sondas lê "não visível para o seu papel" | `frontend/src/views/painel.js`, `src/services/painel.ts:76-79` | U servidor `test/painel-ot-*.test.ts` | Painel coerente com a aba Desvios |
+| 2.5 Relatório impresso: A4 paisagem, `colgroup`, `thead` repetido | `views/ot-relatorio.js`, `ot-saidas.js` | U do HTML; PDF gerado no Chrome pela revisão | cabeçalho inteiro e coluna Justificativa legível |
+
+### Etapa 3 — n.privacy
+
+**Branch:** `claude/ux-etapa-3-privacy`. **Itens:** PR-11, PR-12, PR-13 (crítica, alta e média de `PRV-*`, `CL-ropa-*`). **Decisões:** D-08, D-10, D-11, D-12, D-16. **Abertura:** conferir o cálculo de prazo em dias úteis com feriados no servidor (V-09) e registrar o resultado no plano da etapa; a partir dele, mostrar a data-limite e "há N dias".
+
+| Tarefa | Arquivos | Teste | Aceite |
+|---|---|---|---|
+| 3.1 Prazos: data-limite nas listas de pedidos e incidentes; selo do menu igual à contagem da aba | `views/titular.js`, `selos-menu.js` | U `diasAte(prazo)`; U de contrato menu = aba | mesmas contagens no menu e na aba |
+| 3.2 Faixa "Comunicação à ANPD atrasada" com botão "Registrar comunicação"; incidente abre com o mínimo ("Ciência = agora") e pede a classificação em seguida | `views/titular.js:~565` | U da faixa; E2E do registro | botão na faixa |
+| 3.3 RIPD: barra "N de M campos", aprovação exige os obrigatórios, só a assinatura aprova | `views/ripd-ficha.js`, `privacy.js` | `frontend/e2e/ripd-ficha.spec.js` | RIPD incompleto mostra o que falta |
+| 3.4 Terceiros em 5 colunas; "Vigente" coerente com as faltas; RoPA com `?ropa=<id>` na URL e leitura separada da edição | `views/terceiros.js`, `privacy.js` | `fornecedores.spec.js`, `ropa-abas.spec.js` | ficha do RoPA abre pelo link |
+| 3.5 Encarregado como primeiro passo quando falta, DPO em campo próprio, painel do orgadmin sem corte | `views/encarregado*.js` | E2E do painel como orgadmin | painel inteiro a 1280 e 375 px |
+| 3.6 Régua e metas por módulo: n.privacy mostra os requisitos da LGPD; "Atividade de tratamento" como nome único; RIPD por extenso na primeira ocorrência | `views/privacy.js`, `documentos.js`, `training.js`, `rotulos.js` | U dos rótulos por módulo | régua do n.privacy com requisitos da LGPD |
+
+### Etapa 4 — n.iso e modal de decisão do cliente
+
+**Branch:** `claude/ux-etapa-4-iso`. **Itens:** PR-14, PR-15, PR-16, PR-32 (crítica, alta e média de `ISO-*`, `CL-ped-*`). **Decisões:** D-04, D-07, D-13, D-17. **Depende de:** Etapa 1.
+
+| Tarefa | Arquivos | Teste | Aceite |
+|---|---|---|---|
+| 4.1 Controles com busca e ordem natural (A.5.2 antes de A.5.10) | `views/compliance.js`, `lista.js` | U da ordenação; `frontend/e2e/listas.spec.js` | achar "A.8.2" digitando |
+| 4.2 Importação de documentos: resultado fica na tela com a lista de ignorados e o motivo | `views/documentos.js`, `organizar-politicas.js` | U do resultado persistido | lista de ignorados visível após importar |
+| 4.3 Selos honestos: "100% definidos como aplicáveis"; régua de fases coerente com "Em operação"; CAPA e Painel com a mesma regra de atraso; bloqueios de assinatura em destaque | `views/compliance.js`, `painel.js`, `monitor.js`, `grc.js` | U dos rótulos e da regra | cobertura expressa aplicabilidade, implementação e evidência em separado |
+| 4.4 Levantamento a 375 px e cabeçalho do modal com título e Fechar numa linha | `views/assessment*.js`, `ui.js:~45`, `style.css:~465` | E2E a 375 px; U do cabeçalho; foco, Esc e retorno dos modais | `assessment-detail` utilizável a 375 px |
+| 4.5 Modal de decisão: resumo primeiro, rodapé fixo com Aprovar e Recusar, foco inicial no resumo, rótulos em português; fluxo de senha e hash preservado | modal de pedido (`views/meus-pedidos.js` ou equivalente), `ui.js`, `style.css` | U a 1280×800 e 375; E2E `n360.spec.js` abre o pedido e acha "Aprovar" na primeira tela | ações na primeira tela |
+| 4.6 Caminho único "Aprovações" com contagem e faixa "Aguardando você" na tela de origem | `views/*` de pedidos, menu | U da contagem | um caminho para aprovar |
+
+### Etapa 5a — Menu por papel e "onde estou"
+
+**Branch:** `claude/ux-etapa-5a-menu`. **Itens:** PR-17 e E-3 (`N360-shell-*`, UX-T09, UX-T19, UX-T20, ENT-02, ENT-03, ENT-04, ENT-08, ENT-10). **Decisões:** D-02 fase 1, D-31 (item "Dados de titular" visível a quem a rota aceita), 10.1.
+
+| Tarefa | Arquivos | Teste | Aceite |
+|---|---|---|---|
+| 5a.1 Menu mostra a cada papel os itens que a rota aceita; item de projeto fica desabilitado com explicação quando falta projeto | `frontend/login.html`, `produto.js:~331-350`, `globals.js` | E2E novo `frontend/e2e/menu-papeis.spec.js`, por papel | todo item do menu abre uma tela com conteúdo |
+| 5a.2 Itens do menu como `<a href>` com `aria-current`; sino como `<button>` com `aria-expanded` e Esc | `login.html`, `globals.js`, `router.js` | U dos atributos; E2E por teclado | menu e sino operáveis por teclado |
+| 5a.3 Seletor de módulo na barra lateral em toda tela de módulo, com todos os módulos da pessoa; logo como link para o Início; título indica o módulo | `login.html`, `produto.js` | E2E: do n.privacy chega ao n.ot por qualquer tela | módulo atual sempre visível |
+| 5a.4 Seletor de projeto: com vários projetos e nenhum ativo, pergunta qual; no hub, some | `globals.js:~1670`, `project.js` | U do início sem projeto ativo | o usuário escolhe o projeto |
+| 5a.5 Glossário de nomes do menu (Agentes, Identidade, Usuários, Configuração comercial) | `login.html`, `rotulos.js` | U dos rótulos | um nome por item |
+
+### Etapa 5b — Início e aterrissagem por papel
+
+**Branch:** `claude/ux-etapa-5b-inicio`. **Itens:** PR-19, E-2, E-4 a e b (`N360-inicio-*`, ENT-01, ENT-06, ENT-07, ENT-09, ENT-11). **Decisões:** D-03, D-29. **Padrões adotados (dono confirma):** aterrissa no último módulo e projeto usados; com um projeto e um módulo vai direto ao módulo; os três módulos são frentes de uma casca só; MFA segue opcional; teto de 24 h com reautenticação no lugar; nome "Projeto"; link de e-mail para outro projeto pergunta antes de trocar; comercial com seção própria no hub.
+
+| Tarefa | Arquivos | Teste | Aceite |
+|---|---|---|---|
+| 5b.1 Texto do `/` cita n.iso, n.privacy e n.ot e define projeto e módulo | `frontend/src/produto.js:~328` | U do texto | os três módulos na abertura |
+| 5b.2 Aterrissagem por papel (consultor: último módulo e projeto; comercial: seção Comercial; 1 projeto × 1 módulo: direto) | `globals.js:~1620-1690` (`initApp`) | U por papel; E2E das 5 personas com um toque a menos que na `analise/entrada.md` | primeira ação útil em menos toques |
+| 5b.3 Início por papel: consultor com filtro "só atrasados" e ordem por prazo; dirigente de organização direta com trilho de um passo; técnico com os itens que tem | `views/painel.js`, `painel/produto.js` | U por papel; E2E a 375 px sem texto sobreposto | Início do dirigente com "criar o primeiro projeto" |
+| 5b.4 Marca e título certos no primeiro quadro; chamadas de carga por papel (hub e técnico só as suas) | `login.html` (script inline), `globals.js` (`loadAll`) | teste de rede por papel | primeiro quadro com a marca do módulo |
+| 5b.5 Organizações, Identidade, Agentes (endereço n.360) e Usuários (papel em português) | `views/organizacoes.js`, `admin.js`, `conectar-agente.js` | U dos rótulos e do comando | comando do agente com o domínio n.360 |
+
+### Etapa 6 — Aceite da proposta e canal do titular
+
+**Branch:** `claude/ux-etapa-6-publicas`. **Itens:** PR-26, PUB-SOL-01/02, PUB-REL (metadados), D-26. **Decisões:** D-06, D-09, D-26, D-27. **Abertura:** conferir o que `public-propostas.ts` envia ao aceitar (V-10). A revisão inclui `docs/agente/seguranca.md`.
+
+| Tarefa | Arquivos | Teste | Aceite |
+|---|---|---|---|
+| 6.1 Aceite em dois passos com resumo (número, valor, nome, cargo); documento visível após o aceite com "Baixar/Imprimir cópia" | `frontend/public/proposta.js:~165-185` | U do passo de revisão | resumo antes de confirmar |
+| 6.2 Comprovante por e-mail ao signatário com número, hash e data | `src/routes/public-propostas.ts`, `src/services/emails.ts` | U servidor do envio; amostra em `docs/design/emails/` | e-mail de comprovante enviado |
+| 6.3 Canal do titular identifica controlador e encarregado e mostra a data prevista; link inválido é barrado ao abrir | `frontend/public/solicitacao.js`, API de abertura | U servidor: abertura devolve organização e canal; U da página | titular sabe a quem entrega os dados |
+| 6.4 Relatórios RoPA e RIPD com "Gerado em… por…" e selo de pendência com assinatura faltando | `src/routes/ropa.ts`, `platform.ts` | `test/ux-lote-relatorios.test.ts` estendido | relatório com data e autor |
+| 6.5 Portal do auditor com data e hora do retrato, resumo, âncoras e exportação CSV da SoA | `frontend/public/auditor.js` | U da exportação | auditor cita dado com data |
+
+### Etapa 7 — Segurança: escrita do leitor e exportação
+
+**Branch:** `claude/ux-etapa-7-seguranca`. **Decisões:** D-30, D-31. Revisão de segurança dedicada, com um teste de servidor por rota e por papel.
+
+| Tarefa | Arquivos | Teste | Aceite |
+|---|---|---|---|
+| 7.1 Lista de escritas própria do papel leitor (`client`): envia evidência e documento e dá ciência; decisão de pedido e aceite de risco ficam com o colaborador e o gestor | `src/middleware/auth.ts:~398` e rotas de pedidos e de aceite | `test/` por rota: 403 ao leitor, 200 ao colaborador | servidor e front com a mesma regra |
+| 7.2 Assistente em modo leitura para o leitor, com aviso antes de enviar contexto do projeto | rotas de chat, `frontend/src/views/ai-chat*.js` | U servidor e U da tela | leitor consulta sem gravar |
+| 7.3 Front: `somenteLeitura` reflete a lista nova; botões de decisão e de aceite somem para o leitor | `frontend/src/somente-leitura.js`, `grc.js`, modal de pedido | `frontend/test/somente-leitura.test.js` estendido | tela do leitor sem ação que o servidor recusa |
+| 7.4 Exportação do projeto com justificativa e MFA, como a exportação do n.ot, e registro na trilha | rota `GET /projects/:id/export`, tela de exportação | U servidor: exige MFA e justificativa; trilha registra | exportação rastreável |
+
+## 6. Retomada de sessão
+
+1. Ler a seção 1 deste arquivo.
+2. Conferir o estado real: `gh api "repos/resper1965/n.360/pulls?state=open" --jq '.[]|"#\(.number) \(.head.ref) \(.head.sha)"'`, `gh api repos/resper1965/n.360/commits/main --jq .sha` e `curl -s https://n360.ness.com.br/health`.
+3. Seguir o rito da seção 3 a partir do primeiro item em aberto.
