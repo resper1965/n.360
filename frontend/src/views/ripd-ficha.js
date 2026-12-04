@@ -24,6 +24,11 @@ const CAMPOS = [
     ['dpo_opinion', 'Parecer do encarregado (DPO)', 'area'],
 ];
 
+/** Obrigatórios para assinar (D-16): o que um RIPD precisa dizer; o resto é complemento. O servidor ainda não barra: a tela é a trava. */
+const OBRIGATORIOS = ['system_name', 'data_flow_description', 'data_subjects_types', 'personal_data_categories', 'necessity_proportionality', 'risks_identified', 'mitigation_measures', 'residual_risk_level'];
+const rotuloDe = (n) => (n === 'residual_risk_level' ? 'Risco residual' : CAMPOS.find(([x]) => x === n)[1]);
+const faltando = (dp) => OBRIGATORIOS.filter((n) => !String(dp[n] || '').trim());
+
 const podeEditar = () => !!S.user && ['platform_admin', 'consultant', 'consultor', 'consultoria_admin'].includes(S.user.role);
 const podeRevogar = () => !!S.user && (S.user.role === 'platform_admin' || S.user.role === 'org_admin');
 const projetoAtivo = () => S.activeProject || (S.projects || [])[0];
@@ -67,20 +72,25 @@ const papelCiso = () => (produtoAtual() === 'privacy' ? 'Encarregado (DPO)' : 'L
 
 /** Uma assinatura, do encarregado ou da Direção, aprova o RIPD (decisão do dono de 20/10/2026). */
 function assinaturas(dp, projectId, editar) {
+    const falta = faltando(dp);
     const linha = (conteudo) => `<div class="rf-assinatura">${conteudo}</div>`;
     const feitas = [[dp.dpo_signature, papelCiso()], [dp.ceo_signature, 'Direção Executiva']].filter(([nome]) => nome);
     if (feitas.length) return feitas.map(([nome, papel]) => linha(`<span class="t-sucesso">Aprovado por ${escapeHTML(nome)}</span> <span>(${escapeHTML(papel)})</span>`)).join('');
-    const assinar = (papel, role) => linha(`<strong>${escapeHTML(papel)}</strong>${editar ? `<button type="button" class="btn btn-sm" data-action="approveDPIA" data-args='${args(projectId, dp.id, role)}'>Assinar</button>` : ''}`);
-    return `<p class="at-nota">Uma assinatura, do ${escapeHTML(papelCiso())} ou da Direção Executiva, aprova o RIPD.</p>${assinar(papelCiso(), 'ciso')}${assinar('Direção Executiva', 'ceo')}`;
+    const assinar = (papel, role) => linha(`<strong>${escapeHTML(papel)}</strong>${editar ? `<button type="button" class="btn btn-sm" data-action="approveDPIA" data-args='${args(projectId, dp.id, role)}' ${falta.length ? 'disabled' : ''}>Assinar</button>` : ''}`);
+    return `<p class="at-nota">Uma assinatura, do ${escapeHTML(papelCiso())} ou da Direção Executiva, aprova o RIPD.${falta.length ? ` Para assinar, preencha e salve: ${falta.map(rotuloDe).join(', ')}.` : ''}</p>${assinar(papelCiso(), 'ciso')}${assinar('Direção Executiva', 'ceo')}`;
 }
 
 function abaDados(projectId, dp, editar) {
     const trava = editar ? '' : 'disabled';
     const campo = ([nome, rotulo, tipo]) => `<div class="form-group"><label class="form-label" for="rf-${nome}">${rotulo}</label>
         ${tipo === 'area' ? `<textarea class="form-input" id="rf-${nome}" ${trava}>${escapeHTML(dp[nome] || '')}</textarea>` : `<input class="form-input" id="rf-${nome}" value="${escapeHTML(dp[nome] || '')}" ${trava}>`}</div>`;
+    const falta = faltando(dp);
+    const feitos = OBRIGATORIOS.length - falta.length;
     const assinado = !!(dp.dpo_signature || dp.ceo_signature || dp.status === 'Approved');
     return `<div class="at-aba-corpo">
         ${assinado ? '<p class="at-nota" id="rf-aviso-hash" role="note">Este RIPD está aprovado. Mudar qualquer campo desta aba derruba a aprovação e ele volta a rascunho. As respostas das outras abas não afetam a aprovação.</p>' : ''}
+        <div id="rf-progresso" class="at-nota"><div class="progress-bar" role="progressbar" aria-label="Campos obrigatórios preenchidos" aria-valuemin="0" aria-valuemax="${OBRIGATORIOS.length}" aria-valuenow="${feitos}"><div class="progress-fill" style="width:${Math.round(100 * feitos / OBRIGATORIOS.length)}%"></div></div>
+            <strong>${feitos} de ${OBRIGATORIOS.length} campos obrigatórios</strong>${falta.length ? `; faltam: ${escapeHTML(falta.map(rotuloDe).join(', '))}. Só a assinatura aprova o RIPD, e ela pede os campos completos.` : '. Pronto para a assinatura.'}</div>
         ${CAMPOS.slice(0, 10).map(campo).join('')}
         <div class="form-group"><label class="form-label" for="rf-residual_risk_level">Risco residual</label>
             <select class="form-input" id="rf-residual_risk_level" ${trava}>${dp.residual_risk_level ? '' : '<option value="">Não avaliado</option>'}${RISCO_RESIDUAL.map(([v, r]) => `<option value="${v}" ${dp.residual_risk_level === v ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
@@ -93,7 +103,7 @@ function abaDados(projectId, dp, editar) {
         <h3 class="at-sub">Assinaturas do RIPD</h3>
         <div class="at-aba-corpo">${assinaturas(dp, projectId, editar)}
             ${podeRevogar() && assinado ? `<div class="at-acoes"><button type="button" class="btn btn-sm" data-action="revogarDPIA" data-args='${args(projectId, dp.id)}'>Revogar aprovação do RIPD</button></div>` : ''}
-            ${window.podePedirAprovacao && window.podePedirAprovacao(S.user) ? `<div class="at-acoes"><button type="button" class="btn btn-sm" data-action="abrirPedidoAprovacao" data-args='${args(projectId, 'dpia', dp.id)}'>Pedir aprovação</button></div>` : ''}</div>
+            ${window.podePedirAprovacao && window.podePedirAprovacao(S.user) ? `<div class="at-acoes"><button type="button" class="btn btn-sm" data-action="abrirPedidoAprovacao" data-args='${args(projectId, 'dpia', dp.id)}' ${falta.length ? 'disabled' : ''}>Pedir aprovação</button></div>` : ''}</div>
         <div class="at-acoes"><button type="button" class="btn" data-action="openDPIAReport" data-args='${args(projectId, dp.id)}'>Exportar RIPD (PDF)</button>
             <button type="button" class="btn" data-action="baixarWordRipd" data-args='${args(projectId, dp.id)}'>Baixar Word</button></div></div>`;
 }
