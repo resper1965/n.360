@@ -89,8 +89,9 @@ instalar() { # dir nome args-do-npm...
 quer() { [ -z "${GATE_PASSO:-}" ] || [ "$GATE_PASSO" = "$1" ]; }
 
 # --include=dev nas três: com NODE_ENV=production (esta máquina) o npm ci pula as devDependencies e o tsc não acha o vitest.
+# A raiz entra em todo passo: os testes do frontend importam ../src (zod) e o E2E sobe o Worker.
+instalar . "Raiz: instalar" ci --include=dev --no-audit --no-fund
 if quer tipos-e-build; then
-  instalar . "Raiz: instalar" ci --include=dev --no-audit --no-fund
   passo "Tipos" npx tsc --noEmit
 fi
 if quer tipos-e-build || quer e2e; then
@@ -115,7 +116,6 @@ if quer backend; then
   # O teste de desempenho do painel mede tempo de relógio: no meio da suíte paralela ele mede a carga da máquina, não o painel.
   # Sai da rodada principal (filtro por nome, regex) e roda sozinho, com um worker, logo depois (na fatia 1, se houver fatias).
   DESEMPENHO='mediana do painel abaixo de 300 ms'
-  instalar . "Raiz: instalar" ci --include=dev --no-audit --no-fund
   passo "Backend: testes" rodar_vitest . --exclude "nISO/**" --retry=1 --testTimeout=30000 --maxWorkers=${GATE_BACKEND_WORKERS:-8} ${GATE_SHARD:+--shard=$GATE_SHARD} -t "^(?!.*$DESEMPENHO)"
   case "${GATE_SHARD:-1/1}" in 1/*) passo "Backend: desempenho do painel" npx vitest run test/painel.test.ts -t "$DESEMPENHO" --maxWorkers=1 ;; esac
 fi
