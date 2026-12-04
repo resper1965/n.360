@@ -1,6 +1,6 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
-import { escapeHTML, renderDataTable, renderStatusBadge, openModal, showToast, confirmar, formatarData } from '../ui.js';
+import { escapeHTML, renderCartoes, renderMaisAcoes, renderStatusBadge, openModal, showToast, confirmar, formatarData, falhaDeCarga } from '../ui.js';
 import { mensagemDeErro, podeEditarOt, ehGestor, pode, lista, opcoes, semRepetir } from '../ot-comum.js';
 import { hojeSP, emDiasSP } from '../hoje.js';
 import { navigate } from '../router.js';
@@ -28,7 +28,7 @@ export async function montarDesvios(c, a, p, { siteFixo, destacar } = {}) {
     try {
         const [s, d] = await Promise.all([api('GET', `/api/v1/projects/${p.id}/ot/sites`), api('GET', `/api/v1/projects/${p.id}/ot/desvios${q ? `?${q}` : ''}`)]);
         sites = lista(s, 'sites'); desvios = lista(d, 'desvios');
-    } catch (e) { c.innerHTML = `<p class="org-dica" role="alert">${escapeHTML(mensagemDeErro(e, 'Não foi possível carregar os desvios do n.ot.'))}</p>`; return; }
+    } catch (e) { falhaDeCarga(c, a, 'Não foi possível carregar os desvios do n.ot.', e); return; }
     // Sem sonda no site, o vazio vira o próximo passo; a falha da leitura (inclui 403) deixa o texto neutro.
     const abertoPuro = f.situacao === 'aberto' && !f.tipo; // só aí "vazio" quer dizer "nenhum aberto"
     const semSonda = siteFixo && abertoPuro && !desvios.length
@@ -41,8 +41,8 @@ export async function montarDesvios(c, a, p, { siteFixo, destacar } = {}) {
     const sit = Object.entries(SITUACAO).map(([v, [, r]]) => [v, r]);
     c.innerHTML = `<p class="org-header-intro">Tráfego que a sonda viu e que o inventário aprovado não prevê. Trate ou aceite cada desvio; o que ficar fora do inventário continua aparecendo.</p>
         <div class="d-flex gap-3">${filtro('des-f-situacao', 'Situação', 'situacao', sit)}${siteFixo ? '' : filtro('des-f-site', 'Site', 'site_id', sites.map((s) => [s.id, s.nome]))}${filtro('des-f-tipo', 'Tipo', 'tipo', Object.entries(TIPO))}</div>
-        ${renderDataTable(['Tipo', 'Site', 'Origem', 'Destino', 'Protocolo', 'Visto', 'Ocorrências', 'Situação', 'Ações'], desvios.map(linha),
-        vazio)}${semSonda && podeEditarOt() ? '<p><button class="btn" data-action="otTela" data-args=\'["sondas"]\'>Cadastrar sonda</button></p>' : ''}`;
+        ${renderCartoes(['Tipo', 'Site', 'Origem', 'Destino', 'Protocolo', 'Visto', 'Ocorrências', 'Situação', 'Ações'], desvios.map(linha),
+        { ...vazio, acao: 8, prazo: 7, rotulo: 'Desvios' })}${semSonda && podeEditarOt() ? '<p><button class="btn" data-action="otTela" data-args=\'["sondas"]\'>Cadastrar sonda</button></p>' : ''}`;
     const alvo = destacar && c.querySelectorAll('tbody tr')[desvios.findIndex((d) => d.id === destacar)];
     if (alvo) { alvo.setAttribute('aria-current', 'true'); alvo.scrollIntoView?.({ block: 'center' }); }
 }
@@ -50,28 +50,32 @@ export async function montarDesvios(c, a, p, { siteFixo, destacar } = {}) {
 function linha(d) {
     const nome = `${TIPO[d.tipo] || d.tipo} em ${d.site_nome}`;
     const ativo = d.tipo === 'ativo';
-    const sub = [d.ip, d.fabricante, Array.isArray(d.protocolos_portas) ? d.protocolos_portas.map((x) => (x.porta == null ? x.protocolo : `${x.protocolo}:${x.porta}`)).join(', ') : null].filter(Boolean);
     const aberto = d.situacao === 'aberto';
-    const acoes = [aberto && podeEditarOt() && `<button class="btn btn-sm" data-action="otTratarDesvio" data-args='${args(d.id)}' aria-label="${escapeHTML(`Tratar ${nome}`)}">Tratar</button>`,
-        aberto && pode('acao_corretiva') && `<button class="btn btn-sm" data-action="otCriarAcaoDesvio" data-args='${args(d.id)}' aria-label="${escapeHTML(`Criar ação corretiva para ${nome}`)}">Criar ação corretiva</button>`,
-        aberto && ehGestor() && `<button class="btn btn-sm" data-action="otAceitarDesvio" data-args='${args(d.id)}' aria-label="${escapeHTML(`Aceitar temporariamente ${nome}`)}">Aceitar temporariamente</button>`,
-        aberto && podeEditarOt() && (d.achado_id ? `<button class="btn btn-sm" data-action="otRegularizarDesvio" data-args='${args(d.site_id, d.achado_id)}' aria-label="${escapeHTML(`Regularizar ${nome}`)}">Regularizar</button>`
-            : '<span class="org-dica">Sem achado ligado: registre num levantamento pontual.</span>'),
-        d.achado_id && `<button class="btn btn-sm" data-action="otVerAchadoDesvio" data-args='${args(d.achado_levantamento_id, d.site_id)}' aria-label="${escapeHTML(`Ver achado de ${nome}`)}">Ver achado</button>`].filter(Boolean);
+    // Um verbo visível (Tratar, o caminho comum); os outros ficam em "Mais ações", cada um com a consequência numa linha (D-21).
+    const mais = [aberto && pode('acao_corretiva') && { rotulo: 'Criar ação corretiva', sub: 'Abre uma ação no n.iso e acompanha o prazo.', action: 'otCriarAcaoDesvio', args: [d.id] },
+        aberto && ehGestor() && { rotulo: 'Aceitar temporariamente', sub: 'Fecha por até 90 dias; volta a abrir se o prazo vencer.', action: 'otAceitarDesvio', args: [d.id] },
+        aberto && podeEditarOt() && (d.achado_id ? { rotulo: 'Regularizar', sub: 'Envia o achado para aprovação; ao aprovar, o desvio fecha.', action: 'otRegularizarDesvio', args: [d.site_id, d.achado_id] }
+            : { rotulo: 'Registrar achado', sub: 'Registre num levantamento pontual para poder regularizar.', action: 'otTela', args: ['site', d.site_id, 'levantar'] }),
+        d.achado_id && { rotulo: 'Ver achado', sub: 'Abre o levantamento em que ele está.', action: 'otVerAchadoDesvio', args: [d.achado_levantamento_id, d.site_id] }];
+    const tratar = aberto && podeEditarOt() ? `<button class="btn btn-primary btn-sm" data-action="otTratarDesvio" data-args='${args(d.id)}' aria-label="${escapeHTML(`Tratar ${nome}`)}">Tratar</button>` : '';
+    const menu = renderMaisAcoes(mais, { nome });
+    const identidade = ativo ? `<strong>Ativo fora do inventário</strong><div class="org-dica">${escapeHTML([d.ip, d.fabricante || 'Fabricante não identificado', d.origem?.zona].filter(Boolean).join(' · '))}</div>`
+        + (d.protocolos_portas?.length ? `<div class="org-dica f-mono">${escapeHTML(d.protocolos_portas.map((x) => (x.porta == null ? x.protocolo : `${x.protocolo}:${x.porta}`)).join(', '))}</div>` : '') : ponta(d.origem);
     return [escapeHTML(TIPO[d.tipo] || d.tipo), escapeHTML(d.site_nome),
-        ativo ? `${ponta(d.origem)}${sub.length ? `<div class="org-dica f-mono">${escapeHTML(sub.join(' · '))}</div>` : ''}` : ponta(d.origem),
+        identidade,
         ativo ? '—' : ponta(d.destino),
         ativo ? '—' : escapeHTML(`${d.protocolo || '—'}${d.porta == null ? '' : `:${d.porta}`}${d.externo ? ' · externo' : ''}`),
         `${escapeHTML(formatarData(d.primeira_vez))} a ${escapeHTML(formatarData(d.ultima_vez))}`, escapeHTML(String(d.ocorrencias ?? 0)),
         renderStatusBadge(...(SITUACAO[d.situacao] || ['neutral', d.situacao]))
         + (d.aceito_ate ? `<div class="org-dica">até ${escapeHTML(formatarData(d.aceito_ate))}</div>` : '') + (d.nota ? `<div class="org-dica">${escapeHTML(d.nota)}</div>` : ''),
-        acoes.length ? `<div class="d-flex gap-2">${acoes.join('')}</div>` : '—'];
+        tratar || menu ? `<div class="d-flex gap-2">${tratar}${menu}</div>` : '—'];
 }
 
-window.otFiltrarDesvios = (campo) => {
+window.otFiltrarDesvios = async (campo) => {
     const id = { situacao: 'des-f-situacao', site_id: 'des-f-site', tipo: 'des-f-tipo' }[campo];
     S.otDesvioFiltro = { ...S.otDesvioFiltro, [campo]: el(id).value };
-    window.render();
+    await window.render();
+    el(id)?.focus(); // a tela é refeita: sem isto o foco cai no corpo
 };
 
 // Abre o levantamento em que está o achado rascunho do desvio (na tela do site).

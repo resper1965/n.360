@@ -1,6 +1,8 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
 import { escapeHTML, showToast } from '../ui.js';
+import { abrirPrevia } from '../questionario-previa.js';
+import { montarQuestionario, contagem, abrirEditor, descendentes } from '../questionario-editor.js';
 
 // Questionários de fornecedor do projeto (n.privacy > Fornecedores; migration 0106, spec 2026-11-09-ciclo-avaliacao-fornecedor-design).
 // O questionário de cada tipo é o modelo VIVO da consultoria (só leitura aqui, com "Usar neste projeto" para desligar uma pergunta)
@@ -16,53 +18,22 @@ const falha = (e, padrao) => showToast((e && e.message) || padrao, 'error');
 
 let estado = { aba: 'medio', dados: null, projeto: null };
 
-function blocoModelo(perguntas, editar) {
-    const linhas = perguntas.map((p) => `<tr><td>${escapeHTML(p.tema)}</td><td>${escapeHTML(p.texto)}</td>
-        <td>${!p.ativa ? 'Desativada no modelo' : editar
-            ? `<input type="checkbox" id="qf-usar-${escapeHTML(p.id)}" ${p.usada ? 'checked' : ''} aria-label="${escapeHTML(`Usar neste projeto: ${p.texto}`)}"
-                data-action="usarPerguntaModelo" data-args='${args(p.id)}'>`
-            : (p.usada ? 'Sim' : 'Não')}</td></tr>`).join('');
-    return `<h3>Do modelo da consultoria</h3>
-        <table class="data-table" id="qf-modelo"><thead><tr><th>Tema</th><th>Pergunta</th><th>Usar neste projeto</th></tr></thead><tbody>${linhas}</tbody></table>`;
-}
-
-function blocoProjeto(perguntas, editar, tipo) {
-    const linhas = perguntas.map((p) => editar
-        ? `<tr><td><input class="form-input" id="qf-tema-${escapeHTML(p.id)}" maxlength="80" value="${escapeHTML(p.tema)}" aria-label="Tema"></td>
-            <td><input class="form-input" id="qf-texto-${escapeHTML(p.id)}" maxlength="500" value="${escapeHTML(p.texto)}" aria-label="Pergunta"></td>
-            <td>${p.tipo ? 'Este tipo' : 'Todos os tipos'}</td>
-            <td><input type="checkbox" id="qf-ativa-${escapeHTML(p.id)}" ${p.ativa ? 'checked' : ''} aria-label="Ativa"></td>
-            <td><button class="btn btn-ghost btn-sm" data-action="salvarPerguntaProjeto" data-args='${args(p.id)}' aria-label="${escapeHTML(`Salvar: ${p.texto}`)}">Salvar</button></td></tr>`
-        : `<tr><td>${escapeHTML(p.tema)}</td><td>${escapeHTML(p.texto)}</td><td>${p.tipo ? 'Este tipo' : 'Todos os tipos'}</td><td>${p.ativa ? 'Sim' : 'Não'}</td><td></td></tr>`).join('');
-    const nova = editar ? `<h4>Nova pergunta deste projeto</h4>
-        <div class="d-flex flex-wrap items-end gap-3"><div class="form-group"><label class="form-label" for="qf-novo-tema">Tema</label><input class="form-input" id="qf-novo-tema" maxlength="80"></div>
-        <div class="form-group"><label class="form-label" for="qf-novo-texto">Pergunta</label><input class="form-input" id="qf-novo-texto" maxlength="500"></div>
-        <div class="form-group"><label class="form-label" for="qf-novo-tipo">Vale para</label><select class="form-input" id="qf-novo-tipo">
-            <option value="${escapeHTML(tipo)}">Este tipo</option><option value="">Todos os tipos</option></select></div>
-        <button class="btn btn-sm" data-action="criarPerguntaProjeto">Adicionar</button></div>` : '';
-    return `<h3>Deste projeto</h3>
-        ${perguntas.length ? `<table class="data-table" id="qf-projeto"><thead><tr><th>Tema</th><th>Pergunta</th><th>Vale para</th><th>Ativa</th><th></th></tr></thead><tbody>${linhas}</tbody></table>`
-        : '<p class="t-dim">Nenhuma pergunta própria do projeto.</p>'}
-        ${nova}`;
-}
-
 function desenhar(c) {
     const { dados, aba } = estado;
     const editar = podeEditar();
-    const doModelo = dados.perguntas.filter((p) => p.fonte === 'modelo');
-    const doProjeto = dados.perguntas.filter((p) => p.fonte === 'projeto');
-    c.innerHTML = `<p class="t-dim mb-4">O tipo do fornecedor escolhe o questionário. As perguntas do modelo vêm da consultoria e mudam para todos os
-        clientes quando ela atualiza o modelo; aqui você só escolhe se usa cada uma neste projeto. Um envio já feito guarda as perguntas da época.
-        O grande provedor não recebe questionário: a equipe confere o trust center pelo roteiro, na ficha do fornecedor.</p>
+    c.innerHTML = `<p class="t-dim mb-4">O tipo do fornecedor escolhe o questionário. As perguntas do modelo vêm da consultoria; aqui você escolhe
+        se usa cada uma neste projeto e acrescenta as próprias. Um envio já feito guarda as perguntas da época.</p>
         <div class="at-abas" role="tablist" aria-label="Tipos de fornecedor">${TIPOS.map(([id, r]) =>
             `<button type="button" role="tab" class="at-aba" id="qf-aba-${id}" aria-controls="qf-painel" aria-selected="${id === aba}" tabindex="${id === aba ? 0 : -1}"
                 data-action="questionariosAba" data-action-keydown="questionariosTecla" data-arg-event data-args='${args(id)}'>${escapeHTML(r)}</button>`).join('')}</div>
         <div role="tabpanel" id="qf-painel" aria-labelledby="qf-aba-${aba}" tabindex="0">
-            ${dados.a_validar ? '<p class="t-aviso">O modelo da consultoria para este tipo ainda tem conteúdo padrão, a validar.</p>' : ''}
             <p>Validade máxima da avaliação deste tipo: ${escapeHTML(String(dados.prazo_meses))} meses.</p>
-            ${blocoModelo(doModelo, editar)}
-            ${blocoProjeto(doProjeto, editar, aba)}
+            <div class="qe-topo"><span>${escapeHTML(contagem(dados.perguntas, 'projeto'))}</span>
+                ${editar ? '<button type="button" class="btn btn-sm" id="qf-nova" data-action="qfNovaPergunta">Nova pergunta deste projeto</button>' : ''}
+                <button type="button" class="btn btn-primary btn-sm" id="qf-previa" data-action="qfPrevia">Ver como o fornecedor</button></div>
+            <div id="qf-lista-alvo"></div>
         </div>`;
+    montarQuestionario(el('qf-lista-alvo'), { id: 'qf-lista', modo: 'projeto', perguntas: dados.perguntas, editar });
 }
 
 async function carregar() {
@@ -102,28 +73,47 @@ window.questionariosTecla = function (e, atual) {
     return irParaAba(TIPOS[proxima][0]);
 };
 
-window.usarPerguntaModelo = async function (id) {
-    const caixa = el(`qf-usar-${id}`);
-    if (!caixa) return;
-    try { await api('PUT', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/modelo/${id}`, { ativa: caixa.checked }); }
-    catch (e) { caixa.checked = !caixa.checked; falha(e, 'Não foi possível ajustar a pergunta'); return; }
-    showToast(caixa.checked ? 'Pergunta usada neste projeto.' : 'Pergunta fora deste projeto.', 'success');
-};
+const proprias = () => estado.dados.perguntas.filter((p) => p.fonte === 'projeto');
+const avisoDeFilhas = (n) => `${n === 1 ? 'Uma pergunta depende' : `${n} perguntas dependem`} desta e ${n === 1 ? 'sai' : 'saem'} do questionário junto.`;
 
-window.salvarPerguntaProjeto = async function (id) {
-    const corpo = { tema: el(`qf-tema-${id}`).value.trim(), texto: el(`qf-texto-${id}`).value.trim(), ativa: el(`qf-ativa-${id}`).checked };
-    if (!corpo.tema || !corpo.texto) { showToast('Informe o tema e a pergunta.', 'error'); return; }
-    try { await api('PUT', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/${id}`, corpo); } catch (e) { falha(e, 'Não foi possível salvar a pergunta'); return; }
-    showToast('Pergunta salva.', 'success');
+window.questionarioUsar = async function (id, usar) {
+    const usadas = estado.dados.perguntas.filter((x) => x.fonte === 'modelo' && x.usada);
+    const filhas = usar ? 0 : descendentes(usadas, id);
+    if (filhas && !(await window.confirmar(avisoDeFilhas(filhas), { titulo: 'Tirar a pergunta deste projeto', rotulo: 'Tirar' }))) return;
+    try { await api('PUT', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/modelo/${id}`, { ativa: usar }); }
+    catch (e) { falha(e, 'Não foi possível ajustar a pergunta'); return; }
+    showToast(usar ? 'Pergunta usada neste projeto.' : 'Pergunta fora deste projeto.', 'success');
     await redesenhar();
 };
 
-window.criarPerguntaProjeto = async function () {
-    const tema = el('qf-novo-tema').value.trim();
-    const texto = el('qf-novo-texto').value.trim();
-    const tipo = el('qf-novo-tipo').value || null;
-    if (!tema || !texto) { showToast('Informe o tema e a pergunta.', 'error'); return; }
-    try { await api('POST', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas`, { tema, texto, tipo }); } catch (e) { falha(e, 'Não foi possível adicionar a pergunta'); return; }
-    showToast('Pergunta adicionada.', 'success');
+// Pergunta própria: os campos e, se a posição mudou entre as próprias, o mover. A posição só ordena entre as próprias (o modelo vem antes no envio).
+// `criada` guarda o id da pergunta nova depois do POST: se o mover falhar, tentar de novo não cria outra.
+async function gravarPropria(pergunta, corpo, depoisDe, criada = {}) {
+    const lista = proprias();
+    if (!pergunta && !criada.id) criada.id = (await api('POST', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas`, { ...corpo, tipo: estado.aba })).id;
+    const id = pergunta ? pergunta.id : criada.id;
+    if ((pergunta && Object.keys(corpo).length) || criada.refeita) await api('PUT', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/${id}`, corpo);
+    criada.refeita = !pergunta;
+    const i = lista.findIndex((x) => x.id === id);
+    const antes = pergunta ? (lista[i - 1] || null) : null;
+    if (!pergunta || (antes ? antes.id : null) !== depoisDe) await api('POST', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/${id}/mover`, { depois_de: depoisDe });
+    showToast(pergunta ? 'Pergunta salva.' : 'Pergunta adicionada.', 'success');
     await redesenhar();
+}
+
+window.qfPrevia = async () => {
+    try { abrirPrevia((await api('GET', `/api/v1/projects/${estado.projeto}/homologacoes/perguntas/previa?tipo=${estado.aba}`)).perguntas); }
+    catch (e) { falha(e, 'Não foi possível montar a pré-visualização'); }
 };
+
+window.qfNovaPergunta = () => {
+    const criada = {};
+    abrirEditor({ pergunta: null, todas: proprias(), titulo: 'Nova pergunta deste projeto', salvar: (corpo, d) => gravarPropria(null, corpo, d, criada), notaPosicao: NOTA_POSICAO });
+};
+const NOTA_POSICAO = 'As perguntas do projeto vão depois das perguntas do modelo.';
+const editores = (window.__editoresQuestionario ||= {});
+editores['qf-lista'] = (id) => {
+    const p = proprias().find((x) => x.id === id);
+    if (p) abrirEditor({ pergunta: p, todas: proprias(), titulo: 'Editar pergunta deste projeto', salvar: (corpo, d) => gravarPropria(p, corpo, d), notaPosicao: NOTA_POSICAO });
+};
+window.questionarioEditar = (lista, id) => (window.__editoresQuestionario[lista] || (() => {}))(id);

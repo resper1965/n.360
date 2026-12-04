@@ -35,6 +35,15 @@
       <h1 class="pub-sr" id="pp-titulo">Proposta</h1>
       <iframe class="pp-doc" id="pp-doc" title="Documento da proposta" sandbox="allow-same-origin"></iframe>
 
+      <section class="pp-aceita" id="pp-aceita" aria-labelledby="pp-aceita-titulo" hidden>
+        <h2 class="pp-resposta-titulo" id="pp-aceita-titulo" tabindex="-1">Proposta aceita</h2>
+        <p class="pp-nota" id="pp-aceita-texto"></p>
+        <div class="pub-acoes">
+          <button type="button" class="pub-btn pub-btn-contorno" id="pp-imprimir">Imprimir cópia</button>
+          <button type="button" class="pub-btn pub-btn-contorno" id="pp-baixar">Baixar cópia</button>
+        </div>
+      </section>
+
       <section class="pp-resposta" id="pp-resposta" aria-labelledby="pp-resposta-titulo">
         <h2 class="pp-resposta-titulo" id="pp-resposta-titulo" tabindex="-1">Sua resposta</h2>
         <p class="pp-nota">Leia o documento acima. Você pode aceitar, recusar ou pedir um ajuste ao comercial.</p>
@@ -49,6 +58,7 @@
         <form class="pp-painel" id="pp-painel-aceitar" novalidate hidden>
           <h3 class="pp-painel-titulo">Aceitar a proposta</h3>
           <p class="pp-nota">Junto com o aceite registramos o nome, o cargo, o e-mail, a data, a hora, o endereço IP e a versão do documento que você leu.</p>
+          <div id="pp-aceitar-campos">
           <div class="pub-campo">
             <label class="pub-rotulo" for="pp-nome">Nome completo</label>
             <input class="pub-input" id="pp-nome" name="nome" type="text" autocomplete="name" maxlength="120" aria-describedby="pp-nome-erro">
@@ -71,9 +81,18 @@
             </div>
             <p class="pub-erro" id="pp-poderes-erro" role="alert"></p>
           </div>
+          </div>
+          <div class="pp-confirma" id="pp-aceitar-resumo" hidden>
+            <p class="pp-confirma-texto" id="pp-aceitar-resumo-titulo" tabindex="-1">Confira antes de confirmar. O aceite é um ato vinculante e não pode ser desfeito por este link.</p>
+            <dl class="pp-resumo" id="pp-resumo-lista"></dl>
+          </div>
           <p class="pub-erro" id="pp-aceitar-erro" role="alert"></p>
-          <div class="pub-acoes">
-            <button type="submit" class="pub-btn pub-btn-primario" id="pp-aceitar-enviar">Aceitar a proposta</button>
+          <div class="pub-acoes" id="pp-aceitar-passo1">
+            <button type="submit" class="pub-btn pub-btn-primario" id="pp-aceitar-revisar">Revisar o aceite</button>
+          </div>
+          <div class="pub-acoes" id="pp-aceitar-passo2" hidden>
+            <button type="button" class="pub-btn" id="pp-aceitar-corrigir">Corrigir os dados</button>
+            <button type="button" class="pub-btn pub-btn-primario" id="pp-aceitar-enviar">Confirmar o aceite</button>
           </div>
         </form>
 

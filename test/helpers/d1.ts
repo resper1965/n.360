@@ -194,3 +194,10 @@ export async function concederModulos(ids: string | string[], modulos: readonly 
     ...modulos.map((m) => env.DB.prepare(`INSERT OR IGNORE INTO usuario_modulos (user_id, modulo, concedido_por) VALUES (?, ?, 'teste')`).bind(id, m)),
   ]));
 }
+
+/** Completa os campos obrigatórios (D-16) de todo RIPD semeado: assinar ou pedir aprovação de RIPD incompleto é 422. */
+export const completarRipd = () => env.DB.prepare(`UPDATE dpia_assessments SET
+  system_name = COALESCE(NULLIF(system_name, ''), 'Sistema'), data_flow_description = COALESCE(NULLIF(data_flow_description, ''), 'Fluxo'),
+  data_subjects_types = COALESCE(NULLIF(data_subjects_types, ''), 'Titulares'), personal_data_categories = COALESCE(NULLIF(personal_data_categories, ''), 'Categorias'),
+  necessity_proportionality = COALESCE(NULLIF(necessity_proportionality, ''), 'Necessário'), risks_identified = COALESCE(NULLIF(risks_identified, ''), 'Riscos'),
+  mitigation_measures = COALESCE(NULLIF(mitigation_measures, ''), 'Medidas'), residual_risk_level = COALESCE(NULLIF(residual_risk_level, ''), 'Low')`);

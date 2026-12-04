@@ -80,11 +80,14 @@ export async function destinoLegado(loc = window.location) {
     return `${base.origin}${prefixo}${resto}${loc.search || ''}${loc.hash || ''}`;
 }
 
+/** As telas-ficha que vivem no endereço (`?tela=<ficha>&<id>&aba=`): recarregar ou colar o link volta a elas. */
+export const FICHAS_NO_ENDERECO = ['terceiro', 'ripd-ficha', 'lia-ficha', 'incidente-ficha', 'ropa-atividade'];
+
 /** A ficha do fornecedor (`?tela=terceiro&parte=&aba=`), a do RIPD (`?tela=ripd-ficha&dpia=&aba=`) e a da LIA (`?tela=lia-ficha&ropa=&aba=`) vivem no endereço; fora delas, esses parâmetros saem. */
 export function limparFichaDoEndereco() {
-    if (!['terceiro', 'ripd-ficha', 'lia-ficha', 'incidente-ficha'].includes(new URLSearchParams(window.location.search).get('tela'))) return;
+    if (!FICHAS_NO_ENDERECO.includes(new URLSearchParams(window.location.search).get('tela'))) return;
     const u = new URL(window.location.href);
-    for (const k of ['tela', 'parte', 'dpia', 'ropa', 'incidente', 'aba']) u.searchParams.delete(k);
+    for (const k of ['tela', 'parte', 'dpia', 'ropa', 'incidente', 'aba', 'modo']) u.searchParams.delete(k);
     window.history.replaceState(null, '', u);
 }
 
@@ -222,9 +225,9 @@ export function pedidoDoHub(loc = window.location) {
     const q = new URLSearchParams(loc.search || '');
     if (!q.has('tela')) return null;
     const tela = q.get('tela');
-    const aba = q.get('aba') === 'incidentes' && tela === 'titular' ? 'incidentes' : null;
+    const aba = tela === 'titular' && ['incidentes', 'consentimentos'].includes(q.get('aba')) ? q.get('aba') : null;
     // A ficha do fornecedor (?tela=terceiro&parte=&aba=) e a do RIPD (?tela=ripd-ficha&dpia=&aba=) vivem no endereço: recarregar volta a ela, na mesma aba.
-    if (!['terceiro', 'ripd-ficha', 'lia-ficha', 'incidente-ficha'].includes(tela)) { q.delete('tela'); q.delete('aba'); }
+    if (!FICHAS_NO_ENDERECO.includes(tela)) { q.delete('tela'); q.delete('aba'); }
     const resto = q.toString();
     history.replaceState(history.state, '', `${loc.pathname}${resto ? `?${resto}` : ''}${loc.hash || ''}`);
     if (aviso) return { aviso };
@@ -247,7 +250,7 @@ const marca = (produto) => `n<span style="color:var(--accent)">.</span><span cla
 
 // Rótulos do n.privacy (revistos em 11/11/2026): o mapa guarda só o que difere por módulo; o n.iso mostra "Pessoas e parceiros".
 export const ROTULOS_PRIVACY = {
-    'nav-encarregado': 'Painel', 'nav-ropa': 'Atividades', 'nav-partes': 'Pessoas', 'nav-requisitos': 'Cobertura da LGPD',
+    'nav-encarregado': 'Painel', 'nav-ropa': 'Atividades de tratamento', 'nav-partes': 'Pessoas', 'nav-requisitos': 'Cobertura da LGPD',
     'nav-titular': 'Solicitações', 'nav-avaliacoes-terceiros': 'Avaliações', 'nav-questionarios-fornecedor': 'Questionários',
 };
 
@@ -325,7 +328,7 @@ export function aplicarCasca(produto = produtoAtual(), doc = document) {
             if (l) l.innerHTML = 'O ambiente onde sua empresa e a ness<span class="entry-dot">.</span> trabalham juntas: tratamentos, terceiros, pedidos do titular e incidentes em um só lugar.';
         } else {
             if (t) t.textContent = 'Segurança da informação e privacidade, num só lugar.';
-            if (l) l.innerHTML = 'A plataforma onde sua empresa e a ness<span class="entry-dot">.</span> trabalham juntas. Os módulos n.iso (conformidade ISO 27001 e 27701) e n.privacy (LGPD) usam o mesmo cadastro.';
+            if (l) l.innerHTML = 'A plataforma onde sua empresa e a ness<span class="entry-dot">.</span> trabalham juntas. Os módulos n.iso (conformidade ISO 27001 e 27701), n.privacy (LGPD) e n.ot (segurança de OT) usam o mesmo cadastro.';
         }
         doc.querySelectorAll('.entry-section').forEach((s) => { s.hidden = true; });
         // O "conheça o n.iso" leva às seções escondidas acima, e o rodapé traz a versão do n.iso.
@@ -382,9 +385,9 @@ function semProjetoNenhum() {
         doComercial ? `<a class="btn ${criaProjeto ? 'btn-secondary' : 'btn-primary'}" href="${escapeHTML(enderecoDoProduto('iso'))}?tela=leads">Criar projeto</a>` : '',
         S.user && S.user.role === 'platform_admin' ? '<a class="btn btn-secondary" href="/?tela=organizacoes">Ver organizações</a>' : '',
     ].join('');
-    return renderEmptyState({ id, titulo: 'Nenhum projeto ainda',
-        texto: comercial ? 'O projeto nasce quando a proposta é aprovada, no funil comercial do n.iso: lead, diagnóstico e proposta.'
-            : criaProjeto ? 'Crie o primeiro: o assistente pede a empresa, o programa e as pessoas.' : `Quem administra a ${orgDireta() ? 'organização' : 'consultoria'} cria o projeto e designa você nele.`, acao });
+    return renderEmptyState({ id, titulo: criaProjeto && !doComercial ? `Bem-vindo${S.user && S.user.name ? `, ${String(S.user.name).split(' ')[0]}` : ''}` : 'Nenhum projeto ainda',
+        texto: doComercial ? 'O projeto nasce quando a proposta é aprovada, no funil comercial do n.iso: lead, diagnóstico e proposta.'
+            : criaProjeto ? 'Crie o primeiro projeto: o assistente pede a empresa, o programa e as pessoas, e leva ao módulo.' : `Quem administra a ${orgDireta() ? 'organização' : 'consultoria'} cria o projeto e designa você nele.`, acao });
 }
 
 /** Tela de quem entrou num módulo que nenhum projeto seu tem (ou no n.360 sem módulo em projeto nenhum). */
@@ -476,32 +479,79 @@ export function atualizarItemOt(doc = document) {
 }
 
 /**
- * No Painel de um módulo, ao lado do título do cabeçalho: um link por módulo que a pessoa vê no projeto ativo, o atual marcado.
- * Só no Painel (decisão do dono, 19/10/2026: em toda tela confundia); nas outras, a troca é pelo link do rodapé do menu. Com um
- * módulo só, ou no início do n.360 (que já tem uma linha por módulo), fica escondido.
+ * Na barra lateral, logo abaixo do projeto, em toda tela de módulo (D-02 fase 1, E-3): um link por módulo que a pessoa tem em
+ * algum projeto dela, o atual marcado. Com um módulo só, ou no n.360 (o Início já tem uma linha por módulo), fica escondido.
  */
 export function atualizarSeletorDeModulo(doc = document) {
-    const caixa = doc.querySelector('.header-left');
-    if (!caixa) return;
+    const ancora = doc.getElementById('sidebar-project-selector-container');
+    if (!ancora) return;
     let nav = doc.getElementById('modulo-seletor');
     if (!nav) {
         nav = doc.createElement('nav');
         nav.id = 'modulo-seletor';
         nav.className = 'modulo-seletor';
         nav.setAttribute('aria-label', 'Módulo');
-        caixa.appendChild(nav);
+        ancora.after(nav);
     }
     const produto = produtoAtual();
-    const mods = S.activeProject ? MODULOS.filter((m) => modulosVisiveis(S.activeProject).includes(m)) : [];
-    nav.hidden = produto === 'n360' || mods.length < 2 || S.view !== PRODUTOS[produto].inicio;
+    const projetos = [...(S.todosProjetos || []), ...(S.projects || []), ...(S.activeProject ? [S.activeProject] : [])];
+    const mods = MODULOS.filter((m) => projetos.some((p) => modulosVisiveis(p).includes(m)));
+    nav.hidden = produto === 'n360' || mods.length < 2;
     nav.replaceChildren(...(nav.hidden ? [] : mods.map((m) => {
         const a = doc.createElement('a');
         a.href = enderecoDoProduto(m);
         a.textContent = `n.${m}`;
         if (m === produto) a.setAttribute('aria-current', 'page');
+        // Sem o módulo no projeto ativo, o módulo abre em outro projeto da pessoa: avisa antes do clique.
+        else if (S.activeProject && !modulosVisiveis(S.activeProject).includes(m)) a.title = `O projeto escolhido não tem o n.${m}; abre outro projeto seu.`;
         return a;
     })));
 }
+
+// ─── Aterrissagem (Etapa 5b) ────────────────────────────────────────────────────────────────────────────
+
+const CHAVE_ULTIMO = 'niso_ultimoModulo';
+const CHAVE_ATERRISSOU = 'niso_aterrissou';
+let naMemoria = false; // sem sessionStorage a flag vive só na página: o Início segue alcançável sem recarregar
+const guardado = (area, chave) => { try { return window[area].getItem(chave); } catch { return null; } };
+
+/** Lembra o último módulo usado (a equipe volta a ele ao abrir o n.360). */
+export function lembrarModulo(produto) {
+    if (produto === 'n360') return;
+    try { localStorage.setItem(CHAVE_ULTIMO, produto); } catch { /* sem storage: a entrada cai no Início */ }
+}
+
+/**
+ * Para onde a abertura do `/` leva, ou null para o Início. Só na primeira abertura da aba: quem volta ao Início pelo logo ou pelo
+ * rodapé dos módulos fica nele (sem laço). Comercial vai ao funil; 1 projeto com 1 módulo vai direto ao módulo; a equipe volta ao
+ * último módulo, no último projeto, quando os dois ainda valem.
+ */
+export function aterrissagem({ role, comercial, equipe, projetos, lembrado, jaAterrissou = naMemoria || guardado('sessionStorage', CHAVE_ATERRISSOU) === '1', ultimo = guardado('localStorage', CHAVE_ULTIMO) }) {
+    if (jaAterrissou) return null;
+    if (role === 'comercial' && comercial) return `${enderecoDoProduto('iso')}?tela=leads`;
+    const lista = Array.isArray(projetos) ? projetos : [];
+    if (lista.length === 1) {
+        const mods = modulosVisiveis(lista[0]);
+        if (mods.length === 1) return enderecoDoProduto(mods[0]);
+    }
+    const projeto = lembrado && lista.find((p) => p.id === lembrado.id);
+    return equipe && projeto && MODULOS.includes(ultimo) && modulosVisiveis(projeto).includes(ultimo) ? enderecoDoProduto(ultimo) : null;
+}
+
+/** Esquece a marca (logout; testes). */
+export function esquecerAterrissagem() { naMemoria = false; }
+
+/** Marca que esta aba já teve a sua aterrissagem (o próximo `/` é o Início). Falso sem storage: aí não se aterrissa (voltar ao Início seria um laço). */
+export function marcarAterrissagem() {
+    naMemoria = true;
+    try { sessionStorage.setItem(CHAVE_ATERRISSOU, '1'); return true; } catch { return false; }
+}
+
+/**
+ * O projeto da entrada de um módulo: o ativo; sem ele, o único da lista. Com vários e nenhum ativo, null: a tela pergunta qual
+ * (renderSemProjeto), em vez de abrir o primeiro sem aviso (E-3, 5a.4).
+ */
+export const projetoDaEntrada = (ativo, lista) => ativo || (Array.isArray(lista) && lista.length === 1 ? lista[0] : null);
 
 /**
  * O `?tela=` com que o rodapé de um módulo abre o n.360, lido uma vez no boot. Só no n.360; sai do endereço (o resto da
@@ -518,7 +568,8 @@ export function telaPedida(loc = window.location, doc = document) {
     history.replaceState(history.state, '', `${loc.pathname}${resto ? `?${resto}` : ''}${loc.hash || ''}`);
     // "Minhas aprovações" é de todo papel logado: é o destino do e-mail de pedido de aprovação.
     if (tela === 'meus-pedidos') return tela;
-    return Object.hasOwn(TELAS_DA_CONTA, tela) && itemVisivel(doc, TELAS_DA_CONTA[tela]) ? tela : null;
+    const itens = { ...TELAS_DA_CONTA, 'seguranca-projeto': 'nav-seguranca-projeto', 'audit-trail': 'nav-audit-trail' };
+    return Object.hasOwn(itens, tela) && itemVisivel(doc, itens[tela]) ? tela : null;
 }
 
 // ─── Produtos do projeto (habilitar e desligar) ─────────────────────────────────────────────────────────
@@ -560,3 +611,19 @@ window.alternarProdutoDoProjeto = async function (projectId, modulo, habilitar) 
 window.temProduto = temProduto;
 window.produtoAtual = produtoAtual;
 window.projetosDoProduto = projetosDoProduto;
+
+/** Telas de módulo que não leem projeto: lista de projetos, aprovações, área comercial e conta. */
+const SEM_PROJETO = ['projects', 'meus-pedidos', 'sem-acesso-produto', 'comercial', 'leads', 'assessments', 'assessment-detail', 'proposals', 'catalogo', 'config-comercial',
+    'identidade-org', 'settings', 'users', 'organizacoes', 'api-keys', 'conectar-agente', 'modelos-fornecedor', 'inicio'];
+/**
+ * A tela precisa de um projeto que a pessoa ainda não escolheu (o cabeçalho diz "Nenhum projeto escolhido"). Vale para todas as
+ * telas de uma vez: várias delas caíam em `S.projects[0]` em silêncio e liam (ou gravavam) num projeto que ninguém escolheu.
+ * No módulo só com vários projetos (com um só, a entrada já o escolhe); no n.360, nas telas de projeto da Conta e acessos.
+ */
+export function projetoPendente(view = S.view, produto = produtoAtual()) {
+    if (S.activeProject) return false;
+    // O cliente tem um projeto só (`client_project_id`, que a entrada já ativa): nunca há o que escolher.
+    if (S.user && ['org_admin', 'org_user', 'client'].includes(S.user.role)) return false;
+    if (produto === 'n360') return ['seguranca-projeto', 'audit-trail'].includes(view) && !projetoDaEntrada(null, S.projects);
+    return Array.isArray(S.projects) && S.projects.length > 1 && !SEM_PROJETO.includes(view);
+}

@@ -115,6 +115,8 @@ const NAO_PROVADAS_POR_CORPO: Record<string, string> = { ...NAO_PROVADAS_A, ...N
   'PUT /api/v1/fornecedor-modelos/:tipo': 'organização da sessão; tipo é lista fechada',
   'POST /api/v1/fornecedor-modelos/:tipo/perguntas': 'organização da sessão; tipo é lista fechada',
   'PUT /api/v1/fornecedor-modelos/:tipo/perguntas/:perguntaId': 'organização da sessão; pergunta alheia dá 404 em fornecedor-modelos-rotas.test.ts',
+  'POST /api/v1/fornecedor-modelos/:tipo/perguntas/:perguntaId/mover': 'organização da sessão; pergunta alheia dá 404 em questionario-mover-previa.test.ts',
+  'GET /api/v1/fornecedor-modelos/:tipo/previa': 'organização da sessão; tipo é lista fechada',
 };
 
 /** Rota sem parâmetro, não GET, que recebe referência ALHEIA no corpo e precisa recusar. */
@@ -189,6 +191,7 @@ const SEM_RECURSO_ALHEIO: Record<string, string> = {
   'POST /api/v1/public/pedidos/codigo': 'ciência por link: o token pessoal do link é a autorização; o código vai ao e-mail do destinatário',
   'POST /api/v1/public/pedidos/ciencia': 'ciência por link: token pessoal do link + código do e-mail do destinatário',
   'POST /api/v1/public/titular-pedidos/abrir': 'portal público de solicitações: o token do link (um por projeto) é a autorização e define o projeto; o corpo não traz id de recurso de outro tenant',
+  'POST /api/v1/public/titular-pedidos/portal': 'portal público de solicitações: o token do link (um por projeto) define o projeto; só devolve controlador, encarregado e prazo previsto desse projeto; test/titular-portal.test.ts',
   'POST /api/v1/public/titular-pedidos/consultar': 'consulta pública do pedido: o código de acompanhamento (só o hash no banco, único) é a autorização e acha um pedido só; o corpo não traz id de recurso nem de projeto; test/titular-consulta.test.ts',
   'POST /api/v1/public/auditor/ver': 'portal do auditor: o token do link (no corpo) é a autorização, preso a um projeto; isolamento em test/portal-auditor.test.ts',
   'POST /api/v1/public/auditor/evidencia': 'portal do auditor: token no corpo; evidência alheia por id é 404 (test/portal-auditor.test.ts)',
@@ -198,6 +201,8 @@ const SEM_RECURSO_ALHEIO: Record<string, string> = {
   'POST /api/v1/public/homologacao/ver': 'questionário do fornecedor: o token do link (no corpo) é a autorização, preso a uma homologação; test/homologacao.test.ts',
   'POST /api/v1/public/homologacao/salvar': 'questionário do fornecedor: token no corpo; pergunta que não é do envio é 400 (test/homologacao.test.ts)',
   'POST /api/v1/public/homologacao/enviar': 'questionário do fornecedor: token no corpo; só a homologação do token',
+  'POST /api/v1/public/homologacao/anexar': 'questionário do fornecedor: token (multipart) no corpo; o arquivo entra só na homologação do token (test/homologacao-anexos.test.ts)',
+  'POST /api/v1/public/homologacao/anexo/remover': 'questionário do fornecedor: token no corpo; anexo de outro envio é o mesmo 404 (test/homologacao-anexos.test.ts)',
   'POST /scim/v2/Users': 'SCIM: token próprio do projeto, cria usuário só naquele projeto',
   'POST /oauth/authorize/entrar': 'login do agente: credencial do próprio consultor',
   'POST /oauth/authorize/confirmar': 'login do agente: projetos oferecidos já cortados por organização (tarefa 2)',
@@ -232,6 +237,7 @@ const VALOR_FIXO: Record<string, Record<string, unknown>> = {
   tratamento_medidas: { status: 'ativa' },
   acao_anexos: { file_type: 'pdf', file_size: 1 },
   incidente_anexos: { file_type: 'pdf', file_size: 1 },
+  homologacao_anexos: { file_type: 'pdf', file_size: 1 },
 
   // Criticidade do fornecedor (0080): enums do CHECK
 

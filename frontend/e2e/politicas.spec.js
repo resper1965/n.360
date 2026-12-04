@@ -69,7 +69,7 @@ test('Nova política → gerar seções pendentes → publicar → Vigente', asy
   await expect(async () => {
     await page.locator('#sidebar #nav-documentos').evaluate((b) => b.click());
     await page.getByRole('button', { name: 'Nova política' }).click({ timeout: 1500 });
-    await expect(page.locator('.modal-title', { hasText: 'Nova política' })).toBeVisible({ timeout: 1500 });
+    await expect(page.locator('.modal-cab-titulo', { hasText: 'Nova política' })).toBeVisible({ timeout: 1500 });
   }).toPass({ timeout: 15_000 });
   await expect(page.getByText('POL-EX')).toBeVisible();
   await page.getByRole('button', { name: 'Criar', exact: true }).first().click();

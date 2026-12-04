@@ -304,6 +304,20 @@ describe('importar arquivo no levantamento de documento', () => {
         expect(document.querySelector('[data-action="otImportarArquivo"]')).toBeNull();
     });
 
+    it('401 num envio multipart registra a rota do envio (sem id nem query), não um texto genérico', async () => {
+        await abrirDoc();
+        const base = fetch;
+        vi.stubGlobal('fetch', vi.fn(async (url, opts = {}) => (String(url).includes('/depara/') || String(url).endsWith('/auth/me')
+            ? resposta({ error: 'Unauthorized' }, 401) : base(url, opts))));
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        window.otImportarArquivo();
+        escolher('a.csv');
+        await window.otLerArquivo();
+        expect(warn.mock.calls.map((c) => c[0]).join('\n')).toContain('/depara/planilha/proposta');
+        warn.mockRestore();
+    });
+
     it('modal avisa que o arquivo não fica guardado; a proposta preenche os selects e o selo, com texto escapado', async () => {
         await abrirDoc({ [`POST ${P}/planilha/proposta`]: PROPOSTA });
         window.otImportarArquivo();

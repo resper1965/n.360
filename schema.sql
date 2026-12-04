@@ -2087,7 +2087,11 @@ CREATE TABLE IF NOT EXISTS homologacao_perguntas (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     -- desde a 0106 só a pergunta PRÓPRIA do projeto: NULL = todos os tipos que recebem questionário
-    tipo TEXT CHECK (tipo IS NULL OR tipo IN ('critico', 'medio', 'pequeno'))
+    tipo TEXT CHECK (tipo IS NULL OR tipo IN ('critico', 'medio', 'pequeno')),
+    -- 0123: forma de resposta e condição (a mãe é outra pergunta própria do mesmo projeto; a coerência é do servidor)
+    forma TEXT NOT NULL DEFAULT 'escolha' CHECK (forma IN ('escolha', 'texto', 'documento')),
+    depende_de TEXT,
+    abre_com TEXT CHECK (abre_com IS NULL OR abre_com IN ('positiva', 'negativa'))
 );
 CREATE INDEX IF NOT EXISTS idx_homologacao_perguntas_projeto ON homologacao_perguntas(project_id, ordem);
 
@@ -2134,6 +2138,8 @@ CREATE TABLE IF NOT EXISTS fornecedor_modelos (
     origem TEXT NOT NULL DEFAULT 'padrao' CHECK (origem IN ('padrao', 'consultoria')),
     atualizado_por TEXT,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- 0123: versão do catálogo padrão já semeada neste modelo (1 = as 12 perguntas de 2026-11; 2 = o catálogo da planilha)
+    catalogo_versao INTEGER NOT NULL DEFAULT 1,
     UNIQUE (org_id, tipo)
 );
 CREATE TABLE IF NOT EXISTS fornecedor_modelo_perguntas (
@@ -2145,7 +2151,11 @@ CREATE TABLE IF NOT EXISTS fornecedor_modelo_perguntas (
     ativa INTEGER NOT NULL DEFAULT 1 CHECK (ativa IN (0, 1)),
     origem TEXT NOT NULL DEFAULT 'consultoria' CHECK (origem IN ('padrao', 'consultoria')),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- 0123: forma de resposta e condição (a mãe é outra pergunta do mesmo modelo)
+    forma TEXT NOT NULL DEFAULT 'escolha' CHECK (forma IN ('escolha', 'texto', 'documento')),
+    depende_de TEXT,
+    abre_com TEXT CHECK (abre_com IS NULL OR abre_com IN ('positiva', 'negativa'))
 );
 CREATE INDEX IF NOT EXISTS idx_fornecedor_modelo_perguntas ON fornecedor_modelo_perguntas(modelo_id, ordem);
 CREATE TABLE IF NOT EXISTS homologacao_ajustes (
@@ -2160,6 +2170,41 @@ AFTER UPDATE OF status ON homologacoes
 WHEN NEW.status <> 'aberta' AND NEW.email_destino IS NOT NULL
 BEGIN
     UPDATE homologacoes SET email_destino = NULL WHERE id = NEW.id;
+END;
+
+-- Anexos do questionário do fornecedor (migration 0123): entram só com a homologação aberta; depois do envio são imutáveis.
+CREATE TABLE IF NOT EXISTS homologacao_anexos (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    homologacao_id TEXT NOT NULL REFERENCES homologacoes(id) ON DELETE CASCADE,
+    pergunta_id TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    r2_key TEXT NOT NULL,
+    file_hash TEXT NOT NULL,
+    file_type TEXT NOT NULL CHECK (file_type IN ('pdf', 'doc', 'docx', 'png', 'jpg')),
+    file_size INTEGER NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_homologacao_anexos ON homologacao_anexos(homologacao_id, pergunta_id);
+
+-- O anexo é do fornecedor e só existe enquanto ele responde: entra só em homologação ABERTA do mesmo projeto.
+CREATE TRIGGER IF NOT EXISTS homologacao_anexo_so_aberta
+BEFORE INSERT ON homologacao_anexos
+WHEN NOT EXISTS (SELECT 1 FROM homologacoes h WHERE h.id = NEW.homologacao_id AND h.project_id IS NEW.project_id AND h.status = 'aberta')
+BEGIN
+    SELECT RAISE(ABORT, 'homologacao: anexo so entra em questionario aberto');
+END;
+CREATE TRIGGER IF NOT EXISTS homologacao_anexo_imutavel
+BEFORE UPDATE ON homologacao_anexos
+BEGIN
+    SELECT RAISE(ABORT, 'homologacao: anexo nao se altera');
+END;
+-- Depois do envio o anexo é evidência: não se apaga, nem se o questionário for cancelado depois (enviada_em fica). Aberta (o fornecedor remove) e cancelada sem envio (a manutenção purga) deixam apagar.
+CREATE TRIGGER IF NOT EXISTS homologacao_anexo_fica
+BEFORE DELETE ON homologacao_anexos
+WHEN EXISTS (SELECT 1 FROM homologacoes h WHERE h.id = OLD.homologacao_id AND (h.enviada_em IS NOT NULL OR h.status IN ('respondida', 'concluida')))
+BEGIN
+    SELECT RAISE(ABORT, 'homologacao: anexo de questionario enviado nao se apaga');
 END;
 
 -- Convite com link para criar a senha (migration 0077): só o SHA-256 do token, 72 h, uso único (DELETE condicional), reenviar substitui.

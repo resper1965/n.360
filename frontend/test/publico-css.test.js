@@ -44,6 +44,11 @@ describe('publico.css', () => {
     expect(sem, 'classes sem regra em publico.css').toEqual([]);
   });
 
+  it('o contorno do campo tem contraste de 3:1 ou mais (WCAG 1.4.11): usa --text-dim, não --border', () => {
+    const regra = semComentario(CSS).match(/\.pub-input \{[^}]*\}/)[0];
+    expect(regra).toMatch(/border:\s*1px solid var\(--text-dim\)/);
+  });
+
   it('o portal de políticas: toda classe pol-* e policy-item tem regra em politicas.css', () => {
     const css = FOLHAS['../public/politicas.css'];
     const fontes = html('politicas') + JS['../public/politicas.js'];

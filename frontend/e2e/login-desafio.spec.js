@@ -87,6 +87,17 @@ test.describe('verificação de segurança na entrada', () => {
     await expect(page.locator('#login-challenge')).toBeHidden();
   });
 
+  test('senha errada: campo marcado, ligado à mensagem por aria-describedby e com o foco', async ({ page }) => {
+    await loginRecusado(page, { comDesafio: false });
+    await page.goto('/login.html');
+    await tentarEntrar(page);
+    const senha = page.locator('#login-password');
+    await expect(senha).toHaveAttribute('aria-invalid', 'true');
+    await expect(senha).toHaveAttribute('aria-describedby', /login-error/);
+    await expect(page.locator('#login-error')).toHaveAttribute('role', 'alert');
+    await expect(senha).toBeFocused();
+  });
+
   test('quando o servidor pede, o bloco aparece e o widget monta com a chave dele', async ({ page }) => {
     await loginRecusado(page, { comDesafio: true });
     await page.goto('/login.html');

@@ -1,5 +1,5 @@
 import { S } from '../state.js';
-import { api } from '../api.js';
+import { api, baixarArquivo } from '../api.js';
 import { showToast, openModal, closeModal, escapeHTML, formatarData } from '../ui.js';
 import { montarLista, colunasDe } from '../lista.js';
 import { navigate } from '../router.js';
@@ -63,25 +63,22 @@ async function renderTerceiros(c, h, a) {
     // Vindo do painel, a lista abre filtrada pela situação do item, com o chip para limpar (o componente aplica o filtro).
     c.innerHTML = `${aviso}<div id="tc-lista"></div>`;
     montarLista(el('tc-lista'), {
-        id: 'tc',
+        id: 'tc', unidade: 'Terceiros',
         linhas: terceiros,
         filtroPainel: { tela: 'terceiros' },
         busca: (t) => t.nome || '',
         buscaDica: 'Fornecedor',
-        colunas: colunasDe(['Fornecedor', 'CNPJ', 'Criticidade', 'Tipo', 'Avaliação', 'Vale até', 'Data de envio', '% do questionário', 'DPA', 'Situação do TPRM', 'Atividades', 'Ações'], (t) => {
+        // Cinco colunas; tipo, DPA, questionário e atividades ficam na ficha. "Vigente" com pendência vira "Vigente, incompleto".
+        cartoes: { acao: 4, prazo: 2 },
+        colunas: colunasDe(['Fornecedor', 'Criticidade', 'Avaliação', 'O que falta', 'Ações'], (t) => {
             const [rotulo, tom] = SITUACOES[t.situacao] || [t.situacao, 'neutral'];
+            const incompleto = t.situacao === 'vigente' && lista(t.pendencias).length;
             return [
-                `<strong>${escapeHTML(t.nome)}</strong>`,
-                escapeHTML(t.cnpj ? mascaraCnpj(t.cnpj) : '—'),
+                `<strong>${escapeHTML(t.nome)}</strong>${t.cnpj ? `<br><small>${escapeHTML(mascaraCnpj(t.cnpj))}</small>` : ''}`,
                 escapeHTML(NIVEIS_CRITICIDADE[t.nivel] || 'Não avaliada'),
-                escapeHTML(TIPOS[t.terceiro_tipo] || '—'),
-                window.renderStatusBadge(rotulo, tom),
-                (t.ultima_avaliacao ? dataBr(t.ultima_avaliacao.valido_ate) : '—'),
-                t.questionario && t.questionario.enviada_em ? dataBr(String(t.questionario.enviada_em).slice(0, 10)) : '—',
-                t.questionario ? `${escapeHTML(String(t.questionario.percentual))}%` : '—',
-                t.dpa ? 'Sim' : 'Não',
+                window.renderStatusBadge(incompleto ? `${rotulo}, incompleto` : rotulo, incompleto ? 'warning' : tom)
+                    + (t.ultima_avaliacao ? `<br><small>vale até ${dataBr(t.ultima_avaliacao.valido_ate)}</small>` : ''),
                 escapeHTML(situacaoTprm(t)),
-                escapeHTML(String(t.atividades ?? t.tratamentos ?? 0)),
                 `<button class="btn btn-ghost btn-sm" data-action="abrirTerceiro" data-args='${args(proj.id, t.id)}'>Abrir</button>`,
             ];
         }),
@@ -220,7 +217,7 @@ function blocoResponsaveis(projectId, parteId, t, editar, pessoas) {
         <div id="tc-resp">${resp.length ? `<ul>${resp.map((x) => `<li>${escapeHTML(x.nome)}${x.email ? ` (${escapeHTML(x.email)})` : ''}
             ${editar ? `<button class="btn btn-ghost btn-sm" data-action="removerResponsavelTerceiro" data-args='${args(projectId, x.id, x.vinculo_id)}'>Remover</button>` : ''}</li>`).join('')}</ul>` : vazio('Nenhum responsável definido.')}</div>
         ${editar && livres.length ? `<div class="form-group"><label class="form-label" for="tc-resp-sel">Pessoa</label>
-            <select class="form-input" id="tc-resp-sel">${livres.map((p) => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.nome)}</option>`).join('')}</select>
+            <select class="form-input" id="tc-resp-sel"><option value="">Escolher pessoa…</option>${livres.map((p) => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.nome)}</option>`).join('')}</select>
             <button class="btn btn-ghost btn-sm" data-action="adicionarResponsavelTerceiro" data-args='${args(projectId, parteId)}'>Adicionar responsável</button></div>` : ''}`;
 }
 
@@ -260,7 +257,7 @@ function secaoRoteiro(roteiro) {
     if (roteiro === null) return `${titulo('Roteiro de conferência do trust center')}<p class="t-dim">Não foi possível carregar o roteiro.</p>`;
     const itens = lista(roteiro).filter((p) => p.usada);
     return `${titulo('Roteiro de conferência do trust center')}
-        <p class="t-dim">Do modelo da consultoria (Conta e acessos &gt; Modelos de avaliação de fornecedor). Confira cada item antes de registrar a avaliação.</p>
+        <p class="t-dim">Do modelo da consultoria (Conta e acessos &gt; Modelos de fornecedor). Confira cada item antes de registrar a avaliação.</p>
         ${itens.length ? `<ul id="tc-roteiro">${itens.map((p) => `<li><strong>${escapeHTML(p.tema)}:</strong> ${escapeHTML(p.texto)}</li>`).join('')}</ul>` : vazio('O roteiro do modelo está vazio.')}`;
 }
 
@@ -361,7 +358,7 @@ async function acao(fazer, padrao, sucesso) {
     } catch (e) { falha(e, padrao); }
 }
 
-window.adicionarResponsavelTerceiro = (projectId, parteId) => acao(
+window.adicionarResponsavelTerceiro = (projectId, parteId) => !el('tc-resp-sel').value ? showToast('Escolha a pessoa.', 'error') : acao(
     () => api('POST', `/api/v1/projects/${projectId}/partes/${el('tc-resp-sel').value}/vinculos`, { papel: 'responsavel', alvo_tipo: 'parte', alvo_id: parteId }), 'Não foi possível adicionar o responsável', 'Responsável adicionado.');
 
 window.removerResponsavelTerceiro = (projectId, pessoaId, vinculoId) => acao(
@@ -502,7 +499,7 @@ window.prorrogarHomologacao = async function (projectId, id) {
 window.novoLinkHomologacao = async function (projectId, id) {
     const dias = diasDoLink();
     if (!dias) return;
-    if (!(await window.confirmar('O link atual deixa de valer na hora e as respostas parciais não passam para o novo.', { titulo: 'Gerar link novo', rotulo: 'Gerar link novo' }))) return;
+    if (!(await window.confirmar('O link atual deixa de valer na hora e as respostas parciais e os arquivos anexados não passam para o novo.', { titulo: 'Gerar link novo', rotulo: 'Gerar link novo' }))) return;
     const email = el('tc-hm-email').value.trim();
     let r;
     try {
@@ -537,12 +534,26 @@ window.revisarHomologacao = async function (projectId, parteId, id) {
     let h;
     try { h = await api('GET', `/api/v1/projects/${projectId}/homologacoes/${id}`); } catch (e) { falha(e, 'Não foi possível abrir a homologação'); return; }
     const [rotulo, tom] = h.expirada ? ['Link vencido', 'danger'] : (STATUS_HOMOLOGACAO[h.status] || [h.status, 'neutral']);
-    const linhas = lista(h.perguntas).map((p) => `<tr><td>${escapeHTML(p.tema)}</td><td>${escapeHTML(p.texto)}</td>
-        <td>${escapeHTML(RESPOSTAS_HOMOLOGACAO[p.resposta] || 'Sem resposta')}</td><td>${escapeHTML(p.justificativa || '')}</td></tr>`).join('');
+    const FORMAS = { texto: 'Texto', documento: 'Documento' };
+    const respostaDa = (p) => {
+        if (p.exibida === false) return ['Não exibida: a condição não foi atendida', ''];
+        if (p.forma === 'documento') {
+            const arquivos = lista(p.anexos).map((a) => `<button class="btn btn-ghost btn-sm" data-action="baixarAnexoHomologacao" data-args='${args(projectId, id, a.id)}' aria-label="${escapeHTML(`Baixar ${a.file_name}`)}">${escapeHTML(a.file_name)}</button>`).join(' ');
+            return [arquivos || 'Sem arquivo', escapeHTML(p.justificativa || '')];
+        }
+        if (p.forma === 'texto') return [escapeHTML(p.justificativa || 'Sem resposta'), ''];
+        return [escapeHTML(RESPOSTAS_HOMOLOGACAO[p.resposta] || 'Sem resposta'), escapeHTML(p.justificativa || '')];
+    };
+    const temAnexo = lista(h.perguntas).some((p) => lista(p.anexos).length);
+    const linhas = lista(h.perguntas).map((p) => {
+        const [resposta, nota] = respostaDa(p);
+        return `<tr><td>${escapeHTML(p.tema)}</td><td>${escapeHTML(p.texto)}${FORMAS[p.forma] ? ` <span class="t-dim">(${FORMAS[p.forma]})</span>` : ''}</td><td>${resposta}</td><td>${nota}</td></tr>`;
+    }).join('');
     openModal(`
         <h3>Homologação de ${escapeHTML(h.parte_nome)}</h3>
         <p>${window.renderStatusBadge(rotulo, tom)} ${escapeHTML(`${h.percentual}% respondido (${h.respondidas} de ${h.total})`)}${h.enviada_em ? ` · enviado em ${dataBr(h.enviada_em)}` : ''}</p>
-        <table class="data-table" id="tc-hm-respostas"><thead><tr><th>Tema</th><th>Pergunta</th><th>Resposta</th><th>Justificativa</th></tr></thead><tbody>${linhas}</tbody></table>
+        <table class="data-table" id="tc-hm-respostas"><thead><tr><th>Tema</th><th>Pergunta</th><th>Resposta</th><th>Justificativa ou observação</th></tr></thead><tbody>${linhas}</tbody></table>
+        ${temAnexo ? '<p class="t-dim">Os arquivos vieram do fornecedor e não passam por antivírus: baixe e abra com o cuidado de um anexo de e-mail.</p>' : ''}
         ${h.status === 'respondida' ? `<h4 style="margin:1.25rem 0 0.5rem">Concluir</h4>
             <p style="color:var(--text-dim)">Concluir grava a avaliação do fornecedor (método questionário) com o resultado e a validade abaixo.</p>
             <div style="display:flex; gap:0.5rem; align-items:flex-end; flex-wrap:wrap">
@@ -554,6 +565,12 @@ window.revisarHomologacao = async function (projectId, parteId, id) {
         ${['aberta', 'respondida'].includes(h.status) ? `<div style="margin-top:1rem"><button class="btn btn-ghost btn-sm" data-action="cancelarHomologacao" data-args='${args(projectId, parteId, id)}'>Cancelar homologação</button></div>` : ''}
         <div style="margin-top:1rem"><button class="btn btn-ghost btn-sm" data-action="abrirTerceiro" data-args='${args(projectId, parteId, 'avaliacoes')}'>Voltar ao fornecedor</button></div>
     `, 'modal-large');
+};
+
+// GET autenticado; o nome do arquivo vem do Content-Disposition do servidor.
+window.baixarAnexoHomologacao = async function (projectId, homologacaoId, anexoId) {
+    try { await baixarArquivo(`/api/v1/projects/${projectId}/homologacoes/${homologacaoId}/anexos/${anexoId}`); }
+    catch (e) { falha(e, 'Não foi possível baixar o arquivo'); }
 };
 
 window.concluirHomologacao = async function (projectId, parteId, id) {

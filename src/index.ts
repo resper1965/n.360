@@ -90,7 +90,7 @@ import { handlerMcp } from './mcp/servidor';
 import { handlerOtColeta } from './mcp/ot-coleta';
 import { handlerOtSensor } from './routes/ot-sensor';
 import { comercialAtivo } from './helpers';
-import { appUrl, fica, HOST_DO_MODULO, HOSTS_LEGADOS, ORIGENS_EXTRAS, RECURSO_MCP, URL_NISO } from './config/url';
+import { appUrl, fica, HOST_DO_MODULO, HOSTS_LEGADOS, ORIGENS_EXTRAS, RECURSO_MCP, RECURSO_MCP_LEGADO, URL_NISO } from './config/url';
 
 export type Bindings = {
   DB: D1Database;
@@ -632,7 +632,7 @@ const fetchHono = app.fetch.bind(app);
  * canônico do recurso é o domínio oficial. Fica no padrão de produção porque o
  * provider nasce antes de existir `env` (staging anuncia o recurso de produção).
  */
-export const provider = new OAuthProvider({
+const criarProvider = (resource: string) => new OAuthProvider({
   apiRoute: '/mcp',
   apiHandler: { fetch: (req: Request, env: any, ctx: any) => handlerMcp(req, env, ctx, fetchHono) },
   defaultHandler: { fetch: fetchHono as any },
@@ -642,8 +642,20 @@ export const provider = new OAuthProvider({
   scopesSupported: ['niso:consultor'],
   accessTokenTTL: 3600,
   refreshTokenTTL: 30 * 86400,
-  resourceMetadata: { resource: RECURSO_MCP, resource_name: 'n.iso' },
+  resourceMetadata: { resource, resource_name: 'n.360' },
 });
+
+/*
+ * Dois providers, UM por recurso, sobre o mesmo OAUTH_KV (clientes, grants e tokens são compartilhados). A biblioteca amarra
+ * cada token a um recurso só (RFC 8707) e o provider de modo único aceita um recurso só; por isso o despacho é pelo host
+ * da requisição: n360 anuncia e valida o recurso novo; qualquer outro host (niso, e os testes) fica no recurso legado,
+ * exatamente como era, para os conectores já emitidos não quebrarem. Ver docs/agente/mcp-cobertura-e-migracao.md.
+ */
+const provider = criarProvider(RECURSO_MCP);
+const providerLegado = criarProvider(RECURSO_MCP_LEGADO);
+const HOST_RECURSO = new URL(RECURSO_MCP).hostname;
+/** Escolhe o provider pelo host. `env` é copiado: o provider grava `OAUTH_PROVIDER` nele e o helper é do recurso do provider que o criou. */
+const providerDoHost = (host: string) => (host === HOST_RECURSO ? provider : providerLegado);
 
 /**
  * Decodifica cada trecho `%XX` que for decodificável e deixa o resto como está
@@ -698,7 +710,7 @@ export default Object.assign(app, {
     if (decodificarCaminho(url.pathname) === '/ot-coleta/mcp') return handlerOtColeta(req, env, ctx);
     // Envio da sonda de rede do n.ot: só a credencial `ots_`, fora do /api e do OAuth (em `fica`, como o de cima).
     if (decodificarCaminho(url.pathname) === '/ot-sensor/resumo') return handlerOtSensor(req, env, ctx);
-    return ROTAS_OAUTH(url.pathname) ? provider.fetch(req, env as any, ctx) : fetchHono(req, env, ctx);
+    return ROTAS_OAUTH(url.pathname) ? providerDoHost(url.hostname).fetch(req, { ...env } as any, ctx) : fetchHono(req, env, ctx);
   },
   scheduled: (evento: ScheduledController, env: Bindings, ctx: ExecutionContext) => {
     // ponytail: cron que não é o dos avisos nem o da sonda cai na manutenção, o comportamento de antes destas rotinas.

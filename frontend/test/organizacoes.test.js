@@ -121,6 +121,17 @@ describe('lista', () => {
     expect(linha('org_beta').textContent).toContain('Beta <b>Seg</b>');
   });
 
+  it('uso acima do limite do plano ganha a palavra (N360-org-02); termo sem registro diz o que falta', async () => {
+    const antes = ORGS[1].projetos;
+    ORGS[1].projetos = 12;
+    try {
+      const c = await monta();
+      expect(linha('org_alfa').textContent).toContain('12 de 10Acima do limite');
+      expect(linha('org_beta').textContent).not.toContain('Acima do limite');
+      expect(linha('org_ness').textContent).toContain('Sem aceite registrado');
+      expect(c.querySelectorAll('.org-acima')).toHaveLength(1);
+    } finally { ORGS[1].projetos = antes; }
+  });
   it('lista vazia: mensagem, sem tabela; Transferir projeto é ghost e Nova organização é a primária', async () => {
     servidor({ 'GET /api/v1/platform/orgs': () => json([]) });
     const c = await monta();

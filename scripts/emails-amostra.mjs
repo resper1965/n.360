@@ -18,7 +18,7 @@ mkdirSync(saida, { recursive: true });
 const bundle = join(tmpdir(), `emails-amostra-${process.pid}.mjs`);
 await build({
   stdin: {
-    contents: `export * from './src/services/emails'; export { emailResumo } from './src/services/avisos-prazo';`,
+    contents: `export * from './src/services/emails'; export { emailResumo, assuntoResumo } from './src/services/avisos-prazo';`,
     resolveDir: raiz, loader: 'ts',
   },
   bundle: true, platform: 'node', format: 'esm', outfile: bundle, logLevel: 'error',
@@ -40,15 +40,16 @@ const amostras = {
   'codigo-ciencia': m.emailCodigoCiencia({ titulo: 'Política de Segurança da Informação', nome: 'Carla Dias', codigo: '319460', quem }),
   'proposta': m.emailProposta({ organizacao: 'ness.', numero: 'NESS-2026-014', revisao: 1, validaAte: '2026-11-30', link: 'https://n360.ness.com.br/proposta#exemplo',
     quem: { nome: 'Diego Ramos', email: 'diego.ramos@ness.example', organizacao: 'ness.' }, mensagem: 'Conforme conversamos na reunião de terça.\nFico à disposição para ajustar o escopo.' }),
+  'comprovante-aceite': m.emailComprovanteAceite({ organizacao: 'ness.', numero: 'NESS-2026-014', revisao: 1, nome: 'Carla Dias', cargo: 'Diretora', hash: '9f2c4a1be07d53a8c6e1f0b94d27a3c58e61b0f4d9a72c3e5b8186f0a4d7c2e1', aceitaEm: '2026-12-04T15:30:00Z' }),
   'homologacao': m.emailHomologacao({ cliente: 'Metalúrgica Exemplo Ltda', fornecedor: 'Transportes Exemplo S.A.', expiraEm: '2026-10-30 14:00:00', link: 'https://n360.ness.com.br/homologacao#exemplo', quem: ana }),
   'pedido-aprovacao': m.emailPedidoAprovacao({ tipo: 'politica', titulo: 'Política: Política de Segurança da Informação', papel: 'ciso', nome: 'Carla Dias', link: 'https://n360.ness.com.br/?tela=meus-pedidos', quem }),
   'homologacao-lembrete': m.emailLembreteHomologacao({ cliente: 'Metalúrgica Exemplo Ltda', fornecedor: 'Transportes Exemplo S.A.', enviadoEm: '2026-10-15 14:00:00', expiraEm: '2026-10-30 14:00:00', quem: ana }),
   'homologacao-respondida': m.emailHomologacaoRespondida({ nome: 'Ana Souza', fornecedor: 'Transportes Exemplo S.A.', cliente: 'Metalúrgica Exemplo Ltda', respondidas: 9, total: 12, percentual: 75, link: 'https://n360.ness.com.br/privacy?tela=terceiros' }),
-  'resumo-prazos': m.emailResumo([
+  'resumo-prazos': { ...m.emailResumo([
     { id: '1', user_id: 'u', email: 'ana.souza@ness.example', nome: 'Ana Souza', projeto: 'Metalúrgica Exemplo', fonte: 'capa', marco: 'D-7', vence_em: '2026-10-22', titulo: 'Revisar acessos de terceiros' },
     { id: '2', user_id: 'u', email: 'ana.souza@ness.example', nome: 'Ana Souza', projeto: 'Metalúrgica Exemplo', fonte: 'documento', marco: 'atraso', vence_em: '2026-10-08', titulo: 'Política de Backup' },
     { id: '3', user_id: 'u', email: 'ana.souza@ness.example', nome: 'Ana Souza', projeto: 'Clínica Exemplo', fonte: 'titular_pedido', marco: 'D0', vence_em: '2026-10-15', titulo: 'PT-2026-0007' },
-  ], 'https://n360.ness.com.br'),
+  ], 'https://n360.ness.com.br'), assunto: m.assuntoResumo(3) },
   'alerta-sonda': m.emailAlertaSonda('n.360: dependência de produção sem resposta', ['KV SESSIONS: tempo esgotado (exemplo)', 'Verificado em 15/10/2026 08:00 (Brasília).']),
 };
 

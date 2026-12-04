@@ -1,6 +1,8 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
-import { escapeHTML, showToast } from '../ui.js';
+import { escapeHTML, showToast, tituloDaTela } from '../ui.js';
+import { abrirPrevia } from '../questionario-previa.js';
+import { montarQuestionario, contagem, abrirEditor } from '../questionario-editor.js';
 
 // Modelos de avaliação de fornecedor (Conta e acessos, n.360; migration 0106, spec 2026-11-09-ciclo-avaliacao-fornecedor-design).
 // A consultoria mantém um modelo por tipo: crítico, médio e pequeno são o questionário que vai ao fornecedor; o grande provedor é o
@@ -8,7 +10,6 @@ import { escapeHTML, showToast } from '../ui.js';
 // servidor); o consultor só lê. Texto do servidor escapado.
 
 export const TIPOS_MODELO = [['critico', 'Crítico'], ['medio', 'Médio'], ['pequeno', 'Pequeno'], ['grande_provedor', 'Grande provedor']];
-const ORIGEM = { padrao: 'Padrão, a validar', consultoria: 'Da consultoria' };
 
 const args = (...v) => escapeHTML(JSON.stringify(v));
 const el = (id) => document.getElementById(id);
@@ -18,30 +19,22 @@ let estado = { aba: 'critico', dados: null };
 
 function painel(m, editar) {
     const roteiro = m.tipo === 'grande_provedor';
+    const naoRevisadas = m.perguntas.filter((p) => p.ativa && p.origem === 'padrao').length;
     const prazo = editar
         ? `<div class="d-flex flex-wrap items-end gap-3 mb-4"><div class="form-group"><label class="form-label" for="mf-prazo">Validade máxima da avaliação (meses)</label>
             <input class="form-input" id="mf-prazo" type="number" min="1" max="60" value="${escapeHTML(String(m.prazo_meses))}"></div>
             <button class="btn btn-sm" data-action="salvarPrazoModelo" data-args='${args(m.tipo)}'>Salvar prazo</button></div>`
         : `<p>Validade máxima da avaliação: ${escapeHTML(String(m.prazo_meses))} meses.</p>`;
-    const linhas = m.perguntas.map((p) => editar
-        ? `<tr data-pergunta="${escapeHTML(p.id)}"><td><input class="form-input" id="mf-ordem-${escapeHTML(p.id)}" type="number" min="0" max="100000" step="10" value="${escapeHTML(String(p.ordem))}" aria-label="${escapeHTML(`Ordem: ${p.texto}`)}"></td>
-            <td><input class="form-input" id="mf-tema-${escapeHTML(p.id)}" maxlength="80" value="${escapeHTML(p.tema)}" aria-label="Tema"></td>
-            <td><input class="form-input" id="mf-texto-${escapeHTML(p.id)}" maxlength="500" value="${escapeHTML(p.texto)}" aria-label="${roteiro ? 'Item' : 'Pergunta'}"></td>
-            <td><input type="checkbox" id="mf-ativa-${escapeHTML(p.id)}" ${p.ativa ? 'checked' : ''} aria-label="Ativa"></td>
-            <td>${escapeHTML(ORIGEM[p.origem] || p.origem)}</td>
-            <td><button class="btn btn-ghost btn-sm" data-action="salvarPerguntaModelo" data-args='${args(m.tipo, p.id)}' aria-label="${escapeHTML(`Salvar: ${p.texto}`)}">Salvar</button></td></tr>`
-        : `<tr><td>${escapeHTML(String(p.ordem))}</td><td>${escapeHTML(p.tema)}</td><td>${escapeHTML(p.texto)}</td><td>${p.ativa ? 'Sim' : 'Não'}</td><td>${escapeHTML(ORIGEM[p.origem] || p.origem)}</td><td></td></tr>`).join('');
-    const nova = editar ? `<h4>${roteiro ? 'Novo item' : 'Nova pergunta'}</h4>
-        <div class="d-flex flex-wrap items-end gap-3"><div class="form-group"><label class="form-label" for="mf-novo-tema">Tema</label><input class="form-input" id="mf-novo-tema" maxlength="80"></div>
-        <div class="form-group"><label class="form-label" for="mf-novo-texto">${roteiro ? 'Item' : 'Pergunta'}</label><input class="form-input" id="mf-novo-texto" maxlength="500"></div>
-        <button class="btn btn-sm" data-action="criarPerguntaModelo" data-args='${args(m.tipo)}'>Adicionar</button></div>` : '';
-    return `${m.a_validar ? '<p class="t-aviso">Este modelo ainda tem conteúdo padrão, genérico: revise e ajuste antes de usar com os clientes.</p>' : ''}
-        <p class="t-dim">${roteiro
-        ? 'Roteiro que a equipe confere no trust center do grande provedor. Não vai ao fornecedor.'
-        : 'Questionário enviado aos fornecedores deste tipo em todos os projetos da consultoria. Um envio já feito guarda as perguntas da época. Pergunta não se apaga: desmarque "Ativa". A ordem crescente define a sequência.'}</p>
+    return `<p class="t-dim">${roteiro ? 'Roteiro que a equipe confere no trust center do grande provedor. Não vai ao fornecedor.'
+        : 'O fornecedor deste tipo recebe este questionário. Um envio já feito guarda as perguntas da época.'}</p>
         ${prazo}
-        <table class="data-table" id="mf-lista"><thead><tr><th>Ordem</th><th>Tema</th><th>${roteiro ? 'Item' : 'Pergunta'}</th><th>Ativa</th><th>Origem</th><th></th></tr></thead><tbody>${linhas}</tbody></table>
-        ${nova}`;
+        ${m.origem === 'padrao' ? '<p class="t-aviso">Prazo padrão, ainda não revisado.</p>' : ''}
+        ${naoRevisadas ? `<p class="t-aviso">${naoRevisadas === 1 ? '1 pergunta ainda não revisada' : `${naoRevisadas} perguntas ainda não revisadas`}.
+            <button type="button" class="btn btn-ghost btn-sm" id="mf-ver-nao-revisadas" data-action="mfVerNaoRevisadas">Ver quais</button></p>` : ''}
+        <div class="qe-topo"><span>${escapeHTML(contagem(m.perguntas, 'modelo'))}</span>
+            ${editar ? `<button type="button" class="btn btn-sm" id="mf-nova" data-action="mfNovaPergunta">${roteiro ? 'Novo item' : 'Nova pergunta'}</button>` : ''}
+            ${roteiro ? '' : '<button type="button" class="btn btn-primary btn-sm" id="mf-previa" data-action="mfPrevia">Ver como o fornecedor</button>'}</div>
+        <div id="mf-lista-alvo"></div>`;
 }
 
 function desenhar(c) {
@@ -52,6 +45,7 @@ function desenhar(c) {
             `<button type="button" role="tab" class="at-aba" id="mf-aba-${id}" aria-controls="mf-painel" aria-selected="${id === m.tipo}" tabindex="${id === m.tipo ? 0 : -1}"
                 data-action="modelosFornecedorAba" data-action-keydown="modelosFornecedorTecla" data-arg-event data-args='${args(id)}'>${escapeHTML(r)}</button>`).join('')}</div>
         <div role="tabpanel" id="mf-painel" aria-labelledby="mf-aba-${m.tipo}" tabindex="0">${painel(m, !!dados.pode_editar)}</div>`;
+    montarQuestionario(el('mf-lista-alvo'), { id: 'mf-lista', modo: 'modelo', perguntas: m.perguntas, editar: !!dados.pode_editar, roteiro: m.tipo === 'grande_provedor' });
 }
 
 async function carregar() {
@@ -59,7 +53,7 @@ async function carregar() {
 }
 
 window.renderModelosFornecedor = async function (c, h, a) {
-    h.textContent = 'Modelos de avaliação de fornecedor';
+    h.textContent = tituloDaTela('nav-modelos-fornecedor', 'Modelos de avaliação de fornecedor');
     a.innerHTML = '';
     try { await carregar(); } catch (e) { window.falhaDeCarga(c, a, 'Não foi possível carregar os modelos de fornecedor.', e); return; }
     desenhar(c);
@@ -97,22 +91,48 @@ window.salvarPrazoModelo = async function (tipo) {
     await redesenhar();
 };
 
-window.salvarPerguntaModelo = async function (tipo, id) {
-    const corpo = { tema: el(`mf-tema-${id}`).value.trim(), texto: el(`mf-texto-${id}`).value.trim(), ativa: el(`mf-ativa-${id}`).checked, ordem: Number(el(`mf-ordem-${id}`).value) };
-    if (!corpo.tema || !corpo.texto) { showToast('Informe o tema e o texto.', 'error'); return; }
-    if (!Number.isInteger(corpo.ordem) || corpo.ordem < 0 || corpo.ordem > 100000) { showToast('A ordem é um número inteiro de 0 a 100000.', 'error'); return; }
-    try { await api('PUT', `/api/v1/fornecedor-modelos/${tipo}/perguntas/${id}`, corpo); } catch (e) { falha(e, 'Não foi possível salvar a pergunta'); return; }
-    showToast('Pergunta salva.', 'success');
-    await redesenhar();
+const modeloAtual = () => estado.dados.modelos.find((x) => x.tipo === estado.aba) || estado.dados.modelos[0];
+
+window.mfVerNaoRevisadas = () => {
+    el('mf-lista-f-situacao').value = 'nao_revisada';
+    window.listaFiltrar('mf-lista', 'situacao', 'nao_revisada');
 };
 
-window.criarPerguntaModelo = async function (tipo) {
-    const tema = el('mf-novo-tema').value.trim();
-    const texto = el('mf-novo-texto').value.trim();
-    if (!tema || !texto) { showToast('Informe o tema e o texto.', 'error'); return; }
-    try { await api('POST', `/api/v1/fornecedor-modelos/${tipo}/perguntas`, { tema, texto }); } catch (e) { falha(e, 'Não foi possível adicionar a pergunta'); return; }
-    showToast('Pergunta adicionada.', 'success');
+/** Grava os campos e, se a posição mudou, move. Erro sobe para a janela (`abrirEditor` mostra a mensagem). */
+// `criada` guarda o id da pergunta nova depois do POST: se o mover falhar, tentar de novo não cria outra.
+async function gravarModelo(m, pergunta, corpo, depoisDe, criada = {}) {
+    if (!pergunta && !criada.id) criada.id = (await api('POST', `/api/v1/fornecedor-modelos/${m.tipo}/perguntas`, corpo)).id;
+    const id = pergunta ? pergunta.id : criada.id;
+    if ((pergunta && Object.keys(corpo).length) || criada.refeita) await api('PUT', `/api/v1/fornecedor-modelos/${m.tipo}/perguntas/${id}`, corpo);
+    criada.refeita = !pergunta;
+    const i = m.perguntas.findIndex((x) => x.id === id);
+    const antes = pergunta ? (m.perguntas[i - 1] || null) : null;
+    if (!pergunta || (antes ? antes.id : null) !== depoisDe) await api('POST', `/api/v1/fornecedor-modelos/${m.tipo}/perguntas/${id}/mover`, { depois_de: depoisDe });
+    showToast(pergunta ? 'Pergunta salva.' : 'Pergunta adicionada.', 'success');
     await redesenhar();
+}
+
+window.mfPrevia = async () => {
+    try { abrirPrevia((await api('GET', `/api/v1/fornecedor-modelos/${modeloAtual().tipo}/previa`)).perguntas); }
+    catch (e) { showToast((e && e.message) || 'Não foi possível montar a pré-visualização', 'error'); }
 };
+
+window.mfNovaPergunta = () => {
+    const m = modeloAtual();
+    const roteiro = m.tipo === 'grande_provedor';
+    const criada = {};
+    abrirEditor({ pergunta: null, todas: m.perguntas, roteiro, titulo: roteiro ? 'Novo item' : 'Nova pergunta', salvar: (corpo, depoisDe) => gravarModelo(m, null, corpo, depoisDe, criada) });
+};
+
+// "Editar" da linha: a lista é a mesma das duas telas, então a ação despacha pelo id da lista.
+const editores = (window.__editoresQuestionario ||= {});
+editores['mf-lista'] = (id) => {
+    const m = modeloAtual();
+    const p = m.perguntas.find((x) => x.id === id);
+    if (!p) return;
+    const roteiro = m.tipo === 'grande_provedor';
+    abrirEditor({ pergunta: p, todas: m.perguntas, roteiro, titulo: roteiro ? 'Editar item' : 'Editar pergunta', salvar: (corpo, depoisDe) => gravarModelo(m, p, corpo, depoisDe) });
+};
+window.questionarioEditar = (lista, id) => (window.__editoresQuestionario[lista] || (() => {}))(id);
 
 export const _estadoModelos = () => estado;

@@ -1,6 +1,6 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
-import { escapeHTML, renderDataTable, renderStatusBadge, openModal, showToast, confirmar, formatarData } from '../ui.js';
+import { escapeHTML, renderDataTable, renderStatusBadge, openModal, showToast, confirmar, pedirTexto, formatarData } from '../ui.js';
 import { mensagemDeErro, lista, semRepetir } from '../ot-comum.js';
 import { seloDoAchado } from './ot-levantamento.js';
 
@@ -131,7 +131,10 @@ window.otRevogarCredencialSonda = (id, cid) => semRepetir('otRevogarCredencialSo
 });
 
 window.otRevogarSonda = (id, nome) => semRepetir('otRevogarSonda', async () => {
-    if (!await confirmar(`Revogar a sonda ${nome}? Todas as credenciais dela deixam de valer. Os pontos já enviados continuam no Levantamento.`, { titulo: 'Revogar sonda', rotulo: 'Revogar', perigo: true })) return;
+    // Revogar não se desfaz: digitar o nome evita o clique no botão errado (D-22).
+    const digitado = await pedirTexto(`Revogar a sonda ${nome}? Todas as credenciais dela deixam de valer; os pontos já enviados continuam no Levantamento. Digite o nome da sonda para confirmar.`, { titulo: 'Revogar sonda', rotulo: 'Revogar', perigo: true });
+    if (digitado === null) return;
+    if (digitado.trim() !== nome) { showToast('O nome digitado não confere com o da sonda. Nada foi revogado.', 'error'); return; }
     try {
         await api('DELETE', `/api/v1/projects/${proj().id}/ot/sensores/${encodeURIComponent(id)}`);
         showToast('Sonda revogada.', 'success'); window.render();

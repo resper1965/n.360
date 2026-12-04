@@ -17,6 +17,7 @@ linha aqui, e vice-versa.
 | `avisos_prazo` | 400 dias | Registro de idempotência dos avisos de prazo (quem já foi avisado de quê). Depois de um ciclo anual não evita mais nada: o atraso é por semana e o vencimento faz parte da chave. |
 | `rate_limits` | 7 dias após a janela fechar | Contador operacional. A margem existe para a purga **nunca** alcançar janela aberta: apagar a linha de quem está sendo limitado zeraria o contador, transformando limpeza em bypass. |
 | `auditor_tokens` vencidos | 90 dias após o vencimento | Credencial de acesso externo a dado de cliente. Token vencido já não autentica nada; some por retenção, não por segurança. A carência cobre o ciclo de uma auditoria — investigar um acesso do mês passado exige que a linha ainda exista. |
+| Anexos do questionário do fornecedor (`homologacao_anexos` e os objetos `homologacoes/<projeto>/<homologação>/`) | 30 dias após o cancelamento, ou após o vencimento do link sem resposta, só se o questionário nunca foi enviado | Questionário cancelado antes do envio ou vencido sem resposta não vira avaliação; a carência deixa a equipe prorrogar. Do questionário enviado (`enviada_em`) os anexos não se apagam, nem se ele for cancelado depois: são a evidência da avaliação (o gatilho recusa o DELETE e a purga exige `enviada_em IS NULL`; decisão do dono, 01/12/2026). Gerar um novo link cancela o questionário anterior e os anexos dele não passam para o novo. |
 
 ### n.ot (modelo de ameaças P0-3)
 

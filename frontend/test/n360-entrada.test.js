@@ -12,7 +12,7 @@ vi.mock('../src/produto.js', async (original) => {
 
 import { S } from '../src/state.js';
 import { navigate } from '../src/router.js';
-import { irPara, destinoLegado } from '../src/produto.js';
+import { irPara, destinoLegado, esquecerAterrissagem } from '../src/produto.js';
 
 const montar = () => { document.body.innerHTML = '<div id="login-overlay"></div><h1 id="header-title"></h1><div id="content"></div>'; };
 
@@ -35,6 +35,9 @@ beforeEach(() => {
     S.user = null;
     S.activeProject = null;
     localStorage.removeItem('niso_activeProject');
+    localStorage.removeItem('niso_ultimoModulo');
+    sessionStorage.clear();
+    esquecerAterrissagem();
     S.projects = [];
     projetos = [];
     apiMock.mockReset();
@@ -47,10 +50,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); history.replaceState(null, '', '/'); });
 
-describe('initApp no n.360: sempre o Início, sem escolher projeto nem redirecionar', () => {
+describe('initApp no n.360: o Início, sem escolher projeto (Etapa 5b: 1 projeto com 1 módulo vai ao módulo, uma vez por aba)', () => {
     it.each([
         ['só com n.iso', [{ id: 'p1', modulos: ['iso'] }, { id: 'p2' }]],
-        ['só com n.privacy', [{ id: 'p1', modulos: ['privacy'] }]],
         ['com os dois', [{ id: 'p1', modulos: ['iso'] }, { id: 'p2', modulos: ['privacy'] }]],
     ])('projetos %s: o Início, nada de ir ao módulo', async (_, lista) => {
         projetos = lista;
@@ -64,13 +66,31 @@ describe('initApp no n.360: sempre o Início, sem escolher projeto nem redirecio
         expect(S.activeProject).toBeNull();
         expect(localStorage.getItem('niso_activeProject')).toBeNull();
     });
-    it('cliente: o Início também com um módulo só; o projeto dele segue lembrado para os módulos', async () => {
+    it('1 projeto com 1 módulo: direto ao módulo, uma vez; o projeto dele segue lembrado; a volta ao Início fica no Início', async () => {
         papel = { role: 'client', client_project_id: 'p2' };
         projetos = [{ id: 'p2', modulos: ['privacy'] }];
         await window.initApp();
-        expect(navigate).toHaveBeenCalledWith('inicio');
-        expect(irPara).not.toHaveBeenCalled();
+        expect(irPara).toHaveBeenCalledWith('/privacy', true);
+        expect(navigate).not.toHaveBeenCalled();
         expect(JSON.parse(localStorage.getItem('niso_activeProject')).id).toBe('p2');
+        irPara.mockClear();
+        await window.initApp(); // o logo ou o rodapé do módulo volta a `/`: a aba já aterrissou
+        expect(irPara).not.toHaveBeenCalled();
+        expect(navigate).toHaveBeenCalledWith('inicio');
+    });
+    it('comercial cai no funil; a equipe volta ao último módulo no último projeto', async () => {
+        papel = { role: 'comercial', comercial_ativo: true };
+        await window.initApp();
+        expect(irPara).toHaveBeenCalledWith('/iso?tela=leads', true);
+        sessionStorage.clear();
+        esquecerAterrissagem();
+        irPara.mockClear();
+        papel = { role: 'consultor' };
+        projetos = [{ id: 'p1', modulos: ['iso', 'privacy'] }, { id: 'p2', modulos: ['iso'] }];
+        localStorage.setItem('niso_activeProject', JSON.stringify(projetos[0]));
+        localStorage.setItem('niso_ultimoModulo', 'privacy');
+        await window.initApp();
+        expect(irPara).toHaveBeenCalledWith('/privacy', true);
     });
     it('cliente sem projeto nenhum: vai ao Início, sem redirecionar (o texto "a quem pedir acesso" é coberto em painel-view.test.js)', async () => {
         papel = { role: 'org_admin' };
@@ -134,6 +154,61 @@ describe('initApp no n.360: sempre o Início, sem escolher projeto nem redirecio
     });
 });
 
+describe('marca da aterrissagem (5b)', () => {
+    it('entrar direto num módulo já conta: o logo para o Início na 1ª vez', async () => {
+        history.replaceState(null, '', '/privacy');
+        papel = { role: 'client', client_project_id: 'p1' };
+        projetos = [{ id: 'p1', modulos: ['privacy'] }];
+        await window.initApp();
+        expect(sessionStorage.getItem('niso_aterrissou')).toBe('1');
+        history.replaceState(null, '', '/');
+        irPara.mockClear(); navigate.mockClear();
+        await window.initApp();
+        expect(irPara).not.toHaveBeenCalled();
+        expect(navigate).toHaveBeenCalledWith('inicio');
+    });
+    it('retorno de sessão forçada no Início não perde a marca nem reaterrissa', async () => {
+        papel = { role: 'client', client_project_id: 'p1' };
+        projetos = [{ id: 'p1', modulos: ['privacy'] }];
+        sessionStorage.setItem('niso_retorno', JSON.stringify({ userId: 'u1', view: 'inicio', projectId: null, produto: 'n360' }));
+        await window.initApp();
+        expect(irPara).not.toHaveBeenCalled();
+        expect(navigate).toHaveBeenCalledWith('inicio');
+    });
+    it('logout forçado limpa a marca: outra pessoa na mesma aba aterrissa', async () => {
+        papel = { role: 'client', client_project_id: 'p1' };
+        projetos = [{ id: 'p1', modulos: ['privacy'] }];
+        await window.initApp();
+        expect(irPara).toHaveBeenCalledWith('/privacy', true);
+        irPara.mockClear();
+        window.doLogout({ forcado: true });
+        expect(sessionStorage.getItem('niso_aterrissou')).toBeNull();
+        S.token = 'tok2';
+        papel = { role: 'client', client_project_id: 'p1', id: 'u2' };
+        await window.initApp();
+        expect(irPara).toHaveBeenCalledWith('/privacy', true);
+    });
+    it('falha de rede no /auth/me (fetch abortado ao sair) não derruba a sessão', async () => {
+        apiMock.mockImplementation(async (m, url) => { if (url === '/api/v1/auth/me') throw Object.assign(new Error('rede'), { codigo: 'rede' }); return []; });
+        const sai = vi.spyOn(window, 'doLogout').mockImplementation(() => {});
+        document.body.insertAdjacentHTML('beforeend', '<p id="login-error" style="display:none"></p>');
+        await window.initApp();
+        expect(sai).not.toHaveBeenCalled();
+        expect(document.getElementById('login-error').textContent).toBe('Sem conexão. Tente de novo.');
+        expect(document.getElementById('boot-retry').textContent).toBe('Tentar de novo');
+        expect(S.token).toBe('tok');
+        await window.initApp();
+        expect(document.querySelectorAll('#boot-retry')).toHaveLength(1);
+    });
+    it('página saindo: /auth/me abortado não derruba a sessão', async () => {
+        apiMock.mockImplementation(async (m, url) => { if (url === '/api/v1/auth/me') throw new Error('abortado'); return []; });
+        const sai = vi.spyOn(window, 'doLogout').mockImplementation(() => {});
+        window.dispatchEvent(new Event('pagehide'));
+        await window.initApp();
+        expect(sai).not.toHaveBeenCalled();
+    });
+});
+
 describe('initApp no n.360 com ?tela= (vindo do rodapé de um módulo)', () => {
     // Como o login.html real: os itens da conta nascem com display:none e só updateHeaderUser os mostra, conforme o papel.
     const comMenu = () => {
@@ -168,7 +243,7 @@ describe('initApp no n.360 com ?tela= (vindo do rodapé de um módulo)', () => {
     });
     it('tela fora da lista ou que o papel não vê: segue a entrada normal', async () => {
         comMenu();
-        projetos = [{ id: 'p1', modulos: ['iso'] }];
+        projetos = [{ id: 'p1', modulos: ['iso', 'privacy'] }];
         history.replaceState(null, '', '/?tela=soa');
         await window.initApp();
         expect(navigate).toHaveBeenCalledWith('inicio');
@@ -205,5 +280,67 @@ describe('domínio antigo', () => {
         await window.initApp();
         expect(irPara).toHaveBeenCalledWith('https://n360.ness.com.br/iso', true);
         expect(apiMock).not.toHaveBeenCalled();
+    });
+});
+
+describe('initApp depois de sessão que terminou à força: volta à mesma tela e ao mesmo projeto (E-1)', () => {
+    const guarda = (r) => sessionStorage.setItem('niso_retorno', JSON.stringify({ userId: 'u1', view: 'risks', projectId: 'p2', produto: 'iso', ...r }));
+    beforeEach(() => {
+        sessionStorage.clear();
+        projetos = [{ id: 'p1', modulos: ['iso'] }, { id: 'p2', modulos: ['iso'] }];
+        history.replaceState(null, '', '/iso');
+    });
+    it('mesma pessoa: abre a tela guardada com o projeto guardado, que volta ao storage', async () => {
+        guarda({});
+        await window.initApp();
+        expect(navigate).toHaveBeenCalledWith('risks');
+        expect(navigate).not.toHaveBeenCalledWith('dashboard');
+        expect(S.activeProject.id).toBe('p2');
+        expect(JSON.parse(localStorage.getItem('niso_activeProject')).id).toBe('p2');
+        expect(sessionStorage.getItem('niso_retorno')).toBeNull();
+    });
+    it('outra pessoa entra: nada do retorno (nem o projeto) e o retorno some', async () => {
+        guarda({ userId: 'outra' });
+        await window.initApp();
+        expect(navigate).toHaveBeenCalledWith('dashboard');
+        expect(S.activeProject).toBeNull();
+        expect(localStorage.getItem('niso_activeProject')).toBeNull();
+        expect(sessionStorage.getItem('niso_retorno')).toBeNull();
+    });
+    it('projeto que a pessoa não tem mais: cai no destino de sempre', async () => {
+        guarda({ projectId: 'p9' });
+        await window.initApp();
+        expect(navigate).toHaveBeenCalledWith('dashboard');
+        expect(S.activeProject).toBeNull();
+    });
+    it('no n.360 com o Início guardado: o Início de sempre, sem projeto ativo', async () => {
+        history.replaceState(null, '', '/');
+        guarda({ view: 'inicio', produto: 'n360', projectId: 'p2' });
+        await window.initApp();
+        expect(navigate).toHaveBeenCalledWith('inicio');
+        expect(S.activeProject).toBeNull();
+    });
+    it('sessão que cai DURANTE o loadAll: para antes de consumir o retorno e de iniciar o poll, e o retorno fica para o próximo login', async () => {
+        guarda({});
+        apiMock.mockImplementation(async (m, url) => {
+            if (url === '/api/v1/auth/me') return { user: { id: 'u1', email: 'a@b.c', role: 'consultor' } };
+            if (url === '/api/v1/legal/pending') return { pendentes: [], bloqueia: false, avisa: false };
+            if (url === '/api/v1/projects') { window.doLogout({ forcado: true }); throw new Error('401'); }
+            return [];
+        });
+        const poll = vi.spyOn(globalThis, 'setInterval');
+        await window.initApp();
+        expect(S.token).toBeNull();
+        expect(navigate).not.toHaveBeenCalled();
+        expect(JSON.parse(sessionStorage.getItem('niso_retorno')).userId).toBe('u1'); // o do logout forçado, não consumido
+        expect(poll.mock.calls.filter(([, ms]) => ms === 60000)).toHaveLength(0); // o poll de notificações não reinicia
+        poll.mockRestore();
+    });
+    it('/auth/me que dá 401: api() já avisou e encerrou; o initApp não repete o logout', async () => {
+        const logout = vi.spyOn(window, 'doLogout');
+        apiMock.mockImplementation(async (m, url) => { if (url === '/api/v1/auth/me') throw Object.assign(new Error('x'), { codigo: 'sessao' }); return []; });
+        await window.initApp();
+        expect(logout).not.toHaveBeenCalled();
+        logout.mockRestore();
     });
 });

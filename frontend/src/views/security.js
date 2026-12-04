@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { S } from '../state.js';
-import { openModal, forceCloseModal, showToast, escapeHTML, formatarData } from '../ui.js';
+import { openModal, forceCloseModal, showToast, escapeHTML, formatarData, marcarErro, limparErro } from '../ui.js';
 import qrcode from 'qrcode-generator';
 
 /**
@@ -29,14 +29,9 @@ const TITULO = "font-family:'Montserrat',sans-serif;margin-bottom:0.5rem";
 const AJUDA = 'font-size:0.75rem;color:var(--text-dim);line-height:1.5;margin-bottom:1.25rem';
 const ERRO = 'color:var(--danger-ink);font-size:0.75rem;margin-top:0.75rem;min-height:1rem';
 
-function mostraErro(id, msg) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = msg;
-}
-
 /** Ponto de entrada: decide a tela pelo estado atual do MFA. */
 window.openSecurityModal = async function openSecurityModal() {
-  openModal(`<div style="${CAIXA}"><div class="loading"></div></div>`);
+  openModal(`<div style="${CAIXA}"><p class="carregando-texto" role="status">Carregando…</p><div class="loading"></div></div>`);
   let st;
   try {
     st = await api('GET', '/api/v1/auth/mfa/status');
@@ -61,7 +56,7 @@ function telaInativo() {
       de 6 dígitos gerado no seu celular — uma senha vazada deixa de ser suficiente.
     </p>
     <div class="form-group">
-      <label class="form-label">Confirme sua senha</label>
+      <label class="form-label" for="mfa-setup-pass">Confirme sua senha</label>
       <input type="password" id="mfa-setup-pass" class="form-input" autocomplete="current-password"
              placeholder="••••••••" data-action-keydown="doMfaSetup" data-key="Enter">
     </div>
@@ -69,7 +64,6 @@ function telaInativo() {
       Pedimos a senha porque vincular um autenticador é tão sensível quanto desligá-lo:
       sem isso, uma sessão roubada vincularia o aparelho de outra pessoa.
     </p>
-    <div id="mfa-erro" style="${ERRO}"></div>
     <div style="display:flex;gap:0.75rem;margin-top:1rem">
       <button class="btn btn-primary" data-action="doMfaSetup">Ativar</button>
       <button class="btn" data-action="forceCloseModal">Cancelar</button>
@@ -80,14 +74,15 @@ function telaInativo() {
 
 /** Etapa 1: gera o segredo e mostra o QR. Ainda NÃO ativa. */
 window.doMfaSetup = async function doMfaSetup() {
-  const senha = document.getElementById('mfa-setup-pass')?.value || '';
-  if (!senha) return mostraErro('mfa-erro', 'Informe sua senha.');
-  mostraErro('mfa-erro', '');
+  const campo = document.getElementById('mfa-setup-pass');
+  const senha = campo?.value || '';
+  if (!senha) return marcarErro(campo, 'Informe sua senha.');
+  limparErro(campo);
   try {
     const r = await api('POST', '/api/v1/auth/mfa/setup', { password: senha });
     telaQr(r.secret, r.otpauth_url);
   } catch (e) {
-    mostraErro('mfa-erro', e.message);
+    marcarErro(campo, e.message);
   }
 };
 
@@ -112,13 +107,12 @@ function telaQr(secret, otpauthUrl) {
                    padding:0.5rem;user-select:all">${escapeHTML(secret)}</code>
     </details>
     <div class="form-group">
-      <label class="form-label">Código de 6 dígitos</label>
+      <label class="form-label" for="mfa-codigo">Código de 6 dígitos</label>
       <input type="text" id="mfa-codigo" class="form-input" inputmode="numeric" maxlength="6"
              autocomplete="one-time-code" placeholder="000000"
              style="text-align:center;letter-spacing:6px;font-weight:600"
              data-action-keydown="doMfaActivate" data-key="Enter">
     </div>
-    <div id="mfa-erro" style="${ERRO}"></div>
     <div style="display:flex;gap:0.75rem;margin-top:1rem">
       <button class="btn btn-primary" data-action="doMfaActivate">Confirmar e ativar</button>
       <button class="btn" data-action="forceCloseModal">Cancelar</button>
@@ -128,9 +122,10 @@ function telaQr(secret, otpauthUrl) {
 }
 
 window.doMfaActivate = async function doMfaActivate() {
-  const codigo = (document.getElementById('mfa-codigo')?.value || '').trim();
-  if (codigo.length !== 6) return mostraErro('mfa-erro', 'O código tem 6 dígitos.');
-  mostraErro('mfa-erro', '');
+  const campo = document.getElementById('mfa-codigo');
+  const codigo = (campo?.value || '').trim();
+  if (codigo.length !== 6) return marcarErro(campo, 'O código tem 6 dígitos.');
+  limparErro(campo);
   try {
     const r = await api('POST', '/api/v1/auth/mfa/activate', { codigo });
     // `{ ok, recovery_codes, aviso }` vem inteiro do `api()` (envelope com mais de um campo).
@@ -140,7 +135,7 @@ window.doMfaActivate = async function doMfaActivate() {
     if (!codigos.length) return telaSemCodigos();
     telaCodigosRecuperacao(codigos);
   } catch (e) {
-    mostraErro('mfa-erro', e.message);
+    marcarErro(campo, e.message);
   }
 };
 
@@ -221,7 +216,7 @@ function telaAtivo(restantes) {
       ${poucos ? '<br><span style="color:var(--danger-ink)">Estão acabando. Desative e ative de novo para gerar uma lista nova.</span>' : ''}
     </p>
     <div class="form-group">
-      <label class="form-label">Para desativar, confirme sua senha</label>
+      <label class="form-label" for="mfa-off-pass">Para desativar, confirme sua senha</label>
       <input type="password" id="mfa-off-pass" class="form-input" autocomplete="current-password"
              placeholder="••••••••" data-action-keydown="doMfaDisable" data-key="Enter">
     </div>
@@ -229,7 +224,6 @@ function telaAtivo(restantes) {
       Desativar encerra <strong>todas as suas sessões abertas</strong>, inclusive esta:
       elas foram estabelecidas sob a garantia antiga. Você precisará entrar de novo.
     </p>
-    <div id="mfa-erro" style="${ERRO}"></div>
     <div style="display:flex;gap:0.75rem;margin-top:1rem">
       <button class="btn btn-danger" data-action="doMfaDisable">Desativar</button>
       <button class="btn" data-action="forceCloseModal">Fechar</button>
@@ -238,9 +232,10 @@ function telaAtivo(restantes) {
 }
 
 window.doMfaDisable = async function doMfaDisable() {
-  const senha = document.getElementById('mfa-off-pass')?.value || '';
-  if (!senha) return mostraErro('mfa-erro', 'Informe sua senha.');
-  mostraErro('mfa-erro', '');
+  const campo = document.getElementById('mfa-off-pass');
+  const senha = campo?.value || '';
+  if (!senha) return marcarErro(campo, 'Informe sua senha.');
+  limparErro(campo);
   try {
     await api('POST', '/api/v1/auth/mfa/disable', { password: senha });
     forceCloseModal();
@@ -250,6 +245,6 @@ window.doMfaDisable = async function doMfaDisable() {
     // erro genérico sem entender o motivo.
     if (window.doLogout) window.doLogout();
   } catch (e) {
-    mostraErro('mfa-erro', e.message);
+    marcarErro(campo, e.message);
   }
 };

@@ -12,6 +12,160 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### MCP do agente: endereço no n.360
+
+- O endereço anunciado e mostrado em Agentes passa a ser `https://n360.ness.com.br/mcp`. O `niso.ness.com.br/mcp` continua respondendo (recurso legado), então tokens e conectores já emitidos não quebram; o `/mcp` do niso não redireciona.
+- Dois `OAuthProvider` (um por recurso, RFC 8707) sobre o mesmo `OAUTH_KV`, escolhidos pelo host. Token do niso vale só no niso, o do n360 só no n360.
+- `niso_contexto` deixa de listar o n.ot como módulo do agente (ele só alcança n.iso e n.privacy) e avisa. Cobertura por módulo: `docs/agente/mcp-cobertura-e-migracao.md`.
+
+### UX: Etapa 5b, início e aterrissagem por papel
+
+- **Abertura (ENT-01):** o texto do `/` cita n.iso, n.privacy e n.ot; o Início da equipe define projeto e módulo em uma frase.
+- **Aterrissagem (E-2, ENT-04, ENT-07, ENT-09):** na primeira abertura da aba, o comercial vai ao funil do n.iso, quem tem 1 projeto com 1 módulo vai direto ao módulo, e a equipe volta ao último módulo no último projeto (quando os dois ainda valem). O logo e o rodapé dos módulos voltam ao Início sem laço. Fora desses casos, o Início de sempre.
+- **Início por papel (D-29, ENT-06, ENT-07):** filtro "Só atrasados" na lista da equipe; o dirigente sem projeto vê "Bem-vindo" e o passo "Crie o primeiro projeto", sem o texto de funil que a organização direta não tem; a linha do módulo não sobrepõe texto a 375 px.
+- **Primeiro quadro e carga (ENT-11a/b):** `marca.js` (mesma origem, dentro do CSP) põe marca e título do módulo antes do bundle; o Início do n.360 e o n.ot deixam de pedir controles e estatísticas do n.iso.
+- **Rótulos (PR-19):** perfil da conta mostra o papel em português (era "Role: consultor"); Organizações destaca "Acima do limite" e diz "Sem aceite registrado"; Agentes usa o nome de servidor `n360` e fala em n.360. O endereço do MCP era `niso.ness.com.br/mcp` nesta etapa; mudou na entrada abaixo.
+
+### UX: Etapa 5a, menu por papel e "onde estou"
+
+- **Itens como links (UX-T20):** os itens do menu são `<a href="?tela=...">`, com `aria-current="page"` no ativo; clique simples navega pela interface, Ctrl/Cmd abre em nova aba; o logo é link para o Início do n.360.
+- **Sino (UX-T19):** `<button>` com `aria-expanded` e `aria-controls`; Esc fecha e devolve o foco ao sino.
+- **Menu por papel (UX-T09, D-31):** "Segurança do projeto" e "Trilha de auditoria" ficam desabilitados nos módulos (o clique abre o seletor de projeto) enquanto não há projeto escolhido; no n.360 a tela pergunta qual. "Dados de titular" segue para todos: abre o catálogo de categorias de dados, não a consulta de titular.
+- **Módulo na barra lateral (E-3):** o seletor `n.iso | n.privacy | n.ot` aparece em toda tela de módulo (a decisão de 19/10 de mostrá-lo só no Painel fica revogada) e lista os módulos da pessoa em qualquer projeto dela. Os links abrem a tela certa em nova aba (`?ot=`, `aba=consentimentos`, Segurança do projeto e Trilha de auditoria no n.360).
+- **Projeto (E-3):** com vários projetos e nenhum ativo, nenhuma tela de projeto abre (nem por `?tela=`): o roteador pergunta qual, em vez de ler e gravar no primeiro da lista; no Início do n.360 o seletor de projeto some, porque cada projeto tem a sua linha "Abrir".
+- **Glossário (D-02 fase 1):** um nome por item, o mesmo no menu e na tela: "Agentes", "Usuários" (gestor do cliente: "Equipe"), "Identidade da consultoria" (organização direta: "Identidade da organização"), "Modelos de fornecedor" (cabia mal em 24 caracteres).
+- Fica para a fase 2 da D-02 (reagrupar o menu) e para a Etapa 7 (permissões no servidor).
+
+### UX: Etapa 4, n.iso e modal de decisão do cliente
+
+- **Modal único (UX-T15):** título e "Fechar" na mesma linha, fixos ao rolar (o título do conteúdo fica só para o leitor de tela, que continua nomeando o diálogo); o conteúdo rola por baixo; "Fechar" com alvo de 44 px; `.modal-rodape` prende as ações ao fim.
+- **Decisão do cliente (CL-ped-01/02, D-07):** o resumo vem primeiro e recebe o foco, uma rolagem só, "Recusar" e "Aprovar" no rodapé fixo (primeira tela a 1280×800 e a 375 px); nível e estratégia do risco em português. Senha e hash seguem como antes. A lista de pedidos passa a trazer `ref_id` (`GET /api/v1/pedidos`).
+- **Aprovações (4.6, D-07):** o item vira "Aprovações", com contagem do que espera a pessoa (menu e menu de conta); a ficha do documento e do risco mostram a faixa "Aguardando você" com "Abrir o pedido".
+- **Controles (ISO-CONTROLS-01/02):** busca por código ou nome ("A.8.2"), filtro de Estado, ordem natural do Anexo A (A.5.2 antes de A.5.10), selo como o da SoA e código sem repetição.
+- **Importação de políticas (ISO-DOCUMENTOS-01/02/04):** o resultado fica na tela com a lista de ignorados e o motivo (`ignorados` em `POST .../documentos/importar`) até a pessoa fechar; "Nova política" é o único primário ("Novo documento" vai para "Mais ações"); Dono e Aprovação somem quando só têm "—". Organizar políticas: o cliente ganha o caminho para Políticas e normas.
+- **Selos honestos (D-04):** a SoA diz "N% definidos como aplicáveis"; a régua do Painel diz que conta passos do plano; a lista de CAPA marca "Vencida" pela regra do Painel (concluída com prazo passado não é atraso); Governança mostra o bloqueio de assinatura num bloco de alerta; Contexto só liga "Salvar alterações" com mudança e mostra "Salvo às hh:mm"; textos de exemplo sem AWS; Novo risco com escala 1 a 5 nomeada e rodapé fixo; lista sem registro esconde busca e filtros.
+- **Levantamento a 375 px (ISO-ASSESSMENT-DETAIL-01):** só o bloco atual ("Bloco N de M"), formulário na largura toda.
+- Não entram (Baixa ou decisão futura): agrupar Organizar políticas por tema, exportar a lista de ignorados, aviso ao sair do Contexto com alteração, CL-ped-03 (conferir substituição ao listar), progresso por bloco do Levantamento.
+
+### UX: Etapa 6, aceite da proposta e canal do titular
+
+- **Aceite da proposta em dois passos (D-06):** "Revisar o aceite" mostra o resumo (número, valor, nome, cargo e e-mail do comprovante) e só "Confirmar o aceite" envia; "Corrigir os dados" volta aos campos. O documento continua à vista depois do aceite, com "Imprimir cópia" e "Baixar cópia", inclusive ao reabrir o link. O bloco de assinatura em papel das próximas propostas sai marcado como "opcional". A rota pública `ver` passa a devolver o valor (o total que o documento já mostra) e, na proposta aceita, o documento.
+- **Comprovante do aceite por e-mail:** ao aceitar pelo link, o signatário recebe número, revisão, nome, cargo, data e o hash SHA-256 do documento. A falha do envio não desfaz o aceite. Amostra em `docs/design/emails/comprovante-aceite.*`.
+- **Canal do titular (D-09):** a página abre validando o link (link inválido é barrado antes do formulário, nova rota pública `POST /api/v1/public/titular-pedidos/portal`) e mostra o controlador, o encarregado e a data prevista da resposta.
+- **Relatórios RoPA e RIPD (D-27):** "Gerado em dd/mm/aaaa às hh:mm (Brasília) por …" e selo "Rascunho" enquanto faltar assinatura ou aprovação do DPO.
+- **Portal do auditor (D-26):** data e hora do retrato, resumo por status, âncoras por norma e exportação da SoA em CSV (com o retrato em cada linha e proteção contra fórmula de planilha).
+- **Pedidos do titular:** o cabeçalho fica com a ação principal e uma só "Mais ações" (Link do portal e Canal do titular), em vez de até quatro botões em várias linhas.
+- Playwright aceita `PW_PORT` para servir o build em outra porta.
+
+### UX: Etapa 3, n.privacy
+
+- **V-09 conferida (sem mudança no servidor):** `somarPrazo` (`src/services/parametros-legais.ts`) conta `dias_uteis` pelo calendário de São Paulo, pula sábado, domingo e feriado nacional (inclui 20/11 e a Sexta-feira Santa) e a tela usa o mesmo espelho (`hoje.js`); `test/titular-registros.test.ts` já cobre os dois lados. Por isso a lista mostra a data-limite e "em N dias / há N dias" (dias corridos até a data que o servidor calculou em dias úteis). Ponto facultativo e feriado local seguem de fora até o jurídico confirmar.
+- **Prazos (3.1):** pedido aberto mostra data-limite e delta; a ANPD do incidente também. A aba conta o mesmo que o selo do menu (aberto com prazo vencido ou em 7 dias; comunicação pendente) e diz "N a tratar · R atrasados".
+- **Incidente (3.2):** a faixa "Comunicação à ANPD atrasada" (e "até hoje") ganha o botão "Registrar comunicação", que abre a aba Comunicação; "Registrar incidente" abre com a ciência de hoje (D-08) e, ao registrar, abre a ficha e o formulário de classificação.
+- **RIPD (3.3, D-16):** barra "N de 8 campos obrigatórios" com o que falta; "Assinar" e "Pedir aprovação" ficam desligados até completar; só a assinatura aprova. A trava vale também no servidor (`faltamNoRipd`): assinar RIPD incompleto ou pedir aprovação dele responde 422 com o que falta; o nome vale com `system_name` ou `processing_name`.
+- **Fornecedores e RoPA (3.4):** lista em cinco colunas (Fornecedor com CNPJ, Criticidade, Avaliação com "vale até", O que falta, Ações); "Vigente" com pendência vira "Vigente, incompleto". A atividade do RoPA abre pelo link `?tela=ropa-atividade&ropa=<id>`. A leitura separada da edição já vem do papel (`podeEscrever`): quem só lê abre a ficha sem os controles de edição.
+- **Encarregado (3.5, D-10):** sem encarregado, "Indicar o encarregado" é o "Primeiro passo" do painel, antes dos pedidos atrasados, e a ação principal. "DPO" em campo próprio já existe nos Dados da empresa. Painel do administrador do cliente coberto por E2E a 1280 e 375 px (`painel-orgadmin.spec.js`).
+- **Rótulos por módulo (3.6, D-11, D-12):** Políticas no n.privacy mostra "N de M requisitos da LGPD cobertos" (não os controles da ISO); Cobertura da LGPD não lista a fonte da ONS; treinamento sem "Meta ISO 27001"; "Atividades de tratamento" como nome único no menu; RIPD por extenso na primeira ocorrência.
+
+### UX: Etapa 2, n.ot
+
+- Desvios: um botão visível por linha ("Tratar") e "Mais ações" com uma linha de consequência por verbo (Criar ação corretiva, Aceitar temporariamente, Regularizar ou Registrar achado, Ver achado); desvio de ativo diz "Ativo fora do inventário", fabricante, zona e portas, sem IP nem MAC (V-13 conferida: `GET /ot/desvios` já devolvia tipo, fabricante e portas ao técnico, agora com teste de contrato); filtrar mantém o foco no select.
+- Base: o modal de aprovar mostra "Resumo: N zonas, N ativos, N não verificados" antes do sim; o consultor lê o nome do Gestor ARCiber ("Aguardando A. Usuário aprovar a base"; `gestor_nome` em `GET /ot/sites/:id/situacao`, só com a base em aprovação).
+- Sites: a lista ganha a coluna Situação (área e etapa, preenchida sem bloquear a lista); sem site atribuído, "Nenhum site foi atribuído a você. Peça ao administrador"; prazo da ONS só diz "Vencido há N dias" (singular e plural certos) depois que o projeto começou (site, zona ou ativo cadastrado), antes diz "Conta a partir do início do projeto"; revogar sonda pede o nome digitado.
+- Painel: "Em dia" só sem pendência aberta (desvios abertos e itens exigidos do assessment, contados mesmo para quem não os vê); o papel sem sondas lê "A saúde das sondas não é visível para o seu papel".
+- Relatório de conformidade impresso: A4 paisagem, `colgroup` nas 9 colunas (Justificativa com a maior fatia) e cabeçalho repetido em cada página.
+- Decisões (menor mudança, D-20 a D-22): "pendência exigida" = desvios abertos + itens do assessment sem preencher ou a confirmar; "projeto iniciado" = ao menos um site, zona ou ativo (não há data de início no cadastro); "Sites em implantação" continua na tela Implantação (a lista única é a de Sites, com a Situação); a identidade do ativo no desvio não traz zona quando o ativo ainda não está no inventário.
+
+### UX: Etapa 1, fechar a Onda 1
+
+- Tabelas viram cartões no celular (≤640 px) em Evidências, Propostas, Incidentes, Pedidos do titular, Desvios, Assessment e Sites do n.ot: a ação principal e o prazo aparecem sem rolar (`renderCartoes`); acima de 640 px nada muda.
+- Entrada: `marcarErro`/`limparErro` marcam o campo com `aria-invalid`, ligam a mensagem por `aria-describedby` com `role="alert"` e devolvem o foco ao campo (código de MFA e modais de MFA); o erro de senha do login continua geral por política, ligado aos dois campos.
+- SoA: a justificativa compara com o último valor confirmado pelo servidor e serializa os envios (o segundo envio não é mais suprimido); `ot-agente` com a API em erro mostra "Tentar de novo"; `assessment-detail` importa `ASSESSMENT_BLOCKS` e abre.
+- Menu do celular: a gaveta fechada fica `inert`, então Shift+Tab a partir de "Abrir menu" não entra mais nela.
+
+### UX: estados vazio, erro e carregando (PR-02)
+
+- Vazio e erro emitem `h2` (antes `h3` logo abaixo do `h1`). Erro sempre com "Tentar de novo" (menos no 403) e código curto (`Código 500 · abcdef12`: status e início do `request_id`), sem a mensagem do servidor.
+- Carregando é skeleton (`renderCarregando`; `.loading` vira skeleton por CSS), sem spinner.
+- O roteador mostra o skeleton ao trocar de tela e converte a exceção de uma view em erro com saída; refazer a mesma tela não apaga nada.
+- Skeleton legível dentro de modal e escondido na impressão; 403 sem "Tentar de novo" em todas as telas (inclui Titular, Configurações e Config comercial); tela sem view mostra erro; o foco vai ao conteúdo ao tentar de novo.
+- Modais com skeleton mostram "Carregando…"; `sem-acesso-produto` tem rota própria no roteador.
+- Propostas, Catálogo, Mapa de risco, Pedidos, Segurança do projeto, Organizações e SoA passam ao estado de erro único (antes: vazio mentiroso, texto cru do servidor ou código de requisição inventado).
+
+### UX: alinhamento ao NESS Design System 2.5
+
+- A app passa a seguir o DS 2.5 (plano em `docs/superpowers/plans/2026-12-03-ds-2-5-alinhamento.md`). `--accent-text-strong` no escuro: `#7fd6f6` (10,8:1 sobre o card). Novo `--dur-exit` (150 ms); `--slow` cai de 300 para 250 ms e nenhuma transição do produto passa disso.
+- Saída animada (opacidade em `--dur-exit`) no modal, na gaveta do celular (desliza) e no scrim, nos menus "Mais ações", de conta e de avisos; só com ponteiro: teclado e movimento reduzido fecham na hora.
+- Tabelas: número com ponto no milhar, valor ausente ou inválido como "—" (leitor de tela: "sem valor"), coluna `code` em mono sem quebra, cabeçalho em até duas linhas, vazio "Nenhum registro.".
+- 320 px: botão com rótulo longo quebra, título e ações do cabeçalho de página quebram sem se sobrepor, dica da trilha recolhida limitada a 240 px.
+
+### UX: lote CSS e atributos do frontend
+
+- Tabelas: o contêiner rola na horizontal (dica de sombra, foco por teclado, `role="region"` e nome), a primeira coluna fica fixa acima de 640 px. A tabela rola dentro do contêiner (até 70vh de altura), e o cabeçalho sticky cola nele, não mais na página.
+- Celular e toque: alvos de 44 px em tela de toque, botão da gaveta e sino 44x44, até 640 px não há trilha (NESS Design System 2.5): botão "Abrir menu" de 44 px no cabeçalho e navegação em gaveta modal (scrim, `inert`, foco preso, Esc, clique fora e escolha de item fecham e devolvem o foco ao botão, sem animação), conteúdo nos 375 px; painel de avisos legível em 375, régua do Painel em uma coluna. O título estático do `login.html` passa a "n.360 | ness." (o título por módulo continua vindo de `produto.js`). O menu de conta fecha a gaveta antes de abrir modal ou tela.
+- Contador das listas com unidade ("Áreas: 3 de 12") e sem "0" solto; "Mostrando 15 de N" no sino; o item ativo do menu rola até a vista.
+- Textos: acentos (assessment, ciência), "Riscos/Evidências" na SoA, "Métricas do SGSI", "Voltar às auditorias", papel `client` = "Cliente", erro de Desvios com "Tentar de novo", "Sua decisão: aprovar a base", "Escolher pessoa…", "Importar do projeto" no vazio de Partes.
+
+### UX: lote de páginas públicas, relatórios do servidor e e-mails
+
+- OAuth do agente: sem rolagem horizontal em 375 px, clientes e papéis em `fieldset`/`legend`, rádios com `accent-color` e alvo de 44 px, contorno de campo com contraste 3:1.
+- Relatórios RoPA e RIPD: datas de assinatura/aprovação em dd/mm/aaaa (fuso de Brasília), `viewport` para celular e selos em português (Ativo, Aprovado, Rascunho; risco Baixo/Médio/Alto).
+- Auditor externo: "Baixar" diz o arquivo e a tabela da SoA é região focável por teclado. Portal de políticas: botão desabilitado ao pedir o código e etapa do código sem atraso. Solicitação do titular: "Escolha o tipo" como opção inicial e texto útil para o erro 400. Campos das páginas públicas com contorno 3:1.
+- E-mails: sem rolagem horizontal em 375 px (rótulo sem largura fixa, valores sem mono em negrito), título do pedido de aprovação sem o tipo repetido, assunto do resumo de prazos nas amostras. `docs/design/emails` regenerado.
+
+### Editor do questionário de fornecedor (spec 2026-12-02)
+
+- Modelos de avaliação e Questionários do projeto: lista legível com filtros, edição numa janela, posição da pergunta pela rota `mover` e "Ver como o fornecedor" (prévia que aplica a mesma regra de `visiveis`, agora com três cópias conferidas pela mesma fixture).
+
+### Questionário do fornecedor: padrão só com a planilha
+
+- Organização nova nasce só com as perguntas da planilha (pequeno 79, médio 141, crítico 167). As três genéricas que seguiam ativas (certificações, Contrato e DPA, transferência internacional) saem do padrão, como as outras nove.
+- Em produção (ness e bekaa) as três foram desativadas à mão em 02/12/2026, com registro na trilha; questionário já enviado não muda.
+
+### UX/UI, PR-31: leitor somente leitura (UX-T23, CL-glob-03, CL-glob-04, UX-T18)
+
+- `somenteLeitura(user)` (`frontend/src/somente-leitura.js`: `client` e `org_user`) decide, em Riscos, Análise crítica, Evidências e SoA, quais botões de escrita aparecem; o aviso "Somente leitura" entra em Riscos, Análise crítica e SoA. O servidor já recusava essas escritas com 403 (`auth.ts`); agora a tela não as oferece e mostra "Somente leitura". Sem mudança de permissão no servidor (D-30 segue aberta).
+- SoA: a justificativa só grava ao sair do campo se o texto mudou; para o leitor o campo é `readonly`, a maturidade fica travada e a barra de lote não aparece.
+- `loadAssessments` só pede `/assessments` para a equipe (e o comercial); o leitor e o cliente deixam de gerar 403 a cada carga.
+- Painel: quem só lê vê "Ver dados da empresa". Cartão do usuário: papel `client` aparece como "Leitor".
+
+### Entrada E-1: sessão e retorno
+
+Sessão que termina à força (401 confirmado, teto de 24 h) mostra "Sua sessão terminou. Entre de novo para continuar." na entrada (`role="alert"`) e, ao entrar de novo, volta à mesma tela e ao mesmo projeto (`sessionStorage`, só para a mesma pessoa, no mesmo módulo e com o projeto na lista dela). Só `/auth/me` decide o fim da sessão: o 401 de outra rota registra a rota (sem query) e é confirmado ali, e falha de rede na confirmação não desloga (no boot, falha de rede em `/auth/me` ainda desloga, sem aviso). O poll de 60 s segue o mesmo caminho. Plano: `docs/superpowers/plans/2026-12-01-ux-entrada-e1-sessao-e-retorno.md`.
+
+### Questionário do fornecedor: perguntas antigas desativadas no fim da lista
+
+- No editor de modelos e em Fornecedores > Questionários, as nove perguntas genéricas desativadas pela fatia 3 apareciam intercaladas com o catálogo (guardavam a ordem antiga 10, 20, 30...). Agora vão para o fim do modelo, depois das três mantidas e de qualquer pergunta criada pela consultoria (`catalogo_versao = 3`). O questionário enviado ao fornecedor não muda: ele já levava só as ativas.
+- Organização já na versão 2: na próxima leitura só a ordem das desativadas muda; pergunta que a consultoria religou fica ativa e no lugar.
+
+### Questionário do fornecedor: catálogo padrão da planilha (fatia 3 de 3)
+
+- Consultoria: os modelos de questionário passam a nascer com o catálogo da planilha "Avaliação de Fornecedores - Sugestão" (167 perguntas, com forma e condição), mais três das 12 genéricas que a planilha não cobre (certificações, DPA, transferência internacional). Por tipo: pequeno 82, médio 144, crítico 170 perguntas ativas.
+- Organização que já tinha modelo: na primeira leitura depois do deploy, cada modelo de questionário recebe o catálogo uma vez (`catalogo_versao = 2`), as três mantidas vão para o fim e as nove genéricas repetidas ficam inativas (não apagadas; a editada pela consultoria fica como está). Questionário já enviado não muda: as perguntas dele estão congeladas.
+- Grafia corrigida em quatro perguntas da planilha: p011 ("Para os serviço contratado" → "Para o serviço contratado"), p072 ("possuí a política de BYOD" → "possui a política de BYOD?"), p079 ("forma centraliza?" → "forma centralizada?") e p087 ("colaboradore e" → "colaboradores e").
+- Sem migration: a coluna `catalogo_versao` veio na 0123. Sonda de produção, só leitura: `scripts/sonda-catalogo-fornecedor.sql`.
+
+### Questionário do fornecedor: formas de resposta e anexo (fatia 2 de 3)
+
+- Consultoria: cada pergunta tem forma (escolha, texto ou documento); só a de escolha pode ser mãe de outra. Na ficha da avaliação aparecem o texto e os anexos, e a pergunta que o fornecedor não viu fica marcada como não exibida. Baixar o anexo é só da equipe, com trilha.
+- Fornecedor: responde por texto ou anexa PDF, Word, PNG ou JPG (10 MB por arquivo, 3 por pergunta, 100 arquivos e 300 MB por questionário). Depois do envio nada entra nem sai.
+- Servidor: o corpo do upload é lido com teto e os três limites valem dentro do `INSERT`, mesmo com envios simultâneos; no envio, o anexo de pergunta escondida é apagado junto com o fechamento. A manutenção apaga os anexos do questionário nunca enviado (cancelado antes do envio, ou vencido sem resposta) 30 dias depois; o anexo de questionário enviado não é purgado, mesmo se cancelado depois (decisão do dono, 01/12/2026; gatilho `homologacao_anexo_fica` e condição da purga por `enviada_em`). Sem antivírus.
+- Sem migration nova: a tabela `homologacao_anexos` veio na 0123 (aplicada em produção em 01/12/2026, conferida por `PRAGMA table_info`).
+
+### Questionário do fornecedor: pergunta condicionada (fatia 1 de 3; migration 0123)
+
+- Consultoria: no editor do modelo e nas perguntas do projeto, a pergunta pode depender de outra de escolha e abrir com "sim ou parcial" ou com "não"; o servidor recusa ciclo, mãe de fora e cadeia longa demais.
+- Fornecedor: a pergunta filha só aparece quando a mãe abre; o percentual conta só as visíveis e a resposta de pergunta escondida é descartada no envio.
+- Publicação: aplicar a 0123 antes do merge (`npm run db:backup`, depois `npx wrangler d1 migrations apply niso-db --remote`). Ela NÃO está aplicada em produção; sem ela, Fornecedores dá 500.
+
+### UX/UI, Onda 0: correções de CSS e atributos (auditoria de UX/UI)
+
+- Toast de erro (`showToast(..., 'error')`) passa a ter a borda de perigo; o tipo não tinha estilo.
+- Rótulos do MFA (senha de confirmação, código de 6 dígitos, senha para desativar) ligados aos campos por `for`; a justificativa da avaliação do incidente ganha `aria-label`.
+- Busca da SoA sem `outline:none` inline e com anel de foco (`--focus`) ao navegar por teclado.
+- Celular: alvos de 44 px no link de login e no botão do painel de contexto, 24 px no resumo "Ver como tabela", cabeçalho que quebra linha, seletor de organização contido e painel do sino ancorado nas laterais; contador do sino deslocado para fora do ícone.
+- Lista de RIPD mostra o risco residual em português (Baixo, Médio, Alto, Crítico).
+
 ### Design system ness. v2, fase 2: tema claro
 
 Bloco `[data-theme="light"]` (fundo `#ffffff`, cartão `#f8fafc`, elevada `#eef2f7`, linha `#e2e8f0`, texto `#0f172a`, accent como texto `#006a8f`, estados `#065f46`/`#92400e`/`#b91c1c`, foco `#006a8f`, rampa do Painel revalidada) em `style.css` e `publico.css`, com os contrastes calculados no comentário; `@media print` usa o claro sem depender do atributo; o relatório de conformidade do n.ot imprime pelos tokens; as telas HTML de RIPD e ROPA ficam quadradas, sem sombra e claras; lavagens e cavidades fixas viram `--wash`/`--shade`; `?tema=claro` mostra o claro sem guardar preferência.

@@ -2,6 +2,7 @@ import { S } from '../state.js';
 import { api } from '../api.js';
 import { showToast, escapeHTML } from '../ui.js';
 import { navigate } from '../router.js';
+import { faixaAguardando } from '../aprovacoes.js';
 
 // Página da política: o texto inteiro à esquerda e, ao lado, as seções (progresso, gerar por seção ou todas as
 // pendentes) e os requisitos cobertos. A regra é do servidor; a leitura das seções aqui é só para mostrar.
@@ -51,7 +52,7 @@ async function renderPolitica(c, h, a) {
     S.polReqs = reqs.map((r) => r.id);
     a.innerHTML = `${edita && pendentes.length ? `<button class="btn btn-primary" data-action="gerarSecoesPendentes" data-args='${args(projectId, id)}'>Gerar seções pendentes</button>` : ''}
         <button class="btn" data-action="openDocumentoModal" data-args='${args(projectId, id)}'>Abrir em Documentos</button>`;
-    c.innerHTML = `<div class="d-grid grid-2-1 gap-5">
+    c.innerHTML = `${faixaAguardando('documento', id)}<div class="d-grid grid-2-1 gap-5">
         <div id="pol-texto" class="doc-texto">${window.markdownSeguro(v ? v.texto : '')}</div>
         <aside>
             <p id="pol-secoes"><strong>${secoes.length - pendentes.length} de ${secoes.length} seções prontas</strong></p>

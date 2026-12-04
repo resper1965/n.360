@@ -63,12 +63,12 @@ describe('LIA', () => {
 
     it('filtra por situação e "Abrir" leva à atividade na aba Base Jurídica', async () => {
         await abrir();
-        expect(el('lia-contagem').textContent).toBe('3');
+        expect(el('lia-contagem').textContent).toBe('Avaliações: 3');
         expect([...el('lia-f-situacao').options].map((o) => o.textContent)).toEqual(['Todos', 'Faltando', 'Rascunho', 'Concluída']);
         el('lia-f-situacao').value = 'faltando';
         el('lia-f-situacao').dispatchEvent(new Event('change', { bubbles: true }));
         expect(linhas()).toHaveLength(1);
-        expect(el('lia-contagem').textContent).toBe('1 de 3');
+        expect(el('lia-contagem').textContent).toBe('Avaliações: 1 de 3');
         const b = linhas()[0].querySelector('[data-action="abrirAtividade"]');
         expect(JSON.parse(b.getAttribute('data-args'))).toEqual(['p9', 'r2', 'base_juridica']);
         b.click();
@@ -94,7 +94,7 @@ describe('LIA', () => {
 
     it('a tela está ligada', () => {
         expect(html).toContain(`id="nav-lia" data-action="navigate" data-args='["lia"]'`);
-        expect(rota).toContain("S.view === 'lia') renderLia(");
+        expect(rota).toContain("S.view === 'lia') return renderLia(");
         expect(main).toContain("import './views/lia.js';");
         expect(SO_PRIVACY).toContain('nav-lia');
         expect(TELAS_DOS_MODULOS).toContain('lia');

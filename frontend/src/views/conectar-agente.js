@@ -1,7 +1,9 @@
 import { S } from '../state.js';
-import { escapeHTML, renderEmptyState } from '../ui.js';
+import { escapeHTML, renderEmptyState, tituloDaTela } from '../ui.js';
 
-const URL_MCP = 'https://niso.ness.com.br/mcp';
+// O endereço novo é o do n.360. O niso (https://niso.ness.com.br/mcp) segue respondendo no servidor (RECURSO_MCP_LEGADO,
+// src/config/url.ts) para os conectores já emitidos; quem já conectou por ele não precisa refazer nada.
+const URL_MCP = 'https://n360.ness.com.br/mcp';
 
 // aConfirmar: só o Claude Code foi exercitado contra a produção (30/09/2026). Os outros têm
 // a configuração, mas o login OAuth deles não foi visto funcionar: não prometer o que não se viu.
@@ -14,21 +16,21 @@ const CLIENTES = [
       precisa: 'Precisa do comando claude no terminal. Se o seu terminal disser que ele não existe (comum com o app desktop), instale no PowerShell com: irm https://claude.ai/install.ps1 | iex, e abra um terminal novo.',
       depois: 'Depois do comando o servidor aparece como "Needs authentication": é o esperado. Abra o claude, rode /mcp, escolha n360 e entre no navegador. Confira com: claude mcp list (deve mostrar conectado). Para refazer: claude mcp remove n360 -s user.' },
     { id: 'cursor', nome: 'Cursor', onde: 'Arquivo .cursor/mcp.json (este projeto) ou ~/.cursor/mcp.json (todos)', aConfirmar: true,
-      trecho: `{ "mcpServers": { "niso": { "url": "${URL_MCP}" } } }`,
-      depois: 'Salve o arquivo e abra Cursor Settings > MCP: o niso aparece pedindo login. Clique, entre pelo navegador e volte. Conectado, ele lista as ferramentas do niso. Se o navegador não abrir, atualize o Cursor: algumas versões têm esse defeito.' },
+      trecho: `{ "mcpServers": { "n360": { "url": "${URL_MCP}" } } }`,
+      depois: 'Salve o arquivo e abra Cursor Settings > MCP: o n360 aparece pedindo login. Clique, entre pelo navegador e volte. Conectado, ele lista as ferramentas do n360. Se o navegador não abrir, atualize o Cursor: algumas versões têm esse defeito.' },
     { id: 'codex', nome: 'Codex', onde: 'Terminal', aConfirmar: true,
       trecho: `codex mcp add n360 --url ${URL_MCP}\ncodex mcp login n360`,
-      depois: 'O segundo comando abre o navegador para você entrar no n.iso. Confira com: codex mcp list (deve mostrar o niso), ou /mcp dentro do Codex.' },
+      depois: 'O segundo comando abre o navegador para você entrar no n.360. Confira com: codex mcp list (deve mostrar o n360), ou /mcp dentro do Codex.' },
     { id: 'antigravity', nome: 'Antigravity', onde: 'Arquivo ~/.gemini/config/mcp_config.json', aConfirmar: true,
-      trecho: `{ "mcpServers": { "niso": { "serverUrl": "${URL_MCP}" } } }`,
-      depois: 'No painel MCP do Antigravity, o niso aparece com o botão Authenticate: clique e entre pelo navegador. Conectado, o botão vira Sign out. O editor e a linha de comando guardam o login separado: entre em cada um. Antes da versão 2.0 o arquivo ficava em ~/.gemini/antigravity/mcp_config.json. A tela de login do n.iso avisa que o acesso vai para outro endereço: confira que é do Google antes de autorizar.' },
+      trecho: `{ "mcpServers": { "n360": { "serverUrl": "${URL_MCP}" } } }`,
+      depois: 'No painel MCP do Antigravity, o n360 aparece com o botão Authenticate: clique e entre pelo navegador. Conectado, o botão vira Sign out. O editor e a linha de comando guardam o login separado: entre em cada um. Antes da versão 2.0 o arquivo ficava em ~/.gemini/antigravity/mcp_config.json. A tela de login do n.360 avisa que o acesso vai para outro endereço: confira que é do Google antes de autorizar.' },
     // Conectores de interface (sem terminal): o que se cola é o endereço; não há comando.
     { id: 'chatgpt', nome: 'ChatGPT', onde: 'ChatGPT, em Configurações > Conectores > Avançado > Modo desenvolvedor', aConfirmar: true,
       trecho: URL_MCP,
-      depois: 'Ative o Modo desenvolvedor, crie um conector, cole o endereço acima como URL do servidor MCP e escolha OAuth como autenticação. Salve e conecte: o navegador abre para você entrar no n.360. Conectado, o conector lista as ferramentas do niso. Se o seu plano não mostra o Modo desenvolvedor, o conector personalizado não está disponível nele.' },
+      depois: 'Ative o Modo desenvolvedor, crie um conector, cole o endereço acima como URL do servidor MCP e escolha OAuth como autenticação. Salve e conecte: o navegador abre para você entrar no n.360. Conectado, o conector lista as ferramentas do n360. Se o seu plano não mostra o Modo desenvolvedor, o conector personalizado não está disponível nele.' },
     { id: 'claude-web', nome: 'Claude (navegador e desktop)', onde: 'Claude, em Configurações > Conectores > adicionar conector personalizado', aConfirmar: true,
       trecho: URL_MCP,
-      depois: 'Adicione um conector personalizado, dê o nome niso e cole o endereço acima. Conecte: o navegador abre para você entrar no n.360. Conectado, o niso aparece na lista de conectores com as ferramentas. Para o terminal, use a aba Claude Code.' },
+      depois: 'Adicione um conector personalizado, dê o nome n360 e cole o endereço acima. Conecte: o navegador abre para você entrar no n.360. Conectado, o n360 aparece na lista de conectores com as ferramentas. Para o terminal, use a aba Claude Code.' },
 ];
 
 // O papel é escolhido no login OAuth, junto com o cliente (src/routes/oauth-autorizacao.ts). Dois papéis: as duas abas ficam
@@ -90,7 +92,7 @@ const selo = (aConfirmar) => aConfirmar
 
 function desenhar() {
     const { h, a } = ultimo;
-    h.textContent = 'Agentes';
+    h.textContent = tituloDaTela('nav-conectar-agente', 'Agentes');
     a.innerHTML = '';
     const corpo = document.getElementById('agentes-corpo');
     const atual = CLIENTES.find(cl => cl.id === selecionado) || CLIENTES[0];
@@ -148,7 +150,7 @@ function desenhar() {
                 <h2 class="ca-titulo">O que o agente ${escapeHTML(papelAtual.nome)} faz</h2>
                 ${seletorPapel}
                 <div class="ca-alcance" id="alcance-papel" role="tabpanel" aria-labelledby="papel-${papelAtual.id}">${alcance}</div>
-                <p class="ca-rodape">O MCP remoto só funciona em niso.ness.com.br. O administrador do cliente vê este acesso em Governança e pode revogá-lo; ele também cai quando você troca a senha ou sai da governança do projeto.</p>
+                <p class="ca-rodape">O MCP remoto responde em n360.ness.com.br. Conector já criado com o endereço antigo (niso.ness.com.br) continua funcionando. O administrador do cliente vê este acesso em Governança e pode revogá-lo; ele também cai quando você troca a senha ou sai da governança do projeto.</p>
             </aside>
         </div>`;
 }

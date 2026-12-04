@@ -22,7 +22,7 @@ const portal = (acao: string, corpo: unknown, ip = `10.55.0.${++ipSeq % 250}`) =
 
 type EvidenciaPortal = { id: string; file_name: string; file_hash: string; evaluation_status: string; ciso_approved_by: string | null; ciso_approved_at: string | null };
 type ControlePortal = { id: string; status: string; maturity: number; aplicavel: boolean; justificativa_exclusao: string | null; evidencias: EvidenciaPortal[] };
-type Ver = { projeto: Record<string, unknown>; expira_em: string; controles: ControlePortal[]; evidencias_sem_controle: EvidenciaPortal[] };
+type Ver = { projeto: Record<string, unknown>; expira_em: string; retrato_em: string; controles: ControlePortal[]; evidencias_sem_controle: EvidenciaPortal[] };
 
 beforeAll(async () => {
   await applySchema();
@@ -73,6 +73,7 @@ describe('POST /ver', () => {
     expect(d.controles.find((c) => c.id === 'pa-c2')).toMatchObject({ aplicavel: false, justificativa_exclusao: 'Sem instalação física própria' });
     expect(d.evidencias_sem_controle.map((e) => e.id).sort()).toEqual(['pa-e2', 'pa-e3']);
     expect(d.expira_em).toMatch(/^\d{4}-\d{2}-\d{2} /);
+    expect(d.retrato_em).toMatch(/^\d{4}-\d{2}-\d{2}T.*Z$/); // o instante do retrato (D-26)
   });
 
   it('nada do outro projeto, nem chave do R2, token, hash do token, segredo do projeto ou IP/UA da assinatura', async () => {
