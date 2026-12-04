@@ -87,8 +87,11 @@ describe('entrada do n.privacy', () => {
         expect(botoes).toHaveLength(3);
         const nomes = botoes.map((b) => b.getAttribute('aria-label'));
         expect(new Set(nomes).size).toBe(nomes.length);
-        expect(nomes[0]).toBe('Responder os pedidos: 2 pedidos do titular atrasados');
-        expect([...el('c').querySelectorAll('.pn-gt .pn-estado')].map((x) => x.textContent)).toEqual(['Atrasado', 'Nesta semana', 'Para planejar']);
+        // Sem encarregado (art. 41) é o primeiro passo, antes dos pedidos atrasados, e a ação principal da tela (UX 3.5)
+        expect(nomes[0]).toBe('Indicar o encarregado: Nenhum encarregado indicado (LGPD, art. 41)');
+        expect(botoes[0].className).toContain('btn-primary');
+        expect(botoes.filter((b) => b.className.includes('btn-primary'))).toHaveLength(1);
+        expect([...el('c').querySelectorAll('.pn-gt .pn-estado')].map((x) => x.textContent)).toEqual(['Primeiro passo', 'Atrasado', 'Para planejar']);
     });
 
     it('nada de estado só por cor: todo marcador de estado tem texto; todo gráfico tem "Ver como tabela"; sem style= inline', async () => {

@@ -12,6 +12,16 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: Etapa 3, n.privacy
+
+- **V-09 conferida (sem mudança no servidor):** `somarPrazo` (`src/services/parametros-legais.ts`) conta `dias_uteis` pelo calendário de São Paulo, pula sábado, domingo e feriado nacional (inclui 20/11 e a Sexta-feira Santa) e a tela usa o mesmo espelho (`hoje.js`); `test/titular-registros.test.ts` já cobre os dois lados. Por isso a lista mostra a data-limite e "em N dias / há N dias" (dias corridos até a data que o servidor calculou em dias úteis). Ponto facultativo e feriado local seguem de fora até o jurídico confirmar.
+- **Prazos (3.1):** pedido aberto mostra data-limite e delta; a ANPD do incidente também. A aba conta o mesmo que o selo do menu (aberto com prazo vencido ou em 7 dias; comunicação pendente) e diz "N a tratar · R atrasados".
+- **Incidente (3.2):** a faixa "Comunicação à ANPD atrasada" (e "até hoje") ganha o botão "Registrar comunicação", que abre a aba Comunicação; "Registrar incidente" abre com a ciência de hoje (D-08) e, ao registrar, abre a ficha e o formulário de classificação.
+- **RIPD (3.3, D-16):** barra "N de 8 campos obrigatórios" com o que falta; "Assinar" e "Pedir aprovação" ficam desligados até completar; só a assinatura aprova. A trava vale também no servidor (`faltamNoRipd`): assinar RIPD incompleto ou pedir aprovação dele responde 422 com o que falta; o nome vale com `system_name` ou `processing_name`.
+- **Fornecedores e RoPA (3.4):** lista em cinco colunas (Fornecedor com CNPJ, Criticidade, Avaliação com "vale até", O que falta, Ações); "Vigente" com pendência vira "Vigente, incompleto". A atividade do RoPA abre pelo link `?tela=ropa-atividade&ropa=<id>`. A leitura separada da edição já vem do papel (`podeEscrever`): quem só lê abre a ficha sem os controles de edição.
+- **Encarregado (3.5, D-10):** sem encarregado, "Indicar o encarregado" é o "Primeiro passo" do painel, antes dos pedidos atrasados, e a ação principal. "DPO" em campo próprio já existe nos Dados da empresa. Painel do administrador do cliente coberto por E2E a 1280 e 375 px (`painel-orgadmin.spec.js`).
+- **Rótulos por módulo (3.6, D-11, D-12):** Políticas no n.privacy mostra "N de M requisitos da LGPD cobertos" (não os controles da ISO); Cobertura da LGPD não lista a fonte da ONS; treinamento sem "Meta ISO 27001"; "Atividades de tratamento" como nome único no menu; RIPD por extenso na primeira ocorrência.
+
 ### UX: Etapa 2, n.ot
 
 - Desvios: um botão visível por linha ("Tratar") e "Mais ações" com uma linha de consequência por verbo (Criar ação corretiva, Aceitar temporariamente, Regularizar ou Registrar achado, Ver achado); desvio de ativo diz "Ativo fora do inventário", fabricante, zona e portas, sem IP nem MAC (V-13 conferida: `GET /ot/desvios` já devolvia tipo, fabricante e portas ao técnico, agora com teste de contrato); filtrar mantém o foco no select.

@@ -7,7 +7,7 @@ import { atualizarAtivo, removerAtivo } from '../services/itens';
 import { validateBody, assetSchema, dpiaSchema, revogarDpiaSchema, dpiaApprovalSchema, transferirProjetoSchema, precificacaoConfigSchema } from '../schemas';
 import { transferirProjeto, MSG_CORRIDA } from '../services/transferencia-projeto';
 import { verificarCadeia } from '../trilha';
-import { assinaturaDpia, COLUNAS_DPIA } from '../services/pedidos';
+import { assinaturaDpia, recusaRipdIncompleto, COLUNAS_DPIA } from '../services/pedidos';
 import { conferirPedidosDoDocumento } from './pedidos';
 import { PHASE_TITLES, PHASE_CHECKLISTS } from '../constants';
 import { DEFAULT_FINANCIAL_MODEL } from '../services/pricing';
@@ -195,6 +195,8 @@ platformApp.post('/projects/:id/dpia/:assessmentId/approve', async (c) => {
     // O nome da matriz vem primeiro: é sob aquela designação que a pessoa assina.
     const approvedBy = autoridade.nome || dbUser?.name || user.email;
 
+    const incompleto = await recusaRipdIncompleto(c.env.DB, projectId, assessmentId);
+    if (incompleto) return c.json({ error: incompleto }, 422);
     // A mesma assinatura que o pedido de aprovação (routes/pedidos.ts) aciona.
     const assinatura = await assinaturaDpia(c.env.DB, projectId, assessmentId, role, approvedBy);
     if (!assinatura) return c.json({ error: 'DPIA não encontrado' }, 404);

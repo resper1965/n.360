@@ -103,16 +103,19 @@ function saude(s, geradoEm) {
 // o servidor escreve "Abrir os sites"; quando o item aponta um site só, o botão leva a esse site
 const rotuloAbrir = (i) => (i.site && i.acao === 'Abrir os sites' ? 'Abrir o site' : i.acao);
 function listaFazer(itens, comModulo) {
-    const lista = Array.isArray(itens) ? itens : [];
-    if (!lista.length) return '<p class="pn-vazio-tx">Nenhuma pendência calculada a partir do que está cadastrado.</p>';
+    const todos = Array.isArray(itens) ? itens : [];
+    if (!todos.length) return '<p class="pn-vazio-tx">Nenhuma pendência calculada a partir do que está cadastrado.</p>';
+    // Sem encarregado (LGPD, art. 41) esse é o primeiro passo, antes até dos pedidos atrasados (D-10).
+    const prim = todos.find((i) => i.tela === 'encarregado' && i.acao === 'Indicar o encarregado');
+    const lista = todos.filter((i) => i !== prim);
     const grupos = ['atraso', 'semana', 'plano'];
-    const primeiro = grupos.map((g) => lista.find((i) => i.grupo === g)).find(Boolean);
-    return grupos.map((g) => {
-        const doGrupo = lista.filter((i) => i.grupo === g);
-        if (!doGrupo.length) return '';
-        return `<p class="pn-gt">${estado(g, ROTULO_ESTADO[g])}<span class="pn-num">${doGrupo.length}</span></p><ul class="pn-grupo">${doGrupo.map((i) => `
+    const primeiro = prim || grupos.map((g) => lista.find((i) => i.grupo === g)).find(Boolean);
+    const linhas = (l) => `<ul class="pn-grupo">${l.map((i) => `
             <li><span class="pn-meta">${e(i.quando)}</span><div><div class="pn-tx">${comModulo && i.modulo ? `<span class="pn-tag">${e(NOME[i.modulo] || i.modulo)}</span>` : ''}${e(i.texto)}</div>${i.contexto ? `<div class="pn-cx">${e(i.contexto)}</div>` : ''}</div>
             <button type="button" class="btn btn-sm${i === primeiro ? ' btn-primary' : ''}" data-action="painelAbrir" data-args='${args(i.tela, i.aba || null, i.filtro || null, ...(i.site ? [i.site] : []))}' aria-label="${e(`${rotuloAbrir(i)}: ${i.texto}${comModulo && i.modulo ? ` (${NOME[i.modulo] || i.modulo})` : ''}`)}">${e(rotuloAbrir(i))}</button></li>`).join('')}</ul>`;
+    return (prim ? `<p class="pn-gt" id="pn-primeiro-passo">${estado('vez', 'Primeiro passo')}</p>${linhas([prim])}` : '') + grupos.map((g) => {
+        const doGrupo = lista.filter((i) => i.grupo === g);
+        return doGrupo.length ? `<p class="pn-gt">${estado(g, ROTULO_ESTADO[g])}<span class="pn-num">${doGrupo.length}</span></p>${linhas(doGrupo)}` : '';
     }).join('');
 }
 

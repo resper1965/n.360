@@ -4,6 +4,7 @@ import { somenteLeitura, AVISO_SOMENTE_LEITURA } from '../somente-leitura.js';
 import { api, API_BASE } from '../api.js';
 import { showToast, openModal, closeModal, escapeHTML, traduzStatus, formatarData, tituloDaTela } from '../ui.js';
 import { navigate } from '../router.js';
+import { produtoAtual } from '../produto.js';
 import { renderAcessoAuditor } from './auditor-acesso.js';
 import { opcoesDePartes } from '../partes-opcoes.js';
 import { nivelDaNota, nivelDoEscore } from '../nivel-risco.js';
@@ -938,7 +939,7 @@ window.__grcCloseExecAudit = function (id) {
 
         const statsHtml = window.renderStatCards([
             // Sem registro não há cobertura a medir: "—", nunca "0%" e "Non-Compliant" em vermelho.
-            { label: 'Cobertura de Treinamento', value: totalRecords ? `${coveragePct}%` : '—', color: !totalRecords ? 'var(--text-dim)' : coveragePct >= 80 ? 'var(--success)' : 'var(--warning)', subtext: 'Meta ISO 27001' },
+            { label: 'Cobertura de Treinamento', value: totalRecords ? `${coveragePct}%` : '—', color: !totalRecords ? 'var(--text-dim)' : coveragePct >= 80 ? 'var(--success)' : 'var(--warning)', subtext: produtoAtual() === 'privacy' ? 'Meta do programa' : 'Meta ISO 27001' },
             { label: 'Pendentes / Expirados', value: totalRecords - completedRecords, color: totalRecords - completedRecords > 0 ? 'var(--warning)' : 'var(--text)', subtext: 'Requer atenção' },
             // O fato registrado, sem veredito de conformidade (é decisão do auditor).
             { label: 'Concluíram', value: totalRecords ? `${completedRecords} de ${totalRecords}` : '—', color: 'var(--text)', subtext: totalRecords ? 'registros de treinamento concluídos' : 'Nenhum registro de treinamento' }

@@ -12,6 +12,18 @@ export function emDiasSP(n, agora = new Date()) {
     return d.toISOString().slice(0, 10);
 }
 
+/** Dias de calendário de hoje até o dia do prazo (negativo: já passou). */
+export function diasAte(prazo, base, agora = new Date()) {
+    const fim = diaSP(prazo, base);
+    return fim ? Math.round((Date.parse(`${fim}T00:00:00Z`) - Date.parse(`${hojeSP(agora)}T00:00:00Z`)) / 86_400_000) : null;
+}
+/** "vence hoje", "em 3 dias", "há 2 dias" (dias corridos; o prazo legal em dias úteis já vem calculado do servidor). */
+export function rotuloDias(n) {
+    if (n === 0) return 'vence hoje';
+    const q = Math.abs(n);
+    return `${n > 0 ? 'em' : 'há'} ${q} ${q === 1 ? 'dia' : 'dias'}`;
+}
+
 const semHora = (t) => !/[T ]\d{2}:\d{2}/.test(String(t).trim());
 /** O dia (AAAA-MM-DD) de uma data gravada, em São Paulo: a mesma regra de `diaEmSaoPaulo` (src/services/hoje.ts). Data sem hora e
  *  meia-noite UTC exata são dia de calendário; instante (sem fuso = UTC) vira o dia de São Paulo. `base`: a data de onde o prazo foi
