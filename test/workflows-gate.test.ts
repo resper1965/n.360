@@ -116,7 +116,7 @@ describe('gate.yml', () => {
     const e = job('escopo');
     expect(e).not.toMatch(/\buses:|npm ci|scripts\/ci\/gate/);
     expect(e).toMatch(/gh api --paginate "repos\/\$GITHUB_REPOSITORY\/pulls\/\$PR\/files"/);
-    expect(e).toMatch(/grep -qvE '\^docs\/\|\\\.md\$'/);
+    expect(e).toMatch(/grep -qvE '\^docs\/\(superpowers\|auditoria-ux\)\/\|\^\(AGENTS\|CHANGELOG\|README\)\\\.md\$'/);
     expect(e).toMatch(/so_doc: \$\{\{ steps\.lista\.outputs\.so_doc \}\}/);
     for (const n of EXECUTAM) expect(job(n), n).toMatch(/needs: escopo\n/);
     for (const n of PESADOS) expect(job(n), n).toMatch(/if: .*needs\.escopo\.outputs\.so_doc != 'true'/);

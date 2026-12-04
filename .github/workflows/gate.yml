@@ -9,7 +9,7 @@ name: Gate
 # Jobs em paralelo (cada um roda um GATE_PASSO do gate.sh): `tipos-e-build`, `frontend`, `backend` (matriz de 4 fatias) e `e2e`
 # executam codigo do PR (npm ci, testes) e NAO tem token com escrita; so `pendente` e `status`, que nao fazem checkout nem
 # executam codigo do PR, escrevem `gate/local` (o `status` so grava success se todos passam). O `escopo` lista os arquivos do PR
-# pela API, sem checkout: PR so de documentacao (docs/**, *.md) pula `frontend`, `backend` e `e2e`. NAO use `pull_request_target`,
+# pela API, sem checkout: PR so de documentacao (docs/superpowers, docs/auditoria-ux, AGENTS/CHANGELOG/README.md; o resto de docs/ alimenta testes) pula `frontend`, `backend` e `e2e`. NAO use `pull_request_target`,
 # nao dispare em PR de fork e nao de `secrets` aos jobs que rodam codigo. `test/workflows-gate.test.ts` trava isso.
 on:
   pull_request:
@@ -54,7 +54,7 @@ jobs:
     outputs:
       so_doc: ${{ steps.lista.outputs.so_doc }}
     steps:
-      # Sem checkout: so a lista de arquivos do PR pela API. so_doc=true quando todos sao docs/** ou *.md.
+      # Sem checkout: so a lista de arquivos do PR pela API. so_doc=true quando todos sao desses caminhos.
       - id: lista
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,7 +62,7 @@ jobs:
         run: |
           arquivos=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)') || exit 1
           [ -n "$arquivos" ] || exit 1
-          if printf '%s\n' "$arquivos" | grep -qvE '^docs/|\.md$'; then echo so_doc=false >> "$GITHUB_OUTPUT"; else echo so_doc=true >> "$GITHUB_OUTPUT"; fi
+          if printf '%s\n' "$arquivos" | grep -qvE '^docs/(superpowers|auditoria-ux)/|^(AGENTS|CHANGELOG|README)\.md$'; then echo so_doc=false >> "$GITHUB_OUTPUT"; else echo so_doc=true >> "$GITHUB_OUTPUT"; fi
 
   tipos-e-build:
     needs: escopo
