@@ -1,7 +1,7 @@
 import { PRODUTOS, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada } from './produto.js';
 import { S } from './state.js';
 import { atualizarSelos } from './selos-menu.js';
-import { carregarAprovacoes } from './aprovacoes.js';
+import { carregarAprovacoes, PAPEIS_QUE_DECIDEM } from './aprovacoes.js';
 import { api, API_BASE } from './api.js';
 import { render, navigate } from './router.js';
 import { showToast, openModal, escapeHTML, formatarData, marcarErro, limparErro } from './ui.js';
@@ -1127,10 +1127,10 @@ window.updateHeaderUser = function updateHeaderUser() {
             });
         }
 
-        // "Minhas aprovações" para quem pode ser destinatário de pedido de aprovação/ciência (lista vazia mostra
+        // "Aprovações" para quem pode ser destinatário de pedido de aprovação/ciência (lista vazia mostra
         // o estado vazio). platform_admin e comercial não decidem pedido de cliente.
         const navMeus = document.getElementById('nav-meus');
-        if (navMeus) navMeus.style.display = ['org_admin', 'org_user', 'client', 'consultor', 'consultant', 'consultoria_admin'].includes(S.user?.role) ? '' : 'none';
+        if (navMeus) navMeus.style.display = PAPEIS_QUE_DECIDEM.includes(S.user?.role) ? '' : 'none';
 
         // Conta e acessos sem nenhum item do papel (cliente sem gestão, comercial) some com o rótulo.
         const grupoConta = document.getElementById('group-conta');
@@ -1141,7 +1141,7 @@ window.updateHeaderUser = function updateHeaderUser() {
             if (rotuloConta) rotuloConta.style.display = algum ? '' : 'none';
         }
 
-        // Stakeholder (mínimo privilégio): só "Minhas aprovações" e o cartão de perfil (senha e MFA). O
+        // Stakeholder (mínimo privilégio): só "Aprovações" e o cartão de perfil (senha e MFA). O
         // servidor já recusa o resto (allow-list de caminhos); o menu só não oferece o que daria 403.
         if (S.user && S.user.role === 'stakeholder') {
             document.querySelectorAll('.sidebar-nav[id^="nav-"]').forEach(el => { el.style.display = el.id === 'nav-meus' ? '' : 'none'; });

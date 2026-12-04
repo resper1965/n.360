@@ -774,7 +774,7 @@ import { classeDoControle } from '../classe-controle.js';
             window.soaAccordionStates = window.soaAccordionStates || {};
             window.soaSel = new Set();
 
-            let totalApplicable = 0, totalNA = 0, totalJustified = 0;
+            let totalApplicable = 0, totalNA = 0, totalJustified = 0, totalImplementados = 0, totalComEvidencia = 0;
             const bloqueios = [];
 
             controls.forEach(ctrl => {
@@ -784,6 +784,8 @@ import { classeDoControle } from '../classe-controle.js';
                     else totalJustified++;
                 } else {
                     totalApplicable++;
+                    if (classeDoControle(ctrl.status) === 'feito') totalImplementados++;
+                    if (((traceMap[ctrl.id] || {}).evidence || []).length) totalComEvidencia++;
                 }
             });
 
@@ -822,6 +824,8 @@ import { classeDoControle } from '../classe-controle.js';
 
             const statsHtml = window.renderStatCards([
                 { label: 'Controles Aplicáveis', value: `${totalApplicable} / ${controls.length}`, color: 'var(--accent-text)', subtext: `${controls.length > 0 ? ((totalApplicable / controls.length) * 100).toFixed(0) : 0}% definidos como aplicáveis` },
+                // D-04: aplicabilidade, implementação e evidência são três coisas; "definidos como aplicáveis" não diz que estão implementados.
+                { label: 'Controles Implementados', value: `${totalImplementados} / ${totalApplicable}`, color: 'var(--text)', subtext: `${totalComEvidencia} de ${totalApplicable} com evidência` },
                 { label: 'Controles Não Aplicáveis', value: totalNA, color: 'var(--text-dim)', subtext: 'Exclusões de escopo' },
                 // Sem exclusão não há o que justificar: "0 / 1 Conforme" em verde era contradição.
                 { label: 'Justificativas de Exclusão', value: totalNA ? `${totalJustified} / ${totalNA}` : '—', color: travado ? 'var(--danger)' : totalNA ? 'var(--success)' : 'var(--text-dim)', subtext: travado ? 'Pendente' : totalNA ? 'Todas justificadas' : 'Nenhum controle excluído' }

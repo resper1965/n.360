@@ -23,6 +23,16 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - **Levantamento a 375 px (ISO-ASSESSMENT-DETAIL-01):** só o bloco atual ("Bloco N de M"), formulário na largura toda.
 - Não entram (Baixa ou decisão futura): agrupar Organizar políticas por tema, exportar a lista de ignorados, aviso ao sair do Contexto com alteração, CL-ped-03 (conferir substituição ao listar), progresso por bloco do Levantamento.
 
+### UX: Etapa 6, aceite da proposta e canal do titular
+
+- **Aceite da proposta em dois passos (D-06):** "Revisar o aceite" mostra o resumo (número, valor, nome, cargo e e-mail do comprovante) e só "Confirmar o aceite" envia; "Corrigir os dados" volta aos campos. O documento continua à vista depois do aceite, com "Imprimir cópia" e "Baixar cópia", inclusive ao reabrir o link. O bloco de assinatura em papel das próximas propostas sai marcado como "opcional". A rota pública `ver` passa a devolver o valor (o total que o documento já mostra) e, na proposta aceita, o documento.
+- **Comprovante do aceite por e-mail:** ao aceitar pelo link, o signatário recebe número, revisão, nome, cargo, data e o hash SHA-256 do documento. A falha do envio não desfaz o aceite. Amostra em `docs/design/emails/comprovante-aceite.*`.
+- **Canal do titular (D-09):** a página abre validando o link (link inválido é barrado antes do formulário, nova rota pública `POST /api/v1/public/titular-pedidos/portal`) e mostra o controlador, o encarregado e a data prevista da resposta.
+- **Relatórios RoPA e RIPD (D-27):** "Gerado em dd/mm/aaaa às hh:mm (Brasília) por …" e selo "Rascunho" enquanto faltar assinatura ou aprovação do DPO.
+- **Portal do auditor (D-26):** data e hora do retrato, resumo por status, âncoras por norma e exportação da SoA em CSV (com o retrato em cada linha e proteção contra fórmula de planilha).
+- **Pedidos do titular:** o cabeçalho fica com a ação principal e uma só "Mais ações" (Link do portal e Canal do titular), em vez de até quatro botões em várias linhas.
+- Playwright aceita `PW_PORT` para servir o build em outra porta.
+
 ### UX: Etapa 3, n.privacy
 
 - **V-09 conferida (sem mudança no servidor):** `somarPrazo` (`src/services/parametros-legais.ts`) conta `dias_uteis` pelo calendário de São Paulo, pula sábado, domingo e feriado nacional (inclui 20/11 e a Sexta-feira Santa) e a tela usa o mesmo espelho (`hoje.js`); `test/titular-registros.test.ts` já cobre os dois lados. Por isso a lista mostra a data-limite e "em N dias / há N dias" (dias corridos até a data que o servidor calculou em dias úteis). Ponto facultativo e feriado local seguem de fora até o jurídico confirmar.

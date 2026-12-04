@@ -431,7 +431,7 @@ export function renderizarHtml(c: ConteudoDocumento): string {
   const secoes = c.secoes.map((s) => {
     const n = s.numero ? `<span class="n">${e(s.numero)}</span>` : '';
     const assinatura = s.id === 'aceite'
-      ? `<div class="sign"><div><b>${e(cap.cliente)}</b>Nome e cargo do representante legal<br>Data</div><div><b>${e(c.org.nome)}</b>Nome e cargo do representante legal<br>Data</div></div>`
+      ? `<p>Assinatura em papel (opcional): o aceite pelo link já fica registrado com data, hora e hash do documento.</p><div class="sign"><div><b>${e(cap.cliente)}</b>Nome e cargo do representante legal<br>Data</div><div><b>${e(c.org.nome)}</b>Nome e cargo do representante legal<br>Data</div></div>`
       : '';
     return `<section id="${s.id}"${QUEBRA.includes(s.id) ? ' class="quebra"' : ''}><h2>${n}${e(s.titulo)}</h2>${s.blocos.map(bloco).join('')}${assinatura}</section>`;
   }).join('\n');

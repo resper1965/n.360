@@ -1,6 +1,6 @@
 import { S } from '../state.js';
 import { api, baixarArquivo, API_BASE, cabecalhosAuth } from '../api.js';
-import { showToast, openModal, forceCloseModal, escapeHTML, formatarData, tituloDaTela, confirmar } from '../ui.js';
+import { showToast, openModal, forceCloseModal, escapeHTML, formatarData, tituloDaTela, confirmar, renderMaisAcoes } from '../ui.js';
 import { navigate } from '../router.js';
 import { produtoAtual, limparFichaDoEndereco } from '../produto.js';
 import { filtrarDoPainel } from '../filtro-painel.js';
@@ -97,11 +97,12 @@ async function renderTitular(c, h, a) {
     };
     const abas = window.renderAbas(Object.entries(abasDoProduto).map(([v, r]) => [v, escapeHTML(r) + (rotulos[v] || '')]), aba, 'escolherAbaTitular');
     const novo = (acao, rotulo, primario = true) => ((acao === 'abrirNovoConsentimento' ? editar : registrar) ? `<button class="btn${primario ? ' btn-primary' : ''}" data-action="${acao}" data-args='${args(proj.id)}'>${rotulo}</button>` : '');
-    // Link do portal público de solicitações (o cliente publica no site/app); gerá-lo é de quem registra os pedidos.
-    const portalBtn = registrar ? ` <button class="btn" data-action="abrirPortalTitular" data-args='${args(proj.id)}'>Link do portal</button>` : '';
-    // Canal do titular (0117): todos leem; quem registra os pedidos edita no mesmo botão.
-    const canalBtn = ` <button class="btn" data-action="abrirCanalTitular" data-args='${args(proj.id)}'>Canal do titular</button>`;
-    a.innerHTML = aba === 'pedidos' ? novo('abrirNovoPedidoTitular', '+ Registrar pedido') + portalBtn + canalBtn
+    // Link do portal (gerá-lo é de quem registra os pedidos) e canal do titular (todos leem; quem registra edita no mesmo botão): o cabeçalho
+    // fica com a ação principal e uma só "Mais ações"; com um só secundário, ele fica como botão.
+    const secundarios = [registrar && { rotulo: 'Link do portal', action: 'abrirPortalTitular', args: [proj.id] }, { rotulo: 'Canal do titular', action: 'abrirCanalTitular', args: [proj.id] }].filter(Boolean);
+    const maisBtn = secundarios.length > 1 ? ` ${renderMaisAcoes(secundarios)}`
+        : ` <button class="btn" data-action="${secundarios[0].action}" data-args='${args(proj.id)}'>${secundarios[0].rotulo}</button>`;
+    a.innerHTML = aba === 'pedidos' ? novo('abrirNovoPedidoTitular', '+ Registrar pedido') + maisBtn
         : aba === 'incidentes' ? novo('abrirNovoIncidente', '+ Registrar incidente')
         : aba === 'consentimentos' ? novo('abrirNovoConsentimento', '+ Registrar consentimento') : '';
 
@@ -128,7 +129,7 @@ async function renderTitular(c, h, a) {
         const { itens: visiveis } = filtrarDoPainel('titular', aba, pedidos);
         const responderPrimeiro = registrar ? visiveis.find((p) => p.situacao_prazo === 'atrasado') : null;
         if (responderPrimeiro) {
-            a.innerHTML = novo('abrirNovoPedidoTitular', '+ Registrar pedido', false) + portalBtn + canalBtn
+            a.innerHTML = novo('abrirNovoPedidoTitular', '+ Registrar pedido', false) + maisBtn
                 + ` <button class="btn btn-primary" data-action="abrirPedidoTitular" data-args='${args(proj.id, responderPrimeiro.id)}'>Responder ${escapeHTML(responderPrimeiro.protocolo)}</button>`;
         }
         // Filtros de tipo e status (spec 2026-10-19): na tela, sobre a lista já carregada.

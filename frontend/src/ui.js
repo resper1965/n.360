@@ -98,6 +98,9 @@ export function closeModal(e) {
     else fecharDeFato();
 }
 
+/** O modal está aberto com campo alterado e não salvo (a troca de conteúdo dele descartaria o que foi digitado). */
+export const modalComAlteracao = () => modalAlterado && !!document.getElementById('modal-overlay')?.classList.contains('open');
+
 export function forceCloseModal() {
     if (pedidoPelaPessoa(this)) pedirFecharModal();
     else fecharDeFato();

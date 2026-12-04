@@ -21,7 +21,7 @@ async function preparar(page) {
   await servirShell(page);
   await page.route('**/api/v1/**', async (route) => {
     const p = new URL(route.request().url()).pathname;
-    // A página roda fora da 8787 (a origem da API em localhost): a resposta traz o CORS.
+    // Fora da 8787 (a origem da API em localhost; o CI serve nela), a resposta precisa do CORS.
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, x-requested-with', 'access-control-allow-methods': '*' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(o) });
@@ -79,3 +79,26 @@ test('Levantamento a 375: formulário na largura toda, "Bloco N de M"', async ({
   expect(conteudo.width).toBeGreaterThan(300);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+for (const [rotulo, largura, altura] of [['1280', 1280, 800], ['375', 375, 667]]) {
+  test(`rodapé fixo a ${rotulo}: nada fica sob ele ao rolar até o fim (decisão e Novo Risco)`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    await preparar(page);
+    const semSobreposicao = async () => {
+      await page.locator('#modal-content').evaluate((n) => { n.scrollTop = n.scrollHeight; });
+      const rodape = await page.locator('.modal-rodape').boundingBox();
+      const ultimo = await page.locator('#modal-content .modal-rodape').evaluate((r) => { const p = r.previousElementSibling.getBoundingClientRect(); return p.bottom; });
+      expect(ultimo).toBeLessThanOrEqual(rodape.y + 1);
+      expect(rodape.y + rodape.height).toBeLessThanOrEqual(altura);
+    };
+    await page.evaluate(() => window.navigate('meus-pedidos'));
+    await page.locator('[data-action="abrirPedido"]').first().click();
+    await semSobreposicao();
+    await page.evaluate(() => window.forceCloseModal());
+    await page.evaluate(() => window.openNewRiskModal('proj-e2e'));
+    await expect(page.getByRole('button', { name: 'Registrar Risco' })).toBeVisible();
+    await semSobreposicao();
+    // o título do modal-header some da vista e não reserva margem
+    await expect(page.locator('.modal-header').first()).toBeHidden();
+  });
+}

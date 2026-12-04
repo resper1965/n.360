@@ -28,7 +28,7 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 | 4 | n.iso e modal de decisão do cliente | em PR (branch `claude/ux-etapa-4-iso`) | | |
 | 5a | Menu por papel e "onde estou" | a iniciar | | |
 | 5b | Início e aterrissagem por papel | a iniciar | | |
-| 6 | Aceite da proposta e canal do titular | a iniciar | | |
+| 6 | Aceite da proposta e canal do titular | mergeado | #681 | `51272bd` |
 | 7 | Segurança: escrita do leitor e exportação | a iniciar | | |
 
 **Já na `main`** (`297f85e`, Etapas 0 a 3 e P1/P2 mergeadas; o lote abaixo é o da `bba193f`): Onda 0 (#657), E-1 sessão e retorno (#659), PR-31 leitor somente leitura no front (#662), lote de públicas, relatórios e e-mails (#663), lote de CSS e menu do celular conforme o DS 2.5 (#667), workflow do gate (#668).

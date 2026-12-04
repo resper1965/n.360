@@ -7,7 +7,7 @@ import { S } from '../state.js';
 import { produtoAtual } from '../produto.js';
 import { rotuloDe } from '../rotulos.js';
 import { carregarAprovacoes } from '../aprovacoes.js';
-import { openModal, forceCloseModal, showToast, escapeHTML, formatarData, tituloDaTela, pedirTexto } from '../ui.js';
+import { modalComAlteracao, openModal, forceCloseModal, showToast, escapeHTML, formatarData, tituloDaTela, pedirTexto } from '../ui.js';
 
 const PAPEIS = {
     ciso: 'Aprovação do Líder SGSI / DPO',
@@ -98,6 +98,8 @@ function conteudoHtml(tipo, conteudo) {
 }
 
 window.abrirPedido = async function abrirPedido(id) {
+    // Aberto a partir de um modal com edição não salva (faixa "Aguardando você"): pergunta antes de trocar o conteúdo.
+    if (modalComAlteracao() && !(await window.confirmar('O que foi digitado nesta janela será descartado.', { titulo: 'Abrir o pedido', rotulo: 'Descartar e abrir' }))) return;
     let r;
     try {
         r = await api('GET', `/api/v1/pedidos/${encodeURIComponent(id)}`);
