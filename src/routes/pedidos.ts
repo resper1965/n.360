@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { RECUSA_LEITOR_DECISAO, ehLeitor, leitorPodeDecidir } from '../leitor-escritas';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { Bindings, Variables } from '../index';
 import {
@@ -262,6 +263,7 @@ export async function decidirPedido(
   const meu = await meuPedido(db, user, pedidoId);
   if (!meu) return { status: 404, corpo: { error: 'Pedido não encontrado' } };
   const { pedido, dest } = meu;
+  if (ehLeitor(user) && !leitorPodeDecidir(pedido.papel_exigido, decisao)) return { status: 403, corpo: { error: RECUSA_LEITOR_DECISAO } };
   // Aceite de risco é um ato por risco: nunca em lote.
   if (a.emLote && pedido.tipo === 'risco') return { status: 409, corpo: { error: 'Aceite de risco é um por vez: abra o pedido e decida.' } };
   // A alçada pode ter mudado depois do pedido: aprovar com o papel antigo seria aceitar sem a alçada de agora.

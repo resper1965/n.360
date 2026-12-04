@@ -15,6 +15,7 @@
  *
  * Risco aceito antes da 0120 (status `Accepted` sem linha aqui) segue como está: aparece aceito, sem senha registrada.
  */
+import { RECUSA_LEITOR_ACEITE, ehLeitor } from '../leitor-escritas';
 import { genId, logAudit, verifyPassword, autoridadeDeAssinatura, recusaDeAssinatura, recusaSenhaDeOutro, type PapelAssinatura } from '../helpers';
 import { conteudoDoRisco, conteudosDosRiscos, hashConteudo, intacto, SQL_RISCO_ACEITAVEL } from './pedidos';
 
@@ -67,6 +68,7 @@ const motivoSemResidual = (r: Pick<RiscoBase, 'status' | 'residual_level'>) =>
 export function recusaDoAceite(
   user: Usuario, risco: Pick<RiscoBase, 'status' | 'residual_level'>, vigente: boolean, alcadas: Alcadas, autoridade: Awaited<ReturnType<typeof autoridadeDeAssinatura>>,
 ): string | null {
+  if (ehLeitor(user)) return RECUSA_LEITOR_ACEITE;
   if (user.agente === true) return 'Aceitar risco é ato da pessoa com a alçada, com a senha dela: o agente não aceita.';
   if (vigente) return 'Este risco já está aceito.';
   if (risco.status === 'Closed') return 'Risco encerrado não é aceito.';

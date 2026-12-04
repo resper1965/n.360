@@ -330,15 +330,18 @@ describe('papéis de cliente e de plataforma como destinatários (revisão da fa
     pa = await sessionFor({ id: 'u-pa2', email: 'pa2@ness.lat', role: 'platform_admin' });
   }, 60_000); // hashPassword é lento com a máquina carregada
 
-  it('org_user e client destinatários dão ciência e recusam com senha (o write-guard deixa passar só essas rotas)', async () => {
+  it('org_user e client dão ciência; só org_user recusa, com senha (o write-guard deixa passar só essas rotas)', async () => {
     await resetDpia();
     const { id } = await (await criar(consultor, corpoDpia('ciente', ['ou2@cliente.com', 'cl2@cliente.com']))).json<any>();
-    const r1 = await chamar(ou, 'POST', `/api/v1/pedidos/${id}/aprovar`, { senha: SENHA });
+    const r1 = await chamar(cl, 'POST', `/api/v1/pedidos/${id}/aprovar`, { senha: SENHA });
     expect(r1.status, await r1.clone().text()).toBe(200);
-    const r2 = await chamar(cl, 'POST', `/api/v1/pedidos/${id}/recusar`, { senha: SENHA, motivo: 'Discordo' });
+    // D-30: o leitor (client) dá ciência, mas não recusa; recusar é do colaborador.
+    const r0 = await chamar(cl, 'POST', `/api/v1/pedidos/${id}/recusar`, { senha: SENHA, motivo: 'Discordo' });
+    expect(r0.status).toBe(403);
+    const r2 = await chamar(ou, 'POST', `/api/v1/pedidos/${id}/recusar`, { senha: SENHA, motivo: 'Discordo' });
     expect(r2.status, await r2.clone().text()).toBe(200);
     const ds = await destinatarios(id);
-    expect(ds.map((d: any) => [d.email, d.status])).toEqual([['cl2@cliente.com', 'recusado'], ['ou2@cliente.com', 'ciente']]);
+    expect(ds.map((d: any) => [d.email, d.status])).toEqual([['cl2@cliente.com', 'ciente'], ['ou2@cliente.com', 'recusado']]);
   });
 
   it('org_user e client continuam sem criar pedido', async () => {
