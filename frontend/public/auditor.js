@@ -28,6 +28,28 @@
         return isNaN(d) ? '' : new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
     }
 
+    /** Instante do retrato -> "DD/MM/AAAA às HH:MM (Brasília)". */
+    function dataHora(s) {
+        const d = new Date(String(s || ''));
+        if (isNaN(d)) return '';
+        const [dia, hora] = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(d).split(', ');
+        return `${dia} às ${hora} (Brasília)`;
+    }
+
+    /** Uma célula de CSV: aspas dobradas e, contra fórmula de planilha, apóstrofo antes de = + - @. */
+    const celula = (v) => `"${String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`;
+    /** SoA em CSV (D-26): uma linha por controle, com o instante do retrato na primeira coluna de cada linha. */
+    function soaCsv(d) {
+        const linhas = [['Retrato em', 'Norma', 'Controle', 'Título', 'Aplicabilidade', 'Justificativa da exclusão', 'Status', 'Maturidade', 'Evidências']];
+        const ordenados = [...(d.controles || [])].sort((a, b) => String(a.standard).localeCompare(String(b.standard)) || compara(codigo(a.title), codigo(b.title)));
+        for (const c of ordenados) {
+            linhas.push([dataHora(d.retrato_em), c.standard, codigo(c.title), tituloSemCodigo(c.title), c.aplicavel ? 'Aplicável' : 'Não aplicável', c.justificativa_exclusao || '',
+                rotulo(STATUS, c.status), c.aplicavel ? (c.maturity ?? 0) : '', (c.evidencias || []).map((e) => e.file_name).join('; ')]);
+        }
+        return '\ufeff' + linhas.map((l) => l.map(celula).join(';')).join('\r\n');
+    }
+    let ultimo = null;
+
     // O código ("A.5.10") é o primeiro token do título (ver idDoControle em src/helpers.ts).
     const codigo = (titulo) => String(titulo || '').split(' ')[0];
     const tituloSemCodigo = (titulo) => String(titulo || '').slice(codigo(titulo).length).replace(/^\s*[—-]\s*/, '');
@@ -115,11 +137,21 @@
         $('pa-escopo').textContent = p.scope || 'Escopo não registrado.';
         // A resposta não traz o nome da consultoria: diz de qual projeto é, para não ficar anônimo.
         if (p.client_name) $('pa-nota-rotulo').textContent = `A consultoria que conduz o projeto de ${p.client_name} responde por aqui; a resposta aparece nesta página.`;
+        ultimo = d;
+        $('pa-retrato').textContent = d.retrato_em ? `Retrato de ${dataHora(d.retrato_em)}. Os números abaixo valem para este instante.` : '';
+        const cont = {};
+        for (const c of d.controles || []) cont[rotulo(STATUS, c.status)] = (cont[rotulo(STATUS, c.status)] || 0) + 1;
+        $('pa-resumo').textContent = (d.controles || []).length
+            ? `${d.controles.length} controles: ` + Object.entries(cont).map(([k, n]) => `${n} ${k.toLowerCase()}`).join(' · ')
+            : '';
         const porNorma = new Map();
         for (const c of d.controles || []) porNorma.set(c.standard, [...(porNorma.get(c.standard) || []), c]);
-        $('pa-soa').innerHTML = [...porNorma.keys()].sort().map((norma) => {
+        const normas = [...porNorma.keys()].sort();
+        $('pa-ancoras').hidden = normas.length < 2;
+        $('pa-ancoras').innerHTML = normas.map((n, i) => `<a href="#pa-norma-${i}" data-ancora="pa-norma-${i}">${esc(n)}</a>`).join('');
+        $('pa-soa').innerHTML = normas.map((norma, i) => {
             const lista = porNorma.get(norma).sort((a, b) => compara(codigo(a.title), codigo(b.title)));
-            return `<section class="pa-norma" aria-label="${esc(norma)}">
+            return `<section class="pa-norma" id="pa-norma-${i}" aria-label="${esc(norma)}">
                 <h3 class="pa-norma-titulo">${esc(norma)} <span class="pa-conta">${lista.length} controles</span></h3>
                 <div class="pa-tabela-wrap" tabindex="0" role="region" aria-label="Controles de ${esc(norma)}"><table class="pa-tabela">
                     <thead><tr><th scope="col">Controle</th><th scope="col">Título</th><th scope="col">Aplicabilidade</th><th scope="col">Status</th><th scope="col">Maturidade</th><th scope="col">Evidências</th></tr></thead>
@@ -237,6 +269,14 @@
             if (b) baixar(b);
         });
         $('pa-prova').addEventListener('click', () => prova($('pa-prova')));
+        $('pa-csv').addEventListener('click', () => { if (ultimo) salvar(new Blob([soaCsv(ultimo)], { type: 'text/csv;charset=utf-8' }), 'soa.csv'); });
+        // âncora por botão de rolagem: com #pa-norma-N no endereço, o F5 leria "pa-norma-N" como token
+        $('pa-ancoras').addEventListener('click', (e) => {
+            const a = e.target.closest('a[data-ancora]');
+            if (!a) return;
+            e.preventDefault();
+            $(a.dataset.ancora)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        });
         $('pa-nota-enviar').addEventListener('click', () => nota($('pa-nota-enviar')));
         if (!token) return estado(INVALIDO, 'Abra o endereço completo que recebeu, incluindo a parte depois do #.');
         carregar();

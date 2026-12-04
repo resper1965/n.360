@@ -14,6 +14,7 @@ import { DEFAULT_FINANCIAL_MODEL } from '../services/pricing';
 import { exigirOrg, somenteOrgNess, resolverOrg, orgDoUsuario, ORG_NESS } from '../services/organizacao';
 import { TOKENS_CLAROS } from '../services/documento-claro';
 import { dataBr } from '../services/email-layout';
+import { linhaGeracao, seloPendencia, CSS_METADADOS } from '../services/relatorio-html';
 // RIPD: só estes três; rótulo fora deles (ex.: 'Very High', 'Critical') sai como veio.
 const NIVEL_RIPD: Record<string, string> = { Low: 'Baixo', Medium: 'Médio', High: 'Alto' };
 
@@ -249,6 +250,7 @@ platformApp.get('/projects/:id/dpia/:assessmentId/report', async (c) => {
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
         <style>
           ${TOKENS_CLAROS}
+          ${CSS_METADADOS}
           .container { max-width: 900px; margin: 0 auto; background: var(--bg); border: 1px solid var(--border); padding: 3rem; }
           h1 { margin-top: 0; }
           .field-label { font-size: 0.75rem; text-transform: uppercase; color: var(--text-dim); font-weight: 600; margin-top: 1rem; }
@@ -258,6 +260,8 @@ platformApp.get('/projects/:id/dpia/:assessmentId/report', async (c) => {
       <body>
         <div class="container">
           <h1>Relatório de Impacto à Proteção de Dados (RIPD / DPIA)</h1>
+          ${seloPendencia(dpia.status === 'Approved' ? null : 'aprovação do DPO pendente')}
+          ${linhaGeracao(c.get('user'))}
           <p style="color: var(--text-dim);"><strong>Empresa:</strong> ${escapeHtml(project.client_name)}</p>
           
           ${campos}

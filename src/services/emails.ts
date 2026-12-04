@@ -217,6 +217,20 @@ export function emailProposta(d: { organizacao: string; numero: string; revisao:
   });
 }
 
+/** Comprovante do aceite pelo link, ao signatário: número, hash do documento e data (D-06). */
+export function emailComprovanteAceite(d: { organizacao: string; numero: string; revisao: number | string; nome: string; cargo: string; hash: string | null; aceitaEm: string }): EmailComAssunto {
+  return com(`Comprovante de aceite: proposta ${d.numero} - ${d.organizacao}`, {
+    previa: `Registramos o aceite da proposta ${d.numero} de ${d.organizacao}.`,
+    titulo: `Aceite registrado: proposta ${d.numero}`,
+    saudacao: ola(d.nome),
+    paragrafos: [`Registramos o aceite da proposta ${d.numero} (revisão ${d.revisao}) de ${d.organizacao}. Guarde este e-mail como comprovante.`],
+    dados: [['Proposta', `${d.numero} rev. ${d.revisao}`], ['Aceite por', `${d.nome}, ${d.cargo}`], ['Data do aceite', dataBr(d.aceitaEm)],
+      ...(d.hash ? [['Hash do documento (SHA-256)', d.hash] as [string, string]] : [])],
+    notas: ['O hash identifica o documento exato que você leu. Se não foi você quem aceitou, responda a quem enviou a proposta.'],
+    motivo: `este endereço foi informado no aceite de uma proposta comercial de ${d.organizacao}.`,
+  });
+}
+
 /** Questionário de homologação ao fornecedor: assunto do n.privacy. */
 export function emailHomologacao(d: { cliente: string; fornecedor: string; expiraEm: string; link: string; quem: Pessoa }): EmailComAssunto {
   const pede = d.cliente || 'Nosso cliente';

@@ -40,4 +40,19 @@ describe('relatórios do servidor: RoPA e RIPD', () => {
     expect(html).toContain('>Very High<');
     expect(html).not.toContain('>Very high<');
   });
+
+  it('RoPA e RIPD: "Gerado em… por…" e selo de rascunho enquanto falta assinatura (D-27)', async () => {
+    const id = await novaAtividade(s.consultor);
+    await env.DB.prepare(`UPDATE ropa_records SET ciso_approved_by = 'ana@exemplo.test', ceo_approved_by = NULL WHERE id = ?`).bind(id).run();
+    const ropa = await (await chamar(s.consultor, 'GET', `/api/v1/projects/${P}/ropa/report`)).text();
+    expect(ropa).toMatch(/Gerado em \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2} \(Brasília\) por /);
+    expect(ropa).toContain('Rascunho: ');
+    expect(ropa).toContain('com assinatura pendente');
+    await env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, system_name, status) VALUES ('d-ux3', ?, 'Portal', 'Draft')`).bind(P).run();
+    const ripd = await (await chamar(s.consultor, 'GET', `/api/v1/projects/${P}/dpia/d-ux3/report`)).text();
+    expect(ripd).toMatch(/Gerado em \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2}/);
+    expect(ripd).toContain('Rascunho: aprovação do DPO pendente');
+    await env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, system_name, status, dpo_approved_by, dpo_approved_at) VALUES ('d-ux4', ?, 'Portal 2', 'Approved', 'dpo@exemplo.test', '2026-10-11')`).bind(P).run();
+    expect(await (await chamar(s.consultor, 'GET', `/api/v1/projects/${P}/dpia/d-ux4/report`)).text()).not.toContain('Rascunho: ');
+  });
 });

@@ -31,6 +31,16 @@
 .pp-confirma-texto { margin: 0 0 12px; color: var(--text); }
 .pp-confirma-texto:focus { outline: none; }
 
+@media print {
+    .pub-topo, .pub-rodape, .pp-resposta, .pp-aceita { display: none; }
+    .pp-doc { height: auto; padding: 0; border: 0; }
+}
+
+.pp-aceita { margin-top: 24px; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.pp-resumo { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; }
+.pp-resumo dt { color: var(--text-dim); }
+.pp-resumo dd { margin: 0; overflow-wrap: anywhere; }
+
 @media (max-width: 600px) {
     .pp-ir { margin-left: 0; }
     .pp-resposta { padding: 20px 16px; }

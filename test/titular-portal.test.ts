@@ -78,6 +78,24 @@ describe('link público do portal', () => {
     expect((await publico({ token, tipo: 'acesso', titular_nome: '', titular_contato: 'x@e.com', descricao: 'y' })).status).toBe(400);
   });
 
+  it('abertura da página: devolve controlador, encarregado e prazo previsto; link desconhecido é 404 antes do formulário', async () => {
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO partes (id, project_id, tipo, nome, email) VALUES ('pt-dpo', ?, 'pessoa', 'A. Usuário', 'encarregado@cliente.teste')`).bind(P),
+      env.DB.prepare(`INSERT INTO parte_vinculos (id, project_id, parte_id, papel, alvo_tipo, alvo_id) VALUES ('pv-dpo', ?, 'pt-dpo', 'encarregado', 'projeto', ?)`).bind(P, P),
+    ]);
+    const portal = (t: string) => app.fetch(new Request('http://localhost/api/v1/public/titular-pedidos/portal', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: t }),
+    }), workerEnv());
+    const r = await portal(token);
+    expect(r.status, await r.clone().text()).toBe(200);
+    const b = await r.json<any>();
+    expect(b.controlador).toBe('Cliente');
+    expect(b.encarregado).toEqual({ nome: 'A. Usuário', email: 'encarregado@cliente.teste' });
+    expect(b.prazoPrevisto === null || /^\d{4}-\d{2}-\d{2}$/.test(b.prazoPrevisto)).toBe(true);
+    expect(Object.keys(b).sort()).toEqual(['controlador', 'encarregado', 'prazoPrevisto']);
+    expect((await portal('nao-existe-token-aqui')).status).toBe(404);
+  });
+
   it('desativar o portal derruba o link: a recepção passa a dar o mesmo 404', async () => {
     expect((await chamar(consultor, 'POST', `${B}/titular-portal/desativar`)).status).toBe(200);
     expect((await publico({ token, tipo: 'acesso', titular_nome: 'X', titular_contato: 'x@e.com', descricao: 'y' })).status).toBe(404);

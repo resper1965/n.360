@@ -40,6 +40,7 @@ const amostras = {
   'codigo-ciencia': m.emailCodigoCiencia({ titulo: 'Política de Segurança da Informação', nome: 'Carla Dias', codigo: '319460', quem }),
   'proposta': m.emailProposta({ organizacao: 'ness.', numero: 'NESS-2026-014', revisao: 1, validaAte: '2026-11-30', link: 'https://n360.ness.com.br/proposta#exemplo',
     quem: { nome: 'Diego Ramos', email: 'diego.ramos@ness.example', organizacao: 'ness.' }, mensagem: 'Conforme conversamos na reunião de terça.\nFico à disposição para ajustar o escopo.' }),
+  'comprovante-aceite': m.emailComprovanteAceite({ organizacao: 'ness.', numero: 'NESS-2026-014', revisao: 1, nome: 'Carla Dias', cargo: 'Diretora', hash: '9f2c4a1be07d53a8c6e1f0b94d27a3c58e61b0f4d9a72c3e5b8186f0a4d7c2e1', aceitaEm: '2026-12-04T15:30:00Z' }),
   'homologacao': m.emailHomologacao({ cliente: 'Metalúrgica Exemplo Ltda', fornecedor: 'Transportes Exemplo S.A.', expiraEm: '2026-10-30 14:00:00', link: 'https://n360.ness.com.br/homologacao#exemplo', quem: ana }),
   'pedido-aprovacao': m.emailPedidoAprovacao({ tipo: 'politica', titulo: 'Política: Política de Segurança da Informação', papel: 'ciso', nome: 'Carla Dias', link: 'https://n360.ness.com.br/?tela=meus-pedidos', quem }),
   'homologacao-lembrete': m.emailLembreteHomologacao({ cliente: 'Metalúrgica Exemplo Ltda', fornecedor: 'Transportes Exemplo S.A.', enviadoEm: '2026-10-15 14:00:00', expiraEm: '2026-10-30 14:00:00', quem: ana }),

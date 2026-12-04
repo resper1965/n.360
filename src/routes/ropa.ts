@@ -5,6 +5,7 @@ import { semRastros, logAudit, requireResourceAccess, escapeHtml, autoridadeDeAs
 import { COLUNAS_REVOGACAO } from './controls';
 import { validateBody, ropaSchema, copilotoRopaSchema, ropaApprovalSchema, revogarRopaSchema, ropaImportarSchema, liaSalvarSchema, tratamentoItensSchema, tratamentoDepartamentosSchema, tratamentoTransferenciaSchema, tratamentoImpactoSchema, tratamentoCicloSchema, tratamentoBasesSchema, riscoAtividadeCriarSchema, riscoAtividadeAtualizarSchema, acaoAtividadeCriarSchema, acaoAtividadeAtualizarSchema, riscoAceiteSchema, riscoRevogarAceiteSchema } from '../schemas';
 import { dataBr } from '../services/email-layout';
+import { linhaGeracao, seloPendencia, CSS_METADADOS } from '../services/relatorio-html';
 import { STATUS, traduz } from '../services/exportacao';
 import { comEvidenciasDoTratamento } from '../services/evidencia-riscos';
 import { aceitarRisco, revogarAceite, conferirAceite, recusaDoStatus, comAceite, RECUSA_STATUS_ACEITO, RECUSA_EXCLUIR_COM_ACEITE, temAceiteRegistrado, type RiscoBase } from '../services/aceite-risco';
@@ -763,6 +764,7 @@ projectRopaApp.get('/report', async (c) => {
       `;
     }
 
+    const semAssinatura = (records || []).filter((r: any) => !r.ciso_approved_by || !r.ceo_approved_by).length;
     const html = `
       <!DOCTYPE html>
       <html lang="pt-BR">
@@ -773,6 +775,7 @@ projectRopaApp.get('/report', async (c) => {
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
         <style>
           ${TOKENS_CLAROS}
+          ${CSS_METADADOS}
           .ropa-card { background: var(--bg); border: 1px solid var(--border); padding: 1.5rem; margin-bottom: 1.5rem; break-inside: avoid; }
           .ropa-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1rem; }
           .ropa-card-header h3 { margin: 0; font-size: 1.1rem; }
@@ -790,6 +793,8 @@ projectRopaApp.get('/report', async (c) => {
       </head>
       <body>
         <h1>Relatório ROPA — ${escapeHtml(project.client_name)}</h1>
+        ${seloPendencia(semAssinatura ? `${semAssinatura} ${semAssinatura === 1 ? 'atividade' : 'atividades'} com assinatura pendente` : null)}
+        ${linhaGeracao(c.get('user'))}
         <p style="color: var(--text-dim);">Registro das Atividades de Tratamento de Dados Pessoais (Art. 37 LGPD / ISO 27701)</p>
         ${linhaControlador ? `<p style="color: var(--text-2);">${linhaControlador}</p>` : ''}
         ${rowsHtml || '<p>Nenhum registro ROPA cadastrado neste projeto.</p>'}
