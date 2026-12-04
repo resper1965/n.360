@@ -93,6 +93,8 @@ quer() { [ -z "${GATE_PASSO:-}" ] || [ "$GATE_PASSO" = "$1" ]; }
 instalar . "Raiz: instalar" ci --include=dev --no-audit --no-fund
 if quer tipos-e-build; then
   passo "Tipos" npx tsc --noEmit
+  # Varre o repositório (inclusive .md) atrás de nome de cliente/pessoa: roda também em PR só de documentação, que pula o backend.
+  passo "Sem dado de cliente" npx vitest run test/sem-dado-de-cliente.test.ts --maxWorkers=1 --testTimeout=30000
 fi
 if quer tipos-e-build || quer e2e; then
   instalar frontend "Frontend: instalar" ci --include=dev --no-audit --no-fund
