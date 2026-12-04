@@ -130,6 +130,44 @@ describe('SoA', () => {
     });
 });
 
+describe('retrato, resumo e exportação da SoA (D-26)', () => {
+    const COM_RETRATO = { ...VER, retrato_em: '2026-12-04T16:30:00.000Z' };
+
+    it('mostra a data e a hora do retrato, o resumo por status e uma âncora por norma', async () => {
+        servidor({ '/api/v1/public/auditor/ver': json({ ...COM_RETRATO, controles: [...VER.controles, { id: 'c9', standard: 'ISO 27701:2025', title: 'A.1.2 — Finalidade', status: 'Missing', maturity: 0, aplicavel: true, justificativa_exclusao: null, evidencias: [] }] }) });
+        await abre();
+        expect($('pa-retrato').textContent).toContain('04/12/2026 às 13:30 (Brasília)');
+        expect($('pa-resumo').textContent).toContain('4 controles');
+        expect($('pa-resumo').textContent).toContain('1 pendente');
+        expect($('pa-resumo').textContent).not.toContain('pendentes');
+        expect($('pa-ancoras').hidden).toBe(false);
+        expect([...$('pa-ancoras').querySelectorAll('a')].map((a) => a.textContent)).toEqual(['ISO 27001:2022', 'ISO 27701:2025']);
+        const alvo = document.getElementById($('pa-ancoras').querySelector('a').dataset.ancora);
+        expect(alvo).not.toBeNull();
+        $('pa-ancoras').querySelector('a').click();
+        expect(document.activeElement).toBe(alvo);
+    });
+
+    it('exporta a SoA em CSV, com o retrato em cada linha, na ordem do Anexo A e sem fórmula solta', async () => {
+        servidor({ '/api/v1/public/auditor/ver': json({ ...COM_RETRATO, controles: [...VER.controles, { id: 'cx', standard: 'ISO 27001:2022', title: 'A.5.1 — =HYPERLINK("x")', status: 'Missing', maturity: 0, aplicavel: true, justificativa_exclusao: null, evidencias: [] }] }) });
+        let partes;
+        const BlobOriginal = Blob;
+        vi.stubGlobal('Blob', class extends BlobOriginal { constructor(p, o) { super(p, o); partes = p; } });
+        vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:fake'), revokeObjectURL: vi.fn() }));
+        const nomes = [];
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { nomes.push(this.download); });
+        await abre();
+        $('pa-csv').click();
+        const linhas = partes[0].replace('\ufeff', '').split('\r\n');
+        expect(nomes).toEqual(['soa-sgsi-alfa-2026-12-04.csv']);
+        expect(linhas).toHaveLength(5);
+        expect(linhas[0]).toContain('"Retrato em"');
+        expect(linhas.slice(1).every((l) => l.startsWith('"04/12/2026 às 13:30 (Brasília)"'))).toBe(true);
+        expect(linhas.slice(1).map((l) => l.split(';')[2])).toEqual(['"A.5.1"', '"A.5.2"', '"A.5.10"', '"A.7.4"']);
+        expect(linhas[1]).toContain(`"'=HYPERLINK(""x"")"`);
+    });
+});
+
 describe('acessibilidade da SoA', () => {
     it('Baixar diz o arquivo; a tabela rolável é uma região focável com nome (WCAG 2.1.1)', async () => {
         servidor({ '/api/v1/public/auditor/ver': json(VER) });

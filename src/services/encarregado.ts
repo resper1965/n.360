@@ -37,6 +37,12 @@ export const exemplos = (lista: (string | null | undefined)[]) => {
 };
 
 const hoje = () => hojeEmSaoPaulo();
+
+/** O encarregado ativo do projeto (vínculo `encarregado`), o primeiro por nome; null se não há. */
+export const encarregadoDoProjeto = (db: D1Database, projectId: string) =>
+  db.prepare(`SELECT p.nome, p.email FROM parte_vinculos v JOIN partes p ON p.id = v.parte_id
+               WHERE v.project_id = ? AND v.papel = 'encarregado' AND v.alvo_tipo = 'projeto' AND p.status = 'ativa' ORDER BY p.nome LIMIT 1`)
+    .bind(projectId).first<{ nome: string; email: string | null }>();
 const n = async (db: D1Database, sql: string, ...binds: unknown[]) => (await db.prepare(sql).bind(...binds).first<{ n: number }>())?.n ?? 0;
 
 /** `cliente`: quem pede é papel de cliente; o que é assunto da ness. (catálogo não carregado) sai das prioridades dele. */

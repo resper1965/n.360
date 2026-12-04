@@ -266,6 +266,9 @@ export const titularPedidoAtualizarSchema = z.object({
   descricao: textoLongo.nullable().optional(),
 }).strict();
 
+/** Abertura da página pública do titular: só o token do link, validado antes de a pessoa preencher o formulário. */
+export const portalTokenSchema = z.object({ token: z.string().trim().min(10).max(200) }).strict();
+
 /** Recepção pública do portal de solicitações (migration 0096): token no corpo; sem CPF (verificação é passo humano do DPO). */
 export const portalAbrirSchema = z.object({
   token: z.string().trim().min(10).max(200),
