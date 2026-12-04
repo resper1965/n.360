@@ -189,8 +189,8 @@ describe('renderDataTable()', () => {
     ];
 
     it('sem linhas mostra o estado vazio padrao', () => {
-        expect(renderDataTable(colunas, [])).toContain('Nenhum registro encontrado.');
-        expect(renderDataTable(colunas, null)).toContain('Nenhum registro encontrado.');
+        expect(renderDataTable(colunas, [])).toContain('Nenhum registro.');
+        expect(renderDataTable(colunas, null)).toContain('Nenhum registro.');
     });
 
     it('aceita emptyState e emptyMessage, e escapa a mensagem', () => {

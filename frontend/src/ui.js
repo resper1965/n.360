@@ -103,6 +103,10 @@ window.continuarEditandoModal = function continuarEditandoModal() {
 window.descartarModal = function descartarModal() { fecharDeFato(); };
 
 if (typeof document !== 'undefined') {
+    // Entrada atual (DS 2.5): a saída animada de modal, gaveta e menus só vale com ponteiro; o teclado fecha sem animação (CSS lê data-entrada).
+    const entrada = (v) => () => { document.documentElement.dataset.entrada = v; };
+    document.addEventListener('keydown', entrada('teclado'), true);
+    document.addEventListener('pointerdown', entrada('ponteiro'), true);
     // Campo alterado dentro do modal (o que se perde ao fechar). `data-sem-rascunho` marca filtro/busca, que não conta.
     const marcar = (e) => {
         const t = e.target;
@@ -446,7 +450,7 @@ export function renderSemProjeto(texto = 'Selecione um projeto para continuar.')
 }
 
 export function renderDataTable(columns, rows, options = {}) {
-    const emptyMessage = options.emptyState || options.emptyMessage || 'Nenhum registro encontrado.';
+    const emptyMessage = options.emptyState || options.emptyMessage || 'Nenhum registro.';
     if (!rows || rows.length === 0) {
         // emptyHint é texto (a obrigação ou o próximo passo); emptyAction é HTML de botão montado por quem chama.
         return renderEmptyState({ titulo: emptyMessage, texto: options.emptyHint, acao: options.emptyAction, itens: options.emptyItens });
@@ -461,11 +465,18 @@ export function renderDataTable(columns, rows, options = {}) {
             label: c.label || '',
             align: c.align || 'left',
             key: c.key,
+            code: !!c.code,
             render: c.render,
             sort: c.sort,
             numeric: c.numeric !== undefined ? c.numeric : c.align === 'right'
         };
     });
+
+    // DS 2.5: número com ponto no milhar; ausente ou inválido vira "—" (e "sem valor" para o leitor de tela). Texto/HTML passa como veio.
+    const celula = (v, esc) => (v == null || (typeof v === 'number' && !Number.isFinite(v))
+        ? '<span aria-hidden="true">—</span><span class="sr-only">sem valor</span>'
+        : typeof v === 'number' ? v.toLocaleString('pt-BR') : esc ? escapeHTML(String(v)) : v);
+    const tdAbre = (c) => `<td${c.code ? ' class="tbl-code"' : ''}`;
 
     const numCell = c => (c.numeric ? ' font-variant-numeric:tabular-nums;' : '');
 
@@ -476,7 +487,7 @@ export function renderDataTable(columns, rows, options = {}) {
     // vira buraco transparente no cabeçalho fixo.
     const ths = cols.map(c => {
         const sorted = c.sort ? ` aria-sort="${escapeHTML(c.sort)}"` : '';
-        return `<th scope="col"${sorted} style="text-align:${c.align}; position:sticky; top:0; z-index:3; background:var(--bg); padding:14px 10px 10px; color:var(--text-faint); font:500 var(--fs-xs)/1 var(--font-mono); text-transform:uppercase; letter-spacing:0.06em; border-bottom:1px solid var(--border);${numCell(c)}">${escapeHTML(c.label)}</th>`;
+        return `<th scope="col"${sorted} style="text-align:${c.align}; position:sticky; top:0; z-index:3; background:var(--bg); padding:14px 10px 10px; color:var(--text-faint); font:500 var(--fs-xs)/1 var(--font-mono); text-transform:uppercase; letter-spacing:0.06em; border-bottom:1px solid var(--border);${numCell(c)}"><span class="th-rot" title="${escapeHTML(c.label)}">${escapeHTML(c.label)}</span></th>`;
     }).join('');
 
     const pad = options.dense ? '7px 10px' : '12px 10px';
@@ -491,13 +502,13 @@ export function renderDataTable(columns, rows, options = {}) {
             // Row is an array of cell HTML strings
             tds = r.map((cellVal, idx) => {
                 const c = cols[idx] || { align: 'left', numeric: false };
-                return `<td style="${td(c.align, numCell(c))}">${cellVal ?? ''}</td>`;
+                return `${tdAbre(c)} style="${td(c.align, numCell(c))}">${celula(cellVal)}</td>`;
             }).join('');
         } else {
             // Row is an object
             tds = cols.map(c => {
-                const val = c.render ? c.render(r) : escapeHTML(String(r[c.key] ?? ''));
-                return `<td style="${td(c.align, numCell(c))}">${val}</td>`;
+                const val = c.render ? c.render(r) : celula(r[c.key], true);
+                return `${tdAbre(c)} style="${td(c.align, numCell(c))}">${val}</td>`;
             }).join('');
         }
         return `<tr>${tds}</tr>`;

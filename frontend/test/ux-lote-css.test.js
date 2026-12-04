@@ -54,7 +54,7 @@ describe('gaveta e trilha no celular (PR-04b)', () => {
     it('o scrim só existe até 640 px, abaixo da gaveta e acima do conteúdo, com a cor do token', () => {
         expect(bloco('.gaveta-scrim {')).toMatch(/display:\s*none/);
         const m = media('(max-width: 640px)');
-        expect(m).toMatch(/\.gaveta-scrim:not\(\[hidden\]\)\s*\{[^}]*position:\s*fixed[^}]*inset:\s*0[^}]*background:\s*rgb\(var\(--shade\)/);
+        expect(m).toMatch(/\.gaveta-scrim\s*\{[^}]*position:\s*fixed[^}]*inset:\s*0[^}]*background:\s*rgb\(var\(--shade\)/);
     });
     it('até 640 px não há trilha: o conteúdo sem recuo, a gaveta fixa sobre ele e fechada fora do teclado', () => {
         const m = media('(max-width: 640px)');
