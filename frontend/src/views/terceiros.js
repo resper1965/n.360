@@ -68,20 +68,17 @@ async function renderTerceiros(c, h, a) {
         filtroPainel: { tela: 'terceiros' },
         busca: (t) => t.nome || '',
         buscaDica: 'Fornecedor',
-        colunas: colunasDe(['Fornecedor', 'CNPJ', 'Criticidade', 'Tipo', 'Avaliação', 'Vale até', 'Data de envio', '% do questionário', 'DPA', 'Situação do TPRM', 'Atividades', 'Ações'], (t) => {
+        // Cinco colunas; tipo, DPA, questionário e atividades ficam na ficha. "Vigente" com pendência vira "Vigente, incompleto".
+        cartoes: { acao: 4, prazo: 2 },
+        colunas: colunasDe(['Fornecedor', 'Criticidade', 'Avaliação', 'O que falta', 'Ações'], (t) => {
             const [rotulo, tom] = SITUACOES[t.situacao] || [t.situacao, 'neutral'];
+            const incompleto = t.situacao === 'vigente' && lista(t.pendencias).length;
             return [
-                `<strong>${escapeHTML(t.nome)}</strong>`,
-                escapeHTML(t.cnpj ? mascaraCnpj(t.cnpj) : '—'),
+                `<strong>${escapeHTML(t.nome)}</strong>${t.cnpj ? `<br><small>${escapeHTML(mascaraCnpj(t.cnpj))}</small>` : ''}`,
                 escapeHTML(NIVEIS_CRITICIDADE[t.nivel] || 'Não avaliada'),
-                escapeHTML(TIPOS[t.terceiro_tipo] || '—'),
-                window.renderStatusBadge(rotulo, tom),
-                (t.ultima_avaliacao ? dataBr(t.ultima_avaliacao.valido_ate) : '—'),
-                t.questionario && t.questionario.enviada_em ? dataBr(String(t.questionario.enviada_em).slice(0, 10)) : '—',
-                t.questionario ? `${escapeHTML(String(t.questionario.percentual))}%` : '—',
-                t.dpa ? 'Sim' : 'Não',
+                window.renderStatusBadge(incompleto ? `${rotulo}, incompleto` : rotulo, incompleto ? 'warning' : tom)
+                    + (t.ultima_avaliacao ? `<br><small>vale até ${dataBr(t.ultima_avaliacao.valido_ate)}</small>` : ''),
                 escapeHTML(situacaoTprm(t)),
-                escapeHTML(String(t.atividades ?? t.tratamentos ?? 0)),
                 `<button class="btn btn-ghost btn-sm" data-action="abrirTerceiro" data-args='${args(proj.id, t.id)}'>Abrir</button>`,
             ];
         }),
