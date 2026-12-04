@@ -1,7 +1,9 @@
-// D-30: o leitor (`client`) escreve só o que não decide. Regra única do servidor; o front espelha em
-// frontend/src/somente-leitura.js e `frontend/test/somente-leitura.test.js` compara as duas.
-export const PAPEL_LEITOR = 'client';
-export const ehLeitor = (user: { role?: string | null } | null | undefined) => user?.role === PAPEL_LEITOR;
+// D-30: o leitor (`client`) não aceita nem revoga aceite de risco. Regra única do servidor.
+// Afastamento de D-30: pedido o leitor continua decidindo quando é o DESTINATÁRIO designado (portal do aprovador, Etapa 6).
+
+/** Leitor é a pessoa com papel `client`; chave de API e agente MCP também entram como `client`, mas não são leitor. */
+export const ehLeitor = (user: { role?: string | null; id?: string | null; agente?: boolean } | null | undefined) =>
+  user?.role === 'client' && user.agente !== true && !String(user.id ?? '').startsWith('apikey:');
 
 /** Aceite de risco residual (e sua revogação): decisão, nunca do leitor. */
 export const ACEITE_DE_RISCO = [
@@ -10,7 +12,3 @@ export const ACEITE_DE_RISCO = [
 ];
 
 export const RECUSA_LEITOR_ACEITE = 'Leitor não aceita risco: peça a quem tem a alçada (colaborador ou gestor).';
-export const RECUSA_LEITOR_DECISAO = 'Leitor só dá ciência: aprovar e recusar pedido é do colaborador ou do gestor.';
-
-/** O leitor só decide pedido de ciência, e só para dar a ciência (aprovar). */
-export const leitorPodeDecidir = (papelExigido: string, decisao: 'aprovar' | 'recusar') => papelExigido === 'ciente' && decisao === 'aprovar';

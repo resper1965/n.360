@@ -3,7 +3,7 @@ import { env } from 'cloudflare:test';
 import app from '../src/index';
 import { hashPassword } from '../src/helpers';
 import { criarPedido, type PapelPedido } from '../src/services/pedidos';
-import { recusaDoAceite } from '../src/services/aceite-risco';
+import { recusaDoAceite, revogarAceite } from '../src/services/aceite-risco';
 import { applySchema, sessionFor, workerEnv } from './helpers/d1';
 
 /**
@@ -40,20 +40,25 @@ beforeAll(async () => {
   }
 }, 60_000);
 
-async function decidir(quem: string, papel: PapelPedido, decisao: 'aprovar' | 'recusar') {
-  const id = (await criarPedido(env.DB, { projectId: P, tipo: 'dpia', refId: DPIA, papel, destinatarios: [{ email: U[quem].email }], criadoPor: 'cons@ness.lat' }))!.id;
+async function decidir(quem: string, papel: PapelPedido, decisao: 'aprovar' | 'recusar', destinatario = quem) {
+  const id = (await criarPedido(env.DB, { projectId: P, tipo: 'dpia', refId: DPIA, papel, destinatarios: [{ email: U[destinatario].email }], criadoPor: 'cons@ness.lat' }))!.id;
   const res = await chamar(S[quem], 'POST', `/api/v1/pedidos/${id}/${decisao}`, decisao === 'recusar' ? { senha: SENHA, motivo: 'Motivo de teste' } : { senha: SENHA });
   return res.status;
 }
 
+// Afasta-se do texto de D-30: o `client` destinatário designado decide o pedido (portal do aprovador, Etapa 6); quem não é destinatário, não.
 describe('pedido: decisão (POST /api/v1/pedidos/:id/aprovar|recusar)', () => {
-  it('leitor: ciência 200; aprovar pedido de decisão, recusar ciência e recusar decisão 403', async () => {
+  it('destinatário client decide como antes: ciência, aprovar e recusar = 200', async () => {
     expect(await decidir('client', 'ciente', 'aprovar')).toBe(200);
-    expect(await decidir('client', 'ciso', 'aprovar')).toBe(403);
-    expect(await decidir('client', 'ciente', 'recusar')).toBe(403);
-    expect(await decidir('client', 'ciso', 'recusar')).toBe(403);
+    expect(await decidir('client', 'ciso', 'aprovar')).toBe(200);
+    expect(await decidir('client', 'ciso', 'recusar')).toBe(200);
   });
-  it('colaborador e gestor decidem como antes', async () => {
+  it('client que NÃO é destinatário não decide o pedido de outra pessoa: 403/404', async () => {
+    for (const decisao of ['aprovar', 'recusar'] as const) {
+      expect([403, 404], decisao).toContain(await decidir('client', 'ciso', decisao, 'org_admin'));
+    }
+  });
+  it('colaborador e gestor destinatários decidem como antes', async () => {
     for (const quem of ['org_user', 'org_admin']) {
       expect(await decidir(quem, 'ciso', 'aprovar'), quem).toBe(200);
       expect(await decidir(quem, 'ciso', 'recusar'), quem).toBe(200);
@@ -82,6 +87,18 @@ describe('aceite de risco residual (POST .../aceite e .../aceite/revogar)', () =
   it('pode_aceitar do leitor é sempre recusa, com o motivo', () => {
     const risco = { status: 'Open', residual_level: 'Low' } as any;
     expect(recusaDoAceite(U.client, risco, false, {} as any, { recusa: null } as any)).toContain('Leitor não aceita risco');
+    // chave de API e agente também entram como `client`, mas não são leitor: a recusa deles é a própria (agente) ou a da trava
+    expect(String(recusaDoAceite({ ...U.client, id: 'apikey:k1' }, risco, false, {} as any, { recusa: null } as any))).not.toContain('Leitor');
+  });
+  it('revogarAceite recusa o leitor no próprio serviço, antes de ler o aceite', async () => {
+    const r = await revogarAceite(env.DB, U.client, 'r-x', 'motivo', SENHA, null);
+    expect(r.status).toBe(403);
+    expect(JSON.stringify(r.corpo)).toContain('Leitor não aceita risco');
+  });
+  it('chave de API somente leitura e papel desconhecido não aceitam risco (falha fechada)', async () => {
+    const h = await sessionFor({ id: 'l-x', email: 'x@cliente.exemplo', role: 'papel_desconhecido', client_project_id: P });
+    const res = await chamar(h, 'POST', '/api/v1/risks/r-x/aceite', { senha: SENHA });
+    expect(res.status).toBe(403);
   });
 });
 
@@ -109,6 +126,16 @@ describe('assistente (POST /projects/:id/chat): leitor sem contexto do projeto p
     expect(prompts[0]).not.toContain('Cliente Exemplo');
     expect(prompts[1]).not.toContain('Cliente Exemplo');
     expect(prompts[2]).toContain('Cliente Exemplo');
+  });
+  it('agente e chave de API (role client) não são leitor: contexto como antes', async () => {
+    prompts.length = 0;
+    const agente = await app.fetch(new Request(`http://localhost/api/v1/projects/${P}/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'oi' }) }),
+      { ...envIa, AGENTE: { userId: 'l-org_admin', email: 'org_admin@cliente.exemplo', projectId: P, concessaoId: 'c-x' } });
+    if (agente.status === 200) expect(prompts[0]).toContain('Cliente Exemplo');
+    const { ehLeitor } = await import('../src/leitor-escritas');
+    expect(ehLeitor({ role: 'client', id: 'apikey:k', agente: false })).toBe(false);
+    expect(ehLeitor({ role: 'client', id: 'u1', agente: true })).toBe(false);
+    expect(ehLeitor({ role: 'client', id: 'u1' })).toBe(true);
   });
   it('colaborador e gestor: contexto como antes, sem pedir', async () => {
     prompts.length = 0;

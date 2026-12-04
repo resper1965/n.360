@@ -374,6 +374,11 @@ describe('C1: exportação de portabilidade não leva o inventário OT (P0-2, P0
       }
       expect(respostas[0].status, 'o consultor tem de alcançar a rota').toBe(200);
       expect(respostas[1].status, 'chave de API de leitura não exporta (D-31)').toBe(403);
+      expect(respostas[2].status, 'agente MCP: a lista de bloqueio do agente barra a exportação (segunda barreira)').toBe(403);
+      // chave de API COM permissão de escrita pula a trava de papel, mas não tem TOTP: também 403
+      const CHAVE_W = 'chave-ot-export-write';
+      await env.DB.prepare(`INSERT INTO api_keys (id, project_id, key_hash, name, permissions, status) VALUES ('key-exp-w', 'proj-a', ?, 'escrita', 'write', 'Active')`).bind(await sha256Hex(CHAVE_W)).run();
+      expect((await exportar({ 'X-API-Key': CHAVE_W })).status).toBe(403);
     } finally {
       await env.DB.prepare(`DELETE FROM avisos_prazo WHERE id IN ('av-ot', 'av-capa')`).run();
     }

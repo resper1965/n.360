@@ -148,6 +148,7 @@ const foiQuemAceitou = (a: Pick<AceiteRow, 'aceito_user_id' | 'aceito_por'>, use
 
 /** Só quem aceitou revoga o próprio aceite, com a senha e um motivo. O status do risco não muda; o carimbo sai. */
 export async function revogarAceite(db: D1Database, user: Usuario, riskId: string, motivo: string, senha: string, ip: string | null): Promise<Resultado> {
+  if (ehLeitor(user)) return { status: 403, corpo: { error: RECUSA_LEITOR_ACEITE } };
   if (user.agente === true) return { status: 403, corpo: { error: 'Revogar aceite é ato de quem aceitou: o agente não revoga.' } };
   const row = await db.prepare(`SELECT a.*, r.project_id AS projeto FROM risco_aceites a JOIN risks r ON r.id = a.risk_id
       WHERE a.risk_id = ? AND a.situacao = 'vigente'`).bind(riskId).first<AceiteRow & { projeto: string }>();
@@ -261,7 +262,7 @@ export async function comAceite<T extends RiscoBase & { accepted_by?: string | n
         // Com aceite vigente: o hash e o estado que foram aceitos (a prova). Sem: o hash do estado atual, a quem pode aceitar (hash_visto).
         hash: vigente ? vigente.hash : conteudo ? await hashConteudo(conteudo) : null,
         estado_aceito: vigente ? estadoAceito(vigente.conteudo_json) : null,
-        pode_revogar: !!vigente && foiQuemAceitou(vigente, user) && user.agente !== true,
+        pode_revogar: !!vigente && foiQuemAceitou(vigente, user) && user.agente !== true && !ehLeitor(user),
       },
     };
   }));
