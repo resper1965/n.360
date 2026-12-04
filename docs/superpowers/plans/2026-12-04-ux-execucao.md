@@ -240,7 +240,7 @@ Grupos paralelos por etapa (tarefas da seção 5):
 | 5b.1 Texto do `/` cita n.iso, n.privacy e n.ot e define projeto e módulo | `frontend/src/produto.js:~328` | U do texto | os três módulos na abertura |
 | 5b.2 Aterrissagem por papel (consultor: último módulo e projeto; comercial: seção Comercial; 1 projeto × 1 módulo: direto) | `globals.js:~1620-1690` (`initApp`) | U por papel; E2E das 5 personas com um toque a menos que na `analise/entrada.md` | primeira ação útil em menos toques |
 | 5b.3 Início por papel: consultor com filtro "só atrasados" e ordem por prazo; dirigente de organização direta com trilho de um passo; técnico com os itens que tem | `views/painel.js`, `painel/produto.js` | U por papel; E2E a 375 px sem texto sobreposto | Início do dirigente com "criar o primeiro projeto" |
-| 5b.4 Marca e título certos no primeiro quadro; chamadas de carga por papel (hub e técnico só as suas) | `login.html` (script inline), `globals.js` (`loadAll`) | teste de rede por papel | primeiro quadro com a marca do módulo |
+| 5b.4 Marca e título certos no primeiro quadro; chamadas de carga por papel (hub e técnico só as suas) | `frontend/public/marca.js` carregado por `<script src>` no `login.html` (mesma origem, dentro do CSP `script-src 'self'`), `globals.js` (`loadAll`) | teste de rede por papel | primeiro quadro com a marca do módulo |
 | 5b.5 Organizações, Identidade, Agentes (endereço n.360) e Usuários (papel em português) | `views/organizacoes.js`, `admin.js`, `conectar-agente.js` | U dos rótulos e do comando | comando do agente com o domínio n.360 |
 
 ### Etapa 6 — Aceite da proposta e canal do titular
