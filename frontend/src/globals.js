@@ -664,7 +664,9 @@ window.doLogout = function doLogout(opcoes) {
         // chamava doLogout de novo.
         clearInterval(window._notifPoll);
         S.token = null; S.user = null; S.activeProject = null; S.orgAtuacao = null; S.painel = {}; S.otPermissoes = null;
-        try { sessionStorage.removeItem('niso_orgAtuacao'); if (!forcado) { sessionStorage.removeItem('niso_aterrissou'); esquecerAterrissagem(); } localStorage.removeItem('niso_ultimoModulo'); } catch { /* sem storage */ }
+        esquecerAterrissagem(); // sempre: outra pessoa na mesma aba aterrissa (o retorno da mesma pessoa regrava a marca)
+        try { sessionStorage.removeItem('niso_orgAtuacao'); sessionStorage.removeItem('niso_aterrissou'); } catch { /* sem storage */ }
+        try { localStorage.removeItem('niso_ultimoModulo'); } catch { /* sem storage */ }
         localStorage.removeItem('niso_token');
         localStorage.removeItem('niso_user');
         localStorage.removeItem('niso_activeProject');
@@ -1664,7 +1666,10 @@ function renderLegalBanner() {
     }
 
 let saindo = false;
+// A rejeição do fetch abortado roda antes do pagehide: beforeunload cobre a saída por link, voltar e goto; pageshow persistido (bfcache) volta.
 window.addEventListener('pagehide', () => { saindo = true; });
+window.addEventListener('beforeunload', () => { saindo = true; });
+window.addEventListener('pageshow', (ev) => { if (ev.persisted) saindo = false; });
 
 window.initApp = async function initApp() {
         // Domínio antigo (niso, nprivacy): a raiz e o /login saem como arquivo estático antes do Worker, então o app se
@@ -1697,7 +1702,8 @@ window.initApp = async function initApp() {
             }
         } catch (e) {
             // 401: api() já encerrou a sessão com o aviso (codigo 'sessao'). Rede ou 5xx: a saída de sempre.
-            if (e && e.codigo !== 'sessao' && !saindo) doLogout(); // página saindo: o /auth/me abortado não é sessão morta
+            // Página saindo (fetch abortado, `codigo` 'rede' ou 'cancelado') não é sessão morta: sem rede a sessão não se decide.
+            if (e && e.codigo !== 'sessao' && !saindo && !['rede', 'cancelado'].includes(e.codigo)) doLogout();
             return;
         }
 

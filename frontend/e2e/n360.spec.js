@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { aguardarBoot } from './shell.js';
 import { servirShell } from './shell.js';
 
 // Entrada do n.360: login na raiz, o Início lista os projetos sem projeto ativo e "Abrir no n.x" leva ao caminho do módulo
@@ -74,7 +73,6 @@ test('dois módulos: o Início lista o projeto e "Abrir no" leva à casca de cad
   await page.getByRole('button', { name: 'Abrir Cliente E2E no n.privacy' }).click();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page).toHaveTitle('n.privacy | ness. Privacidade');
-  await aguardarBoot(page);
 });
 
 test('um módulo só (privacy): vai direto ao módulo (Etapa 5b); o retorno ao Início fica no Início', async ({ page }) => {
@@ -82,7 +80,6 @@ test('um módulo só (privacy): vai direto ao módulo (Etapa 5b); o retorno ao I
   await entrar(page);
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page).toHaveTitle('n.privacy | ness. Privacidade');
-  await aguardarBoot(page); // sair antes do boot abortaria o /auth/me no meio
   await page.goto('/login.html');
   await expect(page.getByRole('button', { name: 'Abrir Cliente E2E no n.privacy' })).toBeVisible();
   await expect(page).not.toHaveURL(/\/privacy/);

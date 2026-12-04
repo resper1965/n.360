@@ -175,6 +175,25 @@ describe('marca da aterrissagem (5b)', () => {
         expect(irPara).not.toHaveBeenCalled();
         expect(navigate).toHaveBeenCalledWith('inicio');
     });
+    it('logout forçado limpa a marca: outra pessoa na mesma aba aterrissa', async () => {
+        papel = { role: 'client', client_project_id: 'p1' };
+        projetos = [{ id: 'p1', modulos: ['privacy'] }];
+        await window.initApp();
+        expect(irPara).toHaveBeenCalledWith('/privacy', true);
+        irPara.mockClear();
+        window.doLogout({ forcado: true });
+        expect(sessionStorage.getItem('niso_aterrissou')).toBeNull();
+        S.token = 'tok2';
+        papel = { role: 'client', client_project_id: 'p1', id: 'u2' };
+        await window.initApp();
+        expect(irPara).toHaveBeenCalledWith('/privacy', true);
+    });
+    it('falha de rede no /auth/me (fetch abortado ao sair) não derruba a sessão', async () => {
+        apiMock.mockImplementation(async (m, url) => { if (url === '/api/v1/auth/me') throw Object.assign(new Error('rede'), { codigo: 'rede' }); return []; });
+        const sai = vi.spyOn(window, 'doLogout').mockImplementation(() => {});
+        await window.initApp();
+        expect(sai).not.toHaveBeenCalled();
+    });
     it('página saindo: /auth/me abortado não derruba a sessão', async () => {
         apiMock.mockImplementation(async (m, url) => { if (url === '/api/v1/auth/me') throw new Error('abortado'); return []; });
         const sai = vi.spyOn(window, 'doLogout').mockImplementation(() => {});

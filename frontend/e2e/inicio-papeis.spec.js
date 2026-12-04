@@ -117,3 +117,26 @@ test('primeiro quadro: a marca e o título do módulo antes do bundle', async ({
   await expect(page).toHaveTitle('n.ot | ness. ARCiber');
   await expect(page.locator('.entry-title')).toContainText('ARCiber');
 });
+
+for (const saida of ['voltar', 'ir ao Início']) {
+  test(`sair do módulo com o /auth/me ainda em voo não derruba a sessão (${saida})`, async ({ page }) => {
+    const projetos = [PROJETO('p1', 'Cliente Um', ['privacy'])];
+    await preparar(page, { role: 'client', client_project_id: 'p1', modulos: ['privacy'] }, { projetos });
+    await page.route('**/api/v1/auth/me', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.fallback(); });
+    await page.goto('/marca.js'); // ponto de volta na mesma origem
+    await page.goto('/login.html?x=1');
+    await expect(page).toHaveURL(/\/privacy$/);
+    if (saida === 'voltar') await page.goBack(); else await page.goto('/login.html?y=1');
+    await page.waitForTimeout(2000);
+    expect(await page.evaluate(() => localStorage.getItem('niso_token'))).toBe('e2e-fake-token');
+  });
+}
+
+test('401 real no boot ainda encerra a sessão', async ({ page }) => {
+  await servirShell(page);
+  await page.addInitScript(() => { localStorage.setItem('niso_token', 'velho'); localStorage.setItem('niso_user', JSON.stringify({ id: 'u1', role: 'consultor', email: 'a@b.c' })); });
+  await page.route('**/api/v1/**', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Sessão inválida' }) }));
+  await page.goto('/login.html');
+  await expect(page.locator('#login-overlay')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('niso_token'))).toBeNull();
+});
