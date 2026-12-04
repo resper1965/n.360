@@ -336,11 +336,12 @@ describe('processar: tempo, sessão', () => {
 
     it('401 ao processar para o laço e não recarrega', async () => {
         const det = LOTE({ arquivos: [{ id: 'a1', nome: 'um.csv', status: 'pendente' }, { id: 'a2', nome: 'dois.csv', status: 'pendente' }] });
-        const f = await abrirLote(det, { [`POST ${B}/l1/arquivos/a1/processar`]: [{ error: 'Unauthorized' }, 401] });
+        const f = await abrirLote(det, { [`POST ${B}/l1/arquivos/a1/processar`]: [{ error: 'Unauthorized' }, 401], 'GET /api/v1/auth/me': [{ error: 'Unauthorized' }, 401] });
         const antes = f.mock.calls.length;
         await clica('importacaoProcessar');
         await espera();
-        expect(f.mock.calls.slice(antes).map(([u, o]) => `${o?.method || 'GET'} ${new URL(u, 'http://localhost').pathname}`)).toEqual([`POST ${B}/l1/arquivos/a1/processar`]);
+        // O 401 só encerra a sessão depois de confirmado em /auth/me (E-1).
+        expect(f.mock.calls.slice(antes).map(([u, o]) => `${o?.method || 'GET'} ${new URL(u, 'http://localhost').pathname}`)).toEqual([`POST ${B}/l1/arquivos/a1/processar`, 'GET /api/v1/auth/me']);
     });
 
     it('chama processar de novo enquanto restantes > 0, mostrando "bloco X de Y"', async () => {
@@ -404,11 +405,11 @@ describe('processar: tempo, sessão', () => {
 
     it('401 ao confirmar não chama de novo nem recarrega', async () => {
         const det = LOTE({ itens: [item('i1', { decisao: 'aceito' })] });
-        const f = await abrirLote(det, { [`POST ${B}/l1/confirmar`]: [{ error: 'Unauthorized' }, 401] });
+        const f = await abrirLote(det, { [`POST ${B}/l1/confirmar`]: [{ error: 'Unauthorized' }, 401], 'GET /api/v1/auth/me': [{ error: 'Unauthorized' }, 401] });
         const antes = f.mock.calls.length;
         await clica('importacaoConfirmar');
         await espera();
-        expect(f.mock.calls.length - antes).toBe(1);
+        expect(f.mock.calls.length - antes).toBe(2); // o POST e a confirmação em /auth/me; nada de nova tentativa nem recarga
     });
 });
 

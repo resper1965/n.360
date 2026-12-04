@@ -2,7 +2,7 @@
 // iguais em toda tela dos dois módulos. A tabela é a renderDataTable; o vazio, a renderEmptyState; eventos por delegação.
 // Busca e filtro redesenham só `#<id>-corpo`: os controles ficam, e o campo de busca não perde o foco.
 import { baixarArquivo } from './api.js';
-import { escapeHTML, renderDataTable, renderEmptyState, showToast } from './ui.js';
+import { escapeHTML, renderDataTable, renderCartoes, renderEmptyState, showToast } from './ui.js';
 import { rotuloDe } from './rotulos.js';
 import { filtrarDoPainel } from './filtro-painel.js';
 
@@ -55,14 +55,18 @@ function desenharCorpo(L) {
     const mostrar = itens.slice(0, L.mostrando);
     const resto = itens.length - mostrar.length;
     const contagem = L.alvo.querySelector(`[id="${L.cfg.id}-contagem"]`);
-    if (contagem) contagem.textContent = itens.length !== total ? `${itens.length} de ${total}` : `${total}`;
+    // Com unidade ("Áreas: 3 de 12") e sem nada quando a lista está vazia: um "0" solto é lido como "zero" por quem usa leitor de tela.
+    if (contagem) contagem.textContent = !total ? '' : `${L.cfg.unidade || 'Registros'}: ${itens.length !== total ? `${itens.length} de ${total}` : total}`;
     const exportar = L.alvo.querySelector('[data-action="listaExportar"]');
     if (exportar) exportar.hidden = !total;
+    // Lista sem nenhum registro: busca e filtros não têm o que filtrar e empurravam o vazio para baixo (ISO-RISKS-03).
+    const controles = L.alvo.querySelector('.co-controles');
+    if (controles) controles.hidden = !total;
     const vazio = L.cfg.vazio || { titulo: 'Nenhum registro encontrado.' };
     // O `ctx` chega como 2º argumento de cada `render`: com busca ou filtro ativo, a tela pode desenhar a lista plana.
     const ctx = { filtrando };
     let tabela;
-    if (itens.length) tabela = renderDataTable(L.cfg.colunas.map((c) => (c.render ? { ...c, render: (l) => c.render(l, ctx) } : c)), mostrar);
+    if (itens.length) tabela = (L.cfg.cartoes ? renderCartoes : renderDataTable)(L.cfg.colunas.map((c) => (c.render ? { ...c, render: (l) => c.render(l, ctx) } : c)), mostrar, { rotulo: L.cfg.unidade, ...L.cfg.cartoes });
     else if (total && L.extra && L.vazioExtra) tabela = renderEmptyState({ titulo: L.vazioExtra.titulo, texto: L.vazioExtra.dica });
     else if (total) tabela = renderEmptyState({ titulo: 'Nada encontrado com a busca ou o filtro.', texto: 'Limpe a busca ou escolha "Todos" no filtro.' });
     else tabela = renderEmptyState({ titulo: vazio.titulo, texto: vazio.dica, acao: vazio.acao, itens: vazio.itens });
@@ -74,14 +78,15 @@ function desenharCorpo(L) {
 
 /**
  * Desenha em `alvo` os controles (busca, filtros, contagem, exportar) e a tabela de uma lista já carregada.
- * cfg = { id, colunas, linhas, busca?, buscaDica?, buscaMax?, filtros?, exportar?, vazio?, filtroPainel?, ordenar?, porPagina? } (spec A1).
+ * cfg = { id, colunas, linhas, busca?, buscaDica?, buscaMax?, filtros?, exportar?, vazio?, filtroPainel?, ordenar?, porPagina?, unidade? } (spec A1).
+ * filtros[] = { chave, rotulo, valor, opcoes?, padrao? }: `padrao` e o valor já escolhido ao montar (a lista abre filtrada).
  * As opções dos filtros saem de todas as linhas. O exportar some enquanto a lista não tem linha.
  * Devolve { atualizar(linhas), filtrarPor(pred, vazio?) }: `atualizar` troca as linhas mantendo busca e filtro; `filtrarPor`
  * soma um filtro da tela (a célula da matriz) sem mexer nas opções dos selects (null tira; `vazio` é o estado sem resultado dele).
  */
 export function montarLista(alvo, cfg) {
     const porPagina = cfg.porPagina || 25;
-    const L = { alvo, cfg, linhas: cfg.linhas || [], busca: '', filtros: {}, porPagina, mostrando: porPagina };
+    const L = { alvo, cfg, linhas: cfg.linhas || [], busca: '', filtros: Object.fromEntries((cfg.filtros || []).filter((f) => f.padrao).map((f) => [f.chave, f.padrao])), porPagina, mostrando: porPagina };
     LISTAS.set(cfg.id, L);
     const args = (...v) => escapeHTML(JSON.stringify(v));
     const campos = [
@@ -89,7 +94,7 @@ export function montarLista(alvo, cfg) {
             <input type="search" class="form-input" id="${escapeHTML(cfg.id)}-busca" maxlength="${Number(cfg.buscaMax) || 120}"${cfg.buscaDica ? ` placeholder="${escapeHTML(cfg.buscaDica)}"` : ''} data-action-input="listaBuscar" data-args='${args(cfg.id)}' data-arg-val></label>` : '',
         ...(cfg.filtros || []).map((f) => `<label class="co-campo"><span class="co-campo-rotulo">${escapeHTML(f.rotulo)}</span>
             <select class="form-select" id="${escapeHTML(cfg.id)}-f-${escapeHTML(f.chave)}" data-action-change="listaFiltrar" data-args='${args(cfg.id, f.chave)}' data-arg-val>
-            <option value="">Todos</option>${opcoesDe(f, L.linhas).map(([v, r]) => `<option value="${escapeHTML(v)}">${escapeHTML(r)}</option>`).join('')}</select></label>`),
+            <option value="">Todos</option>${opcoesDe(f, L.linhas).map(([v, r]) => `<option value="${escapeHTML(v)}"${v === f.padrao ? ' selected' : ''}>${escapeHTML(r)}</option>`).join('')}</select></label>`),
         `<span class="co-contagem" id="${escapeHTML(cfg.id)}-contagem" role="status"></span>`,
         cfg.exportar ? `<button type="button" class="btn btn-secondary btn-sm" data-action="listaExportar" data-args='${args(cfg.id)}'>${escapeHTML(cfg.exportar.rotulo || 'Exportar CSV')}</button>` : '',
     ].join('');

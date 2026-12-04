@@ -7,12 +7,16 @@ import { atualizarAtivo, removerAtivo } from '../services/itens';
 import { validateBody, assetSchema, dpiaSchema, revogarDpiaSchema, dpiaApprovalSchema, transferirProjetoSchema, precificacaoConfigSchema } from '../schemas';
 import { transferirProjeto, MSG_CORRIDA } from '../services/transferencia-projeto';
 import { verificarCadeia } from '../trilha';
-import { assinaturaDpia, COLUNAS_DPIA } from '../services/pedidos';
+import { assinaturaDpia, recusaRipdIncompleto, COLUNAS_DPIA } from '../services/pedidos';
 import { conferirPedidosDoDocumento } from './pedidos';
 import { PHASE_TITLES, PHASE_CHECKLISTS } from '../constants';
 import { DEFAULT_FINANCIAL_MODEL } from '../services/pricing';
 import { exigirOrg, somenteOrgNess, resolverOrg, orgDoUsuario, ORG_NESS } from '../services/organizacao';
 import { TOKENS_CLAROS } from '../services/documento-claro';
+import { dataBr } from '../services/email-layout';
+import { linhaGeracao, seloPendencia, CSS_METADADOS } from '../services/relatorio-html';
+// RIPD: só estes três; rótulo fora deles (ex.: 'Very High', 'Critical') sai como veio.
+const NIVEL_RIPD: Record<string, string> = { Low: 'Baixo', Medium: 'Médio', High: 'Alto' };
 
 export const platformApp = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
@@ -192,6 +196,8 @@ platformApp.post('/projects/:id/dpia/:assessmentId/approve', async (c) => {
     // O nome da matriz vem primeiro: é sob aquela designação que a pessoa assina.
     const approvedBy = autoridade.nome || dbUser?.name || user.email;
 
+    const incompleto = await recusaRipdIncompleto(c.env.DB, projectId, assessmentId);
+    if (incompleto) return c.json({ error: incompleto }, 422);
     // A mesma assinatura que o pedido de aprovação (routes/pedidos.ts) aciona.
     const assinatura = await assinaturaDpia(c.env.DB, projectId, assessmentId, role, approvedBy);
     if (!assinatura) return c.json({ error: 'DPIA não encontrado' }, 404);
@@ -231,7 +237,7 @@ platformApp.get('/projects/:id/dpia/:assessmentId/report', async (c) => {
       ['Nível de Risco Residual', dpia.residual_risk_level],
       ['Parecer do Encarregado (DPO)', dpia.dpo_recommendations || dpia.dpo_opinion || 'Pendente de avaliação.'],
     ] as [string, unknown][]).filter(([, v]) => v != null && v !== '')
-      .map(([rotulo, v]) => `<div class="field-label">${rotulo}</div><div class="field-value">${escapeHtml(String(v))}</div>`)
+      .map(([rotulo, v]) => `<div class="field-label">${rotulo}</div><div class="field-value">${escapeHtml(rotulo === 'Nível de Risco Residual' ? (NIVEL_RIPD[String(v).charAt(0).toUpperCase() + String(v).slice(1).toLowerCase()] ?? String(v)) : String(v))}</div>`)
       .join('\n');
 
     const html = `
@@ -239,10 +245,12 @@ platformApp.get('/projects/:id/dpia/:assessmentId/report', async (c) => {
       <html lang="pt-BR">
       <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Relatório RIPD / DPIA - ${escapeHtml(project.client_name)}</title>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
         <style>
           ${TOKENS_CLAROS}
+          ${CSS_METADADOS}
           .container { max-width: 900px; margin: 0 auto; background: var(--bg); border: 1px solid var(--border); padding: 3rem; }
           h1 { margin-top: 0; }
           .field-label { font-size: 0.75rem; text-transform: uppercase; color: var(--text-dim); font-weight: 600; margin-top: 1rem; }
@@ -252,12 +260,14 @@ platformApp.get('/projects/:id/dpia/:assessmentId/report', async (c) => {
       <body>
         <div class="container">
           <h1>Relatório de Impacto à Proteção de Dados (RIPD / DPIA)</h1>
+          ${seloPendencia(dpia.status === 'Approved' ? null : 'aprovação do DPO pendente')}
+          ${linhaGeracao(c.get('user'))}
           <p style="color: var(--text-dim);"><strong>Empresa:</strong> ${escapeHtml(project.client_name)}</p>
           
           ${campos}
 
           <div class="field-label">Status da Aprovação</div>
-          <div class="field-value">${dpia.status === 'Approved' ? `✓ Aprovado por ${escapeHtml(String(dpia.dpo_approved_by ?? ''))} em ${new Date(dpia.dpo_approved_at).toLocaleDateString()}` : 'Aguardando Aprovação do DPO'}</div>
+          <div class="field-value">${dpia.status === 'Approved' ? `✓ Aprovado por ${escapeHtml(String(dpia.dpo_approved_by ?? ''))} em ${dataBr(dpia.dpo_approved_at) || 'data não registrada'}` : 'Aguardando Aprovação do DPO'}</div>
         </div>
       </body>
       </html>

@@ -140,8 +140,8 @@ describe('Documentos (Frente B)', () => {
 
 describe('ligação', () => {
     it('Empresas, Parceiros e Documentos no router, no menu do n.privacy e na lista do ?tela=', () => {
-        expect(rota).toContain("S.view === 'parceiros') renderParceiros(");
-        expect(rota).toContain("S.view === 'empresas') renderEmpresas(");
+        expect(rota).toContain("S.view === 'parceiros') return renderParceiros(");
+        expect(rota).toContain("S.view === 'empresas') return renderEmpresas(");
         expect(main).toContain("import './views/parceiros.js';");
         expect(SO_PRIVACY).toEqual(expect.arrayContaining(['nav-empresas', 'nav-parceiros', 'nav-documentos-arquivo']));
         expect(TELAS_DOS_MODULOS).toEqual(expect.arrayContaining(['empresas', 'parceiros', 'documentos-arquivo']));

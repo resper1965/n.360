@@ -93,9 +93,10 @@ describe('rotas públicas da proposta', () => {
     expect(r.status).toBe(200);
     const texto = await r.text();
     const b = JSON.parse(texto);
-    expect(Object.keys(b).sort()).toEqual(['estado', 'html', 'numero', 'revisao', 'validaAte']);
-    expect(b).toEqual({ estado: 'visualizada', html: '<p>documento congelado</p>', numero: p.numero, revisao: 2, validaAte: '2099-12-31' });
-    for (const s of ['MEMORIA', 'MARGEM', 'memoria', 'margem', 'consultor', 'desconto', '90000', 'hash-doc', 'token']) expect(texto, s).not.toContain(s);
+    expect(Object.keys(b).sort()).toEqual(['estado', 'html', 'mensalidade', 'numero', 'revisao', 'validaAte', 'valorProjeto']);
+    // o valor entra no resumo do aceite (D-06): é o total que o documento já mostra, sem desconto nem margem
+    expect(b).toEqual({ estado: 'visualizada', html: '<p>documento congelado</p>', numero: p.numero, revisao: 2, validaAte: '2099-12-31', valorProjeto: 90000, mensalidade: 0 });
+    for (const s of ['MEMORIA', 'MARGEM', 'memoria', 'margem', 'consultor', 'desconto', 'hash-doc', 'token']) expect(texto, s).not.toContain(s);
   }, 60_000);
 
   it('ver: a primeira abertura marca visualizada uma vez (trilha e notificação únicas, sem o token)', async () => {
@@ -124,7 +125,8 @@ describe('rotas públicas da proposta', () => {
     const a = await proposta();
     expect((await chamar('aceitar', { token: a.token, ...ACEITE })).status).toBe(200);
     const ra = await (await chamar('ver', { token: a.token })).json<any>();
-    expect(Object.keys(ra).sort()).toEqual(['aceitaEm', 'aceitaPor', 'estado']);
+    expect(Object.keys(ra).sort()).toEqual(['aceitaEm', 'aceitaPor', 'estado', 'html', 'numero', 'revisao']);
+    expect(ra.html).toBe('<p>documento congelado</p>');
     expect(ra).toMatchObject({ estado: 'aceita', aceitaPor: 'Maria Cliente' });
     expect(ra.aceitaEm).toBe((await linha(a.id)).aceite_em);
 
@@ -143,6 +145,31 @@ describe('rotas públicas da proposta', () => {
     }
     expect((await linha(p.id)).status).toBe('enviada');
   }, 60_000);
+
+  it('aceitar: comprovante por e-mail ao signatário com número, hash e data; falha do e-mail não desfaz o aceite', async () => {
+    const corpos: any[] = [];
+    let ok = true;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((async (_u: any, init: any) => { corpos.push(JSON.parse(init.body)); return new Response('{}', { status: ok ? 200 : 500 }); }) as any);
+    const p = await proposta();
+    const r = await app.fetch(new Request('http://localhost/api/v1/public/propostas/aceitar', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.8.0.1' }, body: JSON.stringify({ token: p.token, ...ACEITE }),
+    }), { ...workerEnv(), RESEND_API_KEY: 'chave-de-teste' } as any);
+    expect(r.status).toBe(200);
+    expect(corpos).toHaveLength(1);
+    expect(corpos[0].to).toEqual([ACEITE.email]);
+    expect(corpos[0].subject).toContain(p.numero);
+    for (const t of [p.numero, 'hash-doc', 'Maria Cliente']) expect(corpos[0].html, t).toContain(t);
+    expect(corpos[0].html).not.toContain(p.token);
+    expect(corpos[0].html).toContain('(Brasília)');
+    expect(corpos[0].html).not.toContain('..');
+    ok = false;
+    const q = await proposta();
+    const r2 = await app.fetch(new Request('http://localhost/api/v1/public/propostas/aceitar', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.8.0.2' }, body: JSON.stringify({ token: q.token, ...ACEITE }),
+    }), { ...workerEnv(), RESEND_API_KEY: 'chave-de-teste' } as any);
+    expect(r2.status).toBe(200);
+    expect((await linha(q.id)).status).toBe('aceita');
+  });
 
   it('aceitar: fecha a venda pelo link com IP e devolve só ok e a data', async () => {
     espiar();

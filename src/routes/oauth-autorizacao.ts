@@ -55,15 +55,17 @@ function pagina(titulo: string, corpo: string, status = 200): Response {
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(titulo)} · n.iso</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>
+*{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e1116;color:#f1f5f9;font:16px/1.6 Inter,system-ui,sans-serif}
 main{width:min(440px,100% - 32px);background:#16191f;border:1px solid rgba(255,255,255,.14);padding:32px}
 h1{font:600 22px Montserrat,system-ui,sans-serif;margin:0 0 8px}.marca{font:500 24px Montserrat,system-ui,sans-serif;margin-bottom:24px}
 .marca span{color:#00ade8}label{display:block;font-size:13px;color:#cbd5e1;margin:16px 0 6px}
-input[type=email],input[type=password],input[type=text]{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:0;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);color:#f1f5f9;font:inherit}
+input[type=email],input[type=password],input[type=text]{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:0;border:1px solid #94a3b8;background:rgba(255,255,255,.03);color:#f1f5f9;font:inherit}
 button{margin-top:24px;width:100%;padding:12px;border:0;border-radius:0;background:#00ade8;color:#04121c;font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
 .op{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.14)}
 .erro{color:#fca5a5}.nota{font-size:13px;color:#94a3b8}
-h2{font:600 17px Montserrat,system-ui,sans-serif;margin:24px 0 0}
+fieldset{border:0;margin:0;padding:0;min-width:0}legend{font:600 17px Montserrat,system-ui,sans-serif;padding:0;margin:24px 0 0}
+input[type=radio]{accent-color:#00ade8;width:20px;height:20px;flex:none;margin:0}.op{min-height:44px}
 </style></head><body><main><div class="marca">n<span>.</span>iso</div>${corpo}</main></body></html>`;
   return new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
@@ -181,9 +183,8 @@ oauthAutorizacao.post('/authorize/entrar', async (c) => {
 <p class="nota">${escapeHtml(pedido.clientName)} em ${escapeHtml(pedido.destino)}. Um cliente por conexão. Para outro cliente, conecte de novo.</p>
 ${LOOPBACK.has(new URL(`http://${pedido.destino}`).hostname) ? '' : `<p class="erro">Atenção: o acesso será entregue a ${escapeHtml(pedido.destino)}. Só autorize se você reconhece este endereço.</p>`}
 <form method="post" action="/oauth/authorize/confirmar">
-<input type="hidden" name="pedido" value="${token}">${opcoes}
-<h2>Com qual papel?</h2>
-${papeis}
+<input type="hidden" name="pedido" value="${token}"><fieldset><legend>Cliente</legend>${opcoes}</fieldset>
+<fieldset><legend>Com qual papel?</legend>${papeis}</fieldset>
 <p class="nota">O administrador do cliente vê este acesso, com o papel, e pode revogá-lo.</p>
 <button type="submit">Autorizar</button></form>`);
 });

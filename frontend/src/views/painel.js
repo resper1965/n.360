@@ -1,3 +1,4 @@
+import { somenteLeitura } from '../somente-leitura.js';
 import { S } from '../state.js';
 import { api, baixarArquivo } from '../api.js';
 import { escapeHTML, openModal, showToast, renderEmptyState, renderErrorState, formatarData, renderDataTable } from '../ui.js';
@@ -65,7 +66,7 @@ function cnpj(v) {
     return d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` : String(v || '');
 }
 
-function identidade(d, proj) {
+export function identidade(d, proj) {
     const emp = d.empresa || {};
     const razao = emp.razao_social || proj.client_name || proj.project_name || 'Empresa sem cadastro';
     const campo = (rotulo, valor, falta = 'Não informado') => `<div><dt>${rotulo}</dt><dd>${valor ? e(valor) : `<span class="pn-falta">${falta}</span>`}</dd></div>`;
@@ -79,7 +80,7 @@ function identidade(d, proj) {
             <h2 id="pn-empresa">${e(razao)}${emp.nome_fantasia && emp.nome_fantasia !== razao ? `<small>${e(emp.nome_fantasia)}</small>` : ''}</h2>
             <dl>${campo('CNPJ', emp.cnpj ? cnpj(emp.cnpj) : emp.documento_alternativo)}${campo('Setor', setor)}${campo('Porte', porte)}${campo('Local', local)}
                 ${'privacy' in (d.modulos || {}) ? campo('Encarregado', encs, 'Não indicado') + campo('Canal do titular', canal, 'Não registrado') : ''}${campo('Programa', d.programa && d.programa.rotulo)}</dl>
-        </div><div><button type="button" class="btn" data-action="abrirDadosEmpresa" data-args='${args(proj.id)}'>${completo ? 'Dados da empresa' : 'Completar o cadastro'}</button></div></section>`;
+        </div><div><button type="button" class="btn" data-action="abrirDadosEmpresa" data-args='${args(proj.id)}'>${somenteLeitura(S.user) ? 'Ver dados da empresa' : completo ? 'Dados da empresa' : 'Completar o cadastro'}</button></div></section>`;
 }
 
 const hora = (iso) => { const t = new Date(iso); return Number.isNaN(t.getTime()) ? '' : t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
@@ -102,16 +103,19 @@ function saude(s, geradoEm) {
 // o servidor escreve "Abrir os sites"; quando o item aponta um site só, o botão leva a esse site
 const rotuloAbrir = (i) => (i.site && i.acao === 'Abrir os sites' ? 'Abrir o site' : i.acao);
 function listaFazer(itens, comModulo) {
-    const lista = Array.isArray(itens) ? itens : [];
-    if (!lista.length) return '<p class="pn-vazio-tx">Nenhuma pendência calculada a partir do que está cadastrado.</p>';
+    const todos = Array.isArray(itens) ? itens : [];
+    if (!todos.length) return '<p class="pn-vazio-tx">Nenhuma pendência calculada a partir do que está cadastrado.</p>';
+    // Sem encarregado (LGPD, art. 41) esse é o primeiro passo, antes até dos pedidos atrasados (D-10).
+    const prim = todos.find((i) => i.tela === 'encarregado' && i.acao === 'Indicar o encarregado');
+    const lista = todos.filter((i) => i !== prim);
     const grupos = ['atraso', 'semana', 'plano'];
-    const primeiro = grupos.map((g) => lista.find((i) => i.grupo === g)).find(Boolean);
-    return grupos.map((g) => {
-        const doGrupo = lista.filter((i) => i.grupo === g);
-        if (!doGrupo.length) return '';
-        return `<p class="pn-gt">${estado(g, ROTULO_ESTADO[g])}<span class="pn-num">${doGrupo.length}</span></p><ul class="pn-grupo">${doGrupo.map((i) => `
+    const primeiro = prim || grupos.map((g) => lista.find((i) => i.grupo === g)).find(Boolean);
+    const linhas = (l) => `<ul class="pn-grupo">${l.map((i) => `
             <li><span class="pn-meta">${e(i.quando)}</span><div><div class="pn-tx">${comModulo && i.modulo ? `<span class="pn-tag">${e(NOME[i.modulo] || i.modulo)}</span>` : ''}${e(i.texto)}</div>${i.contexto ? `<div class="pn-cx">${e(i.contexto)}</div>` : ''}</div>
             <button type="button" class="btn btn-sm${i === primeiro ? ' btn-primary' : ''}" data-action="painelAbrir" data-args='${args(i.tela, i.aba || null, i.filtro || null, ...(i.site ? [i.site] : []))}' aria-label="${e(`${rotuloAbrir(i)}: ${i.texto}${comModulo && i.modulo ? ` (${NOME[i.modulo] || i.modulo})` : ''}`)}">${e(rotuloAbrir(i))}</button></li>`).join('')}</ul>`;
+    return (prim ? `<p class="pn-gt" id="pn-primeiro-passo">${estado('vez', 'Primeiro passo')}</p>${linhas([prim])}` : '') + grupos.map((g) => {
+        const doGrupo = lista.filter((i) => i.grupo === g);
+        return doGrupo.length ? `<p class="pn-gt">${estado(g, ROTULO_ESTADO[g])}<span class="pn-num">${doGrupo.length}</span></p>${linhas(doGrupo)}` : '';
     }).join('');
 }
 
@@ -133,12 +137,13 @@ function regua(m, p, projectId, podeAbrir) {
     if (!p || !Array.isArray(p.etapas)) return '';
     const itens = p.etapas.map((et) => {
         const situacao = et.total > 0 && et.feitos >= et.total ? 'feita' : et.id === p.etapa ? 'atual' : 'futura';
-        return `<li class="pn-regua-etapa pn-regua-${situacao}"${et.id === p.etapa ? ' aria-current="step"' : ''} aria-label="${e(`${et.rotulo}: ${et.feitos} feitos de ${et.total}`)}"><span class="pn-regua-nome">${e(et.rotulo)}</span><span class="pn-meta">${e(`${et.feitos} de ${et.total}`)}</span></li>`;
+        return `<li class="pn-regua-etapa pn-regua-${situacao}"${et.id === p.etapa ? ' aria-current="step"' : ''} aria-label="${e(`${et.rotulo}: ${et.feitos} passos do plano feitos de ${et.total}`)}"><span class="pn-regua-nome">${e(et.rotulo)}</span><span class="pn-meta">${e(`${et.feitos} de ${et.total}`)}</span></li>`;
     }).join('');
     const x = p.proximo;
     const botao = x && podeAbrir && TELAS_DO_PAINEL.has(x.tela) ? ` <button type="button" class="btn btn-sm" data-action="painelAbrirProximo" data-args='${args(projectId, x.tela, x.aba || null, x.fase ?? null, x.passo || null, ...(x.site ? [x.site] : []))}' aria-label="${e(`Abrir próximo passo: ${x.texto} (${NOME[m]})`)}">Abrir</button>` : '';
     const prox = x ? `<p class="pn-regua-prox"><span class="pn-meta">Próximo:</span> ${e(x.texto)}${botao}</p>` : '';
-    return `<div class="pn-regua-bloco"><ol class="pn-regua" aria-label="${e(`Jornada do ${NOME[m]}`)}">${itens}</ol>${prox}</div>`;
+    // D-04 (ISO-DASH-02): a régua conta passos do plano de trabalho, não a conformidade; a legenda diz, para "Em operação" não contradizer "0 de 7".
+    return `<div class="pn-regua-bloco"><p class="pn-meta pn-regua-legenda">Passos do plano de trabalho, não a conformidade dos controles.</p><ol class="pn-regua" aria-label="${e(`Jornada do ${NOME[m]}`)}">${itens}</ol>${prox}</div>`;
 }
 
 const ROTULO_ETAPA_COMUM = { comecar: 'Começar', levantar: 'Levantar', avaliar: 'Avaliar', tratar: 'Tratar', operar: 'Operar' };
@@ -389,7 +394,7 @@ function quadroAprovacoes(pedidos) {
     const nomeDe = (id) => { const p = (S.projects || []).find((x) => x.id === id); return p ? p.client_name || p.project_name || '' : ''; };
     const itens = meus.slice(0, 3).map((p) => `<li><span class="pn-meta">${e(formatarData(p.criado_em))}</span><div><div class="pn-tx">${e(p.titulo)}</div>${nomeDe(p.project_id) ? `<div class="pn-cx">${e(nomeDe(p.project_id))}</div>` : ''}</div>
         <button type="button" class="btn btn-sm" data-action="abrirPedido" data-args='${args(p.id)}' aria-label="${e(`Abrir o pedido: ${p.titulo}`)}">Abrir</button></li>`).join('');
-    return quadro('pn-aprov', 'Minhas aprovações', `<ul class="pn-grupo">${itens}</ul>`,
+    return quadro('pn-aprov', 'Aprovações', `<ul class="pn-grupo">${itens}</ul>`,
         `<button type="button" class="btn btn-ghost btn-sm" data-action="navigate" data-args='["meus-pedidos"]'>Ver todas (${meus.length})</button>`);
 }
 
@@ -419,7 +424,7 @@ function telaDaLista(c, h, dados) {
         <p class="pn-frase">${e(frase)}</p><p class="pn-apoio">A lista começa pelo que tem prazo legal vencido. "Ver situação" mostra cada módulo sem entrar no projeto; "Abrir no" entra nele.</p></section>
         ${quadro('pn-ini-l', 'Projetos por urgência', '<div id="ini-lista"></div>')}</div>`;
     montarLista(c.querySelector('#ini-lista'), {
-        id: 'ini-projetos', linhas: lista, busca: (p) => `${p.nome} ${p.situacao} ${p.urgente}`, buscaDica: 'Empresa ou situação',
+        id: 'ini-projetos', unidade: 'Projetos', linhas: lista, busca: (p) => `${p.nome} ${p.situacao} ${p.urgente}`, buscaDica: 'Empresa ou situação',
         colunas: [
             { label: 'Empresa', render: (p) => `<div class="pn-tx">${e(p.nome)}</div><button type="button" class="btn btn-ghost btn-sm" data-action="painelVerSituacao" data-args='${args(p.id, rotulo(p))}' data-arg-el aria-expanded="false" aria-label="${e(`Ver situação de ${rotulo(p)}`)}">Ver situação</button>` },
             { label: 'Módulos', render: (p) => `<span class="pn-meta">${(p.modulos || []).map((m) => e(NOME[m] || m)).join(', ')}</span>` },

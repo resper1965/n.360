@@ -97,7 +97,7 @@ window.__adminCopiarApiKey = () => {
             `;
         } catch(e) {
             console.error('Tabela de preços:', e);
-            c.innerHTML = window.renderEmptyState({ titulo: 'Não foi possível carregar a tabela de preços', texto: 'Tente de novo; se persistir, avise o suporte.', acao: `<button class="btn btn-secondary" data-action="navigate" data-args='["settings"]'>Tentar de novo</button>` });
+            window.falhaDeCarga(c, a, 'Não foi possível carregar a tabela de preços.', e, { escopo: 'org' });
         }
     }
 
@@ -180,7 +180,8 @@ window.__adminCopiarApiKey = () => {
                                       u.role === 'consultoria_admin' ? 'Admin da consultoria' :
                                       u.role === 'stakeholder' ? 'Stakeholder' :
                                       u.role === 'org_admin' ? 'Gestor Cliente' : 
-                                      u.role === 'org_user' ? 'Colaborador Cliente' : u.role;
+                                      u.role === 'org_user' ? 'Colaborador Cliente' :
+                                      u.role === 'client' ? 'Leitor' : u.role;
                     return [
                         `<strong>${escapeHTML(u.name)}</strong>`,
                         escapeHTML(u.email),

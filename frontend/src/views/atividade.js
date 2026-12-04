@@ -33,6 +33,10 @@ let abaMontada = null;
 
 export async function renderAtividade(c, h, a) {
     ultimo = { c, h, a };
+    // O link da atividade (`?tela=ropa-atividade&ropa=<id>`) abre a ficha mesmo sem ter passado pela lista.
+    const doLink = new URLSearchParams(window.location.search).get('ropa');
+    const projeto = S.activeProject || (S.projects || [])[0];
+    if (!S.atividade && doLink && projeto) S.atividade = { projectId: projeto.id, ropaId: doLink };
     const pedido = S.atividade;
     a.innerHTML = voltar;
     if (!pedido) {
@@ -42,6 +46,8 @@ export async function renderAtividade(c, h, a) {
         return;
     }
     const { projectId: pid, ropaId: rid } = pedido;
+    const u = new URL(window.location.href);
+    if (u.searchParams.get('tela') !== 'ropa-atividade' || u.searchParams.get('ropa') !== rid) { u.searchParams.set('tela', 'ropa-atividade'); u.searchParams.set('ropa', rid); window.history.replaceState(null, '', u); }
     const minha = ++sequencia;
     const viva = () => minha === sequencia && S.view === 'ropa-atividade';
     await esvaziarAba();

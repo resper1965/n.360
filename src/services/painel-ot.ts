@@ -150,8 +150,9 @@ export async function blocoOt(db: D1Database, projectId: string, ator: AtorPaine
     ? await quadrosOt(db, projectId, dia, { sites, lista, revalidar: new Map(lista.map((s) => [s.id, mRev.get(s.id)?.em ?? null])), credenciais, gestor, veSondas, soResumo: papel === 'leitor' })
     : null;
   const comecando = lista.length === 0;
+  // semSondas: o leitor não lê nada de sonda, nem para dizer que não a vê
   return {
-    comecando, papel, itens, meuTrabalho, sitesPrograma, porSite, proximo: (quadros?.proximo ?? null) as Proximo, quadros,
+    comecando, papel, itens, meuTrabalho, pendentes: Number(c.desvios) + Number(a.sem_preencher) + Number(a.a_confirmar), semSondas: !veSondas && papel !== 'leitor', sitesPrograma, porSite, proximo: (quadros?.proximo ?? null) as Proximo, quadros,
     // Marco do programa (onda 4, decisão 8): a primeira base aprovada entre os sites DESTA pessoa (P0-4). O painel não o devolve.
     marco: lista.map((s) => s.base_aprovada_em).filter((d): d is string => !!d).sort()[0] ?? null,
     numeros: [[`${lista.filter((s) => s.fase === 'em_operacao').length} de ${lista.length}`, 'sites em operação'], [String(c.desvios), 'desvios abertos']] as [string, string][],

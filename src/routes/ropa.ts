@@ -4,6 +4,9 @@ import { Bindings, Variables } from '../index';
 import { semRastros, logAudit, requireResourceAccess, escapeHtml, autoridadeDeAssinatura, recusaDeAssinatura, recusaSenhaDeOutro, erro500, registraErro, podeRevogarAprovacao, setParcial, valoresParciais, refForaDoProjeto } from '../helpers';
 import { COLUNAS_REVOGACAO } from './controls';
 import { validateBody, ropaSchema, copilotoRopaSchema, ropaApprovalSchema, revogarRopaSchema, ropaImportarSchema, liaSalvarSchema, tratamentoItensSchema, tratamentoDepartamentosSchema, tratamentoTransferenciaSchema, tratamentoImpactoSchema, tratamentoCicloSchema, tratamentoBasesSchema, riscoAtividadeCriarSchema, riscoAtividadeAtualizarSchema, acaoAtividadeCriarSchema, acaoAtividadeAtualizarSchema, riscoAceiteSchema, riscoRevogarAceiteSchema } from '../schemas';
+import { dataBr } from '../services/email-layout';
+import { linhaGeracao, seloPendencia, CSS_METADADOS } from '../services/relatorio-html';
+import { STATUS, traduz } from '../services/exportacao';
 import { comEvidenciasDoTratamento } from '../services/evidencia-riscos';
 import { aceitarRisco, revogarAceite, conferirAceite, recusaDoStatus, comAceite, RECUSA_STATUS_ACEITO, RECUSA_EXCLUIR_COM_ACEITE, temAceiteRegistrado, type RiscoBase } from '../services/aceite-risco';
 import { listarRiscos, criarRisco, atualizarRisco, apagarRisco, listarAcoes, criarAcao, atualizarAcao, apagarAcao, riscosDoMapa, gapsDoProjeto, sqlAreaDaAtividade } from '../services/riscos-atividade';
@@ -694,22 +697,29 @@ projectRopaApp.get('/report', async (c) => {
       c.env.DB.prepare(`SELECT b.ropa_id, b.requisito_id, q.referencia, q.titulo, b.observacao FROM tratamento_bases b JOIN requisitos q ON q.id = b.requisito_id WHERE b.project_id = ? ORDER BY q.id`).bind(projectId),
       c.env.DB.prepare(`SELECT t.ropa_id, t.etapa, t.situacao, t.item_id, i.nome AS item_nome, t.descricao FROM tratamento_ciclo t LEFT JOIN itens i ON i.id = t.item_id WHERE t.project_id = ?`).bind(projectId),
     ]);
+    // aprovação por pedido (a mesma da listagem de atividades); as colunas legadas continuam valendo
+    const porPedido = await aprovacoesDoProjeto(c.env.DB, projectId!, undefined, 'tratamento');
     const doRegistro = <T extends { ropa_id: string }>(linhas: T[], id: string) => linhas.filter((l) => l.ropa_id === id);
 
     let rowsHtml = '';
+    let semAssinatura = 0;
     for (const r of (records || [])) {
       const outrasBases = basesEmTexto({ adicionais: doRegistro(basesDoProjeto.results as (BaseLida & { ropa_id: string })[], r.id), base_gdpr: r.base_gdpr });
       const ciclo = cicloEmTexto(etapasDe(doRegistro(ciclosDoProjeto.results as (Omit<EtapaLida, 'rotulo'> & { ropa_id: string })[], r.id)));
       const falta = naoInformados(r.dados_importados);
       const simNao = (coluna: string) => (falta.includes(coluna) ? 'Não informado (importado, não revisado)' : r[coluna] ? 'Sim' : 'Não');
-      const cisoSig = r.ciso_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ciso_approved_by)} em ${new Date(r.ciso_approved_at).toLocaleDateString()}</span>` : '<span style="color: var(--warning)">Aguardando Líder SGSI</span>';
-      const ceoSig = r.ceo_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ceo_approved_by)} em ${new Date(r.ceo_approved_at).toLocaleDateString()}</span>` : '<span style="color: var(--warning)">Aguardando Direção Executiva</span>';
+      const ap = porPedido.get(r.id);
+      const ciso = ap?.ciso ? { por: ap.ciso.por, em: ap.ciso.em } : r.ciso_approved_by ? { por: r.ciso_approved_by, em: r.ciso_approved_at } : null;
+      const ceo = ap?.ceo ? { por: ap.ceo.por, em: ap.ceo.em } : r.ceo_approved_by ? { por: r.ceo_approved_by, em: r.ceo_approved_at } : null;
+      if (!ciso || !ceo) semAssinatura++;
+      const cisoSig = ciso ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(ciso.por)} em ${dataBr(ciso.em) || 'data não registrada'}</span>` : '<span style="color: var(--warning)">Aguardando Líder SGSI</span>';
+      const ceoSig = ceo ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(ceo.por)} em ${dataBr(ceo.em) || 'data não registrada'}</span>` : '<span style="color: var(--warning)">Aguardando Direção Executiva</span>';
       
       rowsHtml += `
         <div class="ropa-card">
           <div class="ropa-card-header">
             <h3>${escapeHtml(r.processing_purpose)}</h3>
-            <span class="ropa-status status-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span>
+            <span class="ropa-status status-${escapeHtml(r.status)}">${escapeHtml(traduz(STATUS, r.status))}</span>
           </div>
           <div class="ropa-card-body">
             <div class="ropa-field">
@@ -766,16 +776,19 @@ projectRopaApp.get('/report', async (c) => {
       <html lang="pt-BR">
       <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Relatório ROPA - ${escapeHtml(project.client_name || 'Projeto GRC')}</title>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
         <style>
           ${TOKENS_CLAROS}
+          ${CSS_METADADOS}
           .ropa-card { background: var(--bg); border: 1px solid var(--border); padding: 1.5rem; margin-bottom: 1.5rem; break-inside: avoid; }
           .ropa-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1rem; }
           .ropa-card-header h3 { margin: 0; font-size: 1.1rem; }
           .ropa-status { padding: 4px 10px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; border-left: 2px solid currentColor; background: var(--surface); }
           .status-Approved { color: var(--success); }
-          .status-Draft { color: var(--warning); }
+          .status-Draft, .status-Under { color: var(--warning); }
+          .status-Active { color: var(--success); }
           .ropa-card-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
           .ropa-field { display: flex; flex-direction: column; }
           .ropa-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); font-weight: 600; margin-bottom: 2px; }
@@ -786,6 +799,8 @@ projectRopaApp.get('/report', async (c) => {
       </head>
       <body>
         <h1>Relatório ROPA — ${escapeHtml(project.client_name)}</h1>
+        ${seloPendencia(semAssinatura ? `${semAssinatura} ${semAssinatura === 1 ? 'atividade' : 'atividades'} com assinatura pendente` : null)}
+        ${linhaGeracao(c.get('user'))}
         <p style="color: var(--text-dim);">Registro das Atividades de Tratamento de Dados Pessoais (Art. 37 LGPD / ISO 27701)</p>
         ${linhaControlador ? `<p style="color: var(--text-2);">${linhaControlador}</p>` : ''}
         ${rowsHtml || '<p>Nenhum registro ROPA cadastrado neste projeto.</p>'}

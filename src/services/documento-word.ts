@@ -9,6 +9,7 @@ import { lerLia, RESULTADO_IMPACTO } from './lia';
 import { lerQuestionarioLia } from './lia-questionario';
 import { listarRiscos } from './riscos-atividade';
 import { aprovacoesDoProjeto } from './documentos';
+import { encarregadoDoProjeto } from './encarregado';
 import { documentoAtual, hashConteudo } from './pedidos';
 import { ORG_NESS } from './organizacao';
 import { logoComoDataUri } from './logo-org';
@@ -45,10 +46,7 @@ export function nomeArquivo(prefixo: string, texto: unknown): string {
 /** Controlador e encarregado do projeto: as mesmas fontes do relatório do RoPA. */
 async function identificacao(db: D1Database, projectId: string): Promise<Bloco[]> {
   const e = await lerEmpresa(db, projectId);
-  const dpo = await db.prepare(
-    `SELECT p.nome, p.email FROM parte_vinculos v JOIN partes p ON p.id = v.parte_id
-      WHERE v.project_id = ? AND v.papel = 'encarregado' AND v.alvo_tipo = 'projeto' AND p.status = 'ativa' ORDER BY v.created_at LIMIT 1`
-  ).bind(projectId).first<{ nome: string; email: string | null }>();
+  const dpo = await encarregadoDoProjeto(db, projectId);
   const cnpj = e?.cnpj ? String(e.cnpj).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : txt(e?.documento_alternativo);
   const endereco = e ? [[e.logradouro, e.numero].filter(Boolean).join(', '), e.complemento, e.bairro, [e.municipio, e.uf].filter(Boolean).join('/'), e.cep]
     .map(txt).filter(Boolean).join(' · ') : '';

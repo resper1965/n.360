@@ -114,7 +114,7 @@ describe('lista', () => {
     it('papel de escrita vê os botões; papel só de leitura, não', async () => {
         servir(rotas());
         await abrirLista();
-        expect([...el('a').querySelectorAll('button')].map((b) => b.getAttribute('data-action'))).toEqual(['importarDocumentos', 'openNovoDocumentoModal', 'openNovaPoliticaModal']);
+        expect([...el('a').querySelectorAll('button')].map((b) => b.getAttribute('data-action'))).toEqual(['importarDocumentos', 'alternarMaisAcoes', 'openNovoDocumentoModal', 'openNovaPoliticaModal']); // o primário é um só; "Novo documento" mora em "Mais ações"
         expect(el('a').querySelector('.btn-primary').getAttribute('data-action')).toBe('openNovaPoliticaModal');
         S.user = { role: 'org_user' };
         await abrirLista();
@@ -132,12 +132,22 @@ describe('lista', () => {
         expect(el('c').textContent).toContain('Nenhum documento');
     });
 
-    it('importar chama a rota e avisa o resumo', async () => {
-        const f = servir(rotas({ 'POST /api/v1/projects/p9/documentos/importar': { ok: true, criados: 4, ja_existiam: 0, versoes: 9, ignorados_nao_aplicavel: 1, ignorados_sem_texto: 0 } }));
+    it('importar chama a rota e o resultado fica na tela, com a lista de ignorados e o motivo, até fechar', async () => {
+        const f = servir(rotas({ 'POST /api/v1/projects/p9/documentos/importar': { ok: true, criados: 4, ja_existiam: 0, versoes: 9, ignorados_nao_aplicavel: 1, ignorados_sem_texto: 1,
+            ignorados: [{ controle: 'A.5.9 <b>Inventário</b>', motivo: 'nao_aplicavel' }, { controle: 'A.5.7 Sem texto', motivo: 'sem_texto' }] } }));
         await abrirLista();
         await window.importarDocumentos('p9');
         expect(chamadas(f)).toContain('POST /api/v1/projects/p9/documentos/importar');
-        expect(document.querySelector('.toast').textContent).toContain('4 criados');
+        await abrirLista();
+        const painel = el('c').querySelector('#docs-importacao');
+        expect(painel.textContent).toContain('4 criados');
+        expect(painel.textContent).toContain('2 ignorados');
+        expect(painel.textContent).toContain('A.5.7 Sem texto: sem texto de política');
+        expect(painel.textContent).toContain('A.5.9 <b>Inventário</b>: não aplicável');
+        expect(painel.querySelector('b')).toBeNull();
+        window.fecharResultadoImportacao();
+        await abrirLista();
+        expect(el('c').querySelector('#docs-importacao')).toBeNull();
     });
 });
 
@@ -438,6 +448,13 @@ describe('n.privacy: documentos que um programa LGPD costuma ter', () => {
         window.openNovoDocumentoModal(...JSON.parse(botao.getAttribute('data-args')));
         expect(el('doc-novo-tipo').value).toBe('procedimento');
         expect(el('doc-novo-titulo').value).toBe('Plano de resposta a incidente');
+    }));
+
+    it('a régua é a dos requisitos da LGPD, não a dos controles da ISO (UX 3.6)', () => noPrivacy(async () => {
+        servir(rotas({ 'GET /api/v1/projects/p9/requisitos/lacunas': { resumo: { total: 40, cobertos: 7, parciais: 1, lacunas: 32 }, itens: [] } }));
+        await abrirLista();
+        expect(el('docs-cobertura').textContent).toContain('7 de 40 requisitos da LGPD cobertos por documento, evidência ou controle equivalente');
+        expect(el('c').textContent).not.toContain('controles aplicáveis');
     }));
 
     it('papel só de leitura vê a lista sem "Criar"', () => noPrivacy(async () => {

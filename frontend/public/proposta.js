@@ -13,6 +13,9 @@
     let ocupado = false;
     // número e revisão da proposta aberta: ficam no topo quando a tela vira aceita, recusada ou fora da validade
     let identificacao = '';
+    // o documento aberto e o valor, para o resumo do aceite e a cópia depois dele
+    let aberta = null;
+    let revisado = null;
     // F5 sem o hash (que saiu da barra): o token fica na sessão desta aba, que some ao fechá-la
     const GUARDA = 'proposta-token';
     const guardar = (t) => { try { sessionStorage.setItem(GUARDA, t); } catch { /* sem storage: F5 pede o link de novo */ } };
@@ -64,10 +67,33 @@
         $('pp-estado-titulo').focus();
     }
 
+    /** Depois do aceite o documento continua à vista, com a cópia para guardar (D-06). */
+    function telaAceita(v, aviso) {
+        const doc = v.html ? v : aberta;
+        mostrarProposta({ ...aberta, ...doc });
+        $('pp-meta').textContent = identificacao;
+        $('pp-resposta').hidden = true;
+        $('pp-ir').hidden = true;
+        $('pp-aceita').hidden = false;
+        $('pp-aceita-titulo').textContent = `Proposta aceita em ${data(v.aceitaEm)} por ${v.aceitaPor || ''}`.trim();
+        $('pp-aceita-texto').textContent = [aviso, 'O aceite está registrado. O comprovante vai para o e-mail informado no aceite; se não chegar, fale com quem enviou a proposta. O comercial vai entrar em contato para os próximos passos.'].filter(Boolean).join(' ');
+        $('pp-aceita-titulo').focus();
+    }
+
+    const baixarCopia = () => {
+        const url = URL.createObjectURL(new Blob([aberta.html], { type: 'text/html;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `proposta-${aberta.numero}-rev-${aberta.revisao}.html`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
     function telaDoEstado(v, aviso) {
         if (identificacao) $('pp-meta').textContent = identificacao;
         switch (v.estado) {
             case 'aceita':
+                if (v.html || aberta) return telaAceita(v, aviso);
                 return estado(`Proposta aceita em ${data(v.aceitaEm)} por ${v.aceitaPor || ''}`.trim(), 'O aceite está registrado. O comercial vai entrar em contato para os próximos passos.', aviso);
             case 'recusada':
                 return estado('Proposta recusada', 'A recusa está registrada. Se mudou de ideia, fale com quem enviou a proposta.', aviso);
@@ -92,6 +118,8 @@
     }
 
     function mostrarProposta(v) {
+        aberta = v;
+        $('pp-aceita').hidden = true;
         // nome da organização: o que o documento congelado mostra no cabeçalho (DOMParser não executa nada)
         const doc = new DOMParser().parseFromString(v.html || '', 'text/html');
         const org = (doc.querySelector('.run span')?.textContent || '').trim();
@@ -162,7 +190,10 @@
         $(slot).textContent = erroDe(r);
     }
 
-    async function aceitar(e) {
+    const brl = (n) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
+
+    /** Passo 1: valida os campos e mostra o resumo do que será registrado; nada é enviado ainda. */
+    function revisarAceite(e) {
         e.preventDefault();
         const nome = $('pp-nome').value.trim();
         const cargo = $('pp-cargo').value.trim();
@@ -179,6 +210,34 @@
             $(['pp-nome', 'pp-cargo', 'pp-email', 'pp-poderes'][ok.indexOf(false)]).focus();
             return;
         }
+        revisado = { nome, cargo, email };
+        const dl = $('pp-resumo-lista');
+        dl.replaceChildren();
+        const valor = [aberta?.valorProjeto > 0 ? brl(aberta.valorProjeto) : '', aberta?.mensalidade > 0 ? `${brl(aberta.mensalidade)} por mês` : ''].filter(Boolean).join(' + ');
+        for (const [rot, val] of [['Proposta', identificacao], ['Valor', valor], ['Nome', nome], ['Cargo', cargo], ['E-mail do comprovante', email]]) {
+            if (!val) continue;
+            const dt = document.createElement('dt');
+            dt.textContent = rot;
+            const dd = document.createElement('dd');
+            dd.textContent = val;
+            dl.append(dt, dd);
+        }
+        passoAceite(2);
+    }
+
+    function passoAceite(n) {
+        $('pp-aceitar-campos').hidden = n === 2;
+        $('pp-aceitar-resumo').hidden = n !== 2;
+        $('pp-aceitar-passo1').hidden = n === 2;
+        $('pp-aceitar-passo2').hidden = n !== 2;
+        (n === 2 ? $('pp-aceitar-resumo-titulo') : $('pp-nome')).focus();
+    }
+
+    /** Passo 2: só envia o que foi revisado. */
+    async function aceitar() {
+        if (!revisado) return;
+        const { nome, cargo, email } = revisado;
+        $('pp-aceitar-erro').textContent = '';
         await enviando($('pp-aceitar-enviar'), async () => {
             const r = await chamar('aceitar', { nome, cargo, email, poderes: true });
             if (r.status === 200) return telaDoEstado({ estado: 'aceita', aceitaPor: nome, aceitaEm: r.corpo.aceitaEm || new Date().toISOString() });
@@ -221,6 +280,8 @@
         if (!$('pp-main')) return;
         ocupado = false;
         identificacao = '';
+        aberta = null;
+        revisado = null;
         token = location.hash.slice(1);
         if (token) guardar(token); else token = guardado();
         // some da barra, do histórico e de qualquer cópia do endereço
@@ -232,7 +293,11 @@
             $('pp-resposta-titulo').focus({ preventScroll: true });
         });
         for (const p of ['aceitar', 'ajuste', 'recusar']) $('pp-op-' + p).addEventListener('click', () => abrirPainel(p));
-        $('pp-painel-aceitar').addEventListener('submit', aceitar);
+        $('pp-painel-aceitar').addEventListener('submit', revisarAceite);
+        $('pp-aceitar-enviar').addEventListener('click', aceitar);
+        $('pp-aceitar-corrigir').addEventListener('click', () => passoAceite(1));
+        $('pp-imprimir').addEventListener('click', () => window.print());
+        $('pp-baixar').addEventListener('click', baixarCopia);
         $('pp-painel-ajuste').addEventListener('submit', ajuste);
         $('pp-painel-recusar').addEventListener('submit', (e) => { e.preventDefault(); confirmarRecusa(true); });
         $('pp-recusar-voltar').addEventListener('click', () => confirmarRecusa(false));

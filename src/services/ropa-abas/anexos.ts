@@ -3,16 +3,29 @@ import { falha, type Falha } from './comum';
 
 export const MAX_ANEXO = 5 * 1024 * 1024;
 export type TipoAnexo = 'pdf' | 'doc' | 'docx';
+/** Os anexos do questionário do fornecedor aceitam também imagem (print de tela como evidência). */
+export type TipoArquivo = TipoAnexo | 'png' | 'jpg';
 type Tipo = TipoAnexo;
-const MAGIA: Record<Tipo, number[]> = { pdf: [0x25, 0x50, 0x44, 0x46], doc: [0xd0, 0xcf, 0x11, 0xe0], docx: [0x50, 0x4b, 0x03, 0x04] };
-export const MIME_ANEXO: Record<Tipo, string> = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+const MAGIA: Record<TipoArquivo, number[]> = {
+  pdf: [0x25, 0x50, 0x44, 0x46], doc: [0xd0, 0xcf, 0x11, 0xe0], docx: [0x50, 0x4b, 0x03, 0x04], png: [0x89, 0x50, 0x4e, 0x47], jpg: [0xff, 0xd8, 0xff],
+};
+export const MIME_ANEXO: Record<TipoArquivo, string> = {
+  pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  png: 'image/png', jpg: 'image/jpeg',
+};
+const SO_DOCUMENTO: readonly TipoAnexo[] = ['pdf', 'doc', 'docx'];
 
-/** O tipo pelo CONTEÚDO (os primeiros bytes), conferido com a extensão: renomear um executável para .pdf não passa. */
-export function tipoDoAnexo(nome: string, bytes: Uint8Array): Tipo | null {
-  const ext = nome.toLowerCase().split('.').pop() as Tipo;
-  const magia = Object.hasOwn(MAGIA, ext) ? MAGIA[ext] : undefined;
-  if (!magia) return null;
-  return magia.every((b, i) => bytes[i] === b) ? ext : null;
+/** O tipo pelo CONTEÚDO (os primeiros bytes), conferido com a extensão: renomear um executável para .pdf não passa. Só os tipos de `aceitos`. */
+export function tipoDoArquivo(nome: string, bytes: Uint8Array, aceitos: readonly TipoArquivo[]): TipoArquivo | null {
+  const bruta = nome.toLowerCase().split('.').pop() ?? '';
+  const ext = (bruta === 'jpeg' ? 'jpg' : bruta) as TipoArquivo;
+  if (!aceitos.includes(ext)) return null;
+  return MAGIA[ext].every((b, i) => bytes[i] === b) ? ext : null;
+}
+
+/** PDF e Word: os anexos de gap, ação, incidente e documento em arquivo. */
+export function tipoDoAnexo(nome: string, bytes: Uint8Array): TipoAnexo | null {
+  return tipoDoArquivo(nome, bytes, SO_DOCUMENTO) as TipoAnexo | null;
 }
 
 export async function sha256Bytes(bytes: ArrayBuffer): Promise<string> {

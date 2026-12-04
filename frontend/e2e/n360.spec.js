@@ -110,9 +110,9 @@ test('n.privacy: menu em seções fixas, rótulos de uma linha, selos (total a t
   await expect(menu.locator('#nav-consentimentos')).toBeVisible();
   await expect(menu.locator('#nav-meus')).toBeHidden();
   await expect(menu.locator('#nav-audit-trail')).toBeHidden();
-  // Minhas aprovações e Trilha de auditoria moram no menu de conta
+  // Aprovações e Trilha de auditoria moram no menu de conta
   await page.click('#sidebar-user-card');
-  await expect(page.getByRole('menuitem', { name: 'Minhas aprovações' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Aprovações' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Trilha de auditoria' })).toBeVisible();
   await page.keyboard.press('Escape');
   // barra recolhida: todo link com nome, a dica aparece ao focar e o selo segue à vista no canto do ícone
@@ -123,7 +123,7 @@ test('n.privacy: menu em seções fixas, rótulos de uma linha, selos (total a t
   await expect(menu.getByRole('link', { name: /^Consentimentos/ })).toBeVisible();
   await expect(menu.locator('#selo-titular')).toBeVisible();
   await menu.locator('#nav-ropa').focus();
-  await expect(page.locator('#sidebar-dica')).toHaveText('Atividades');
+  await expect(page.locator('#sidebar-dica')).toHaveText('Atividades de tratamento');
   await expect(page.locator('#sidebar-dica')).toBeVisible();
 });
 

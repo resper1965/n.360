@@ -1,9 +1,10 @@
 import { PRODUTOS, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada } from './produto.js';
 import { S } from './state.js';
 import { atualizarSelos } from './selos-menu.js';
+import { carregarAprovacoes, PAPEIS_QUE_DECIDEM } from './aprovacoes.js';
 import { api, API_BASE } from './api.js';
 import { render, navigate } from './router.js';
-import { showToast, openModal, escapeHTML, formatarData } from './ui.js';
+import { showToast, openModal, escapeHTML, formatarData, marcarErro, limparErro } from './ui.js';
 
 // ponytail: o toggle de tema foi removido — o design system da ness. é OLED Dark
 // nativo (design.md §2) e não havia CSS [data-theme], então o controle não fazia
@@ -25,10 +26,19 @@ window.__setFilter = function (field, value) { S[field] = value; render(); };
 window.__syncSiblingText = function () { if (this.nextElementSibling) this.nextElementSibling.textContent = this.value; };
 // __saveSoAJustification: substitui o onblur composto (salva a justificativa e
 // marca/desmarca visualmente o campo obrigatório vazio quando o controle é aplicável).
+// Fila por campo: cada salvamento espera o anterior, então as respostas voltam na ordem do envio, e a comparação usa o último
+// valor que o servidor confirmou (data-gravado; sem ele, o carregado). Sair sem mudar não grava (CL-glob-03: nem dá 403 ao leitor).
 window.__saveSoAJustification = function (id, isNA, el) {
-    window.saveSoAJustification(id, el.value);
-    if (el.value.trim() !== '') el.classList.remove('required-missing');
-    else if (isNA) el.classList.add('required-missing');
+    const fila = (el._soaFila || Promise.resolve()).catch(() => {}).then(async () => {
+        const valor = el.value;
+        if (valor !== (el.dataset.gravado ?? el.defaultValue)) {
+            if (await window.saveSoAJustification(id, valor) === true) el.dataset.gravado = valor; // após erro, o próximo sair tenta de novo
+        }
+        if (el.value.trim() !== '') el.classList.remove('required-missing');
+        else if (isNA) el.classList.add('required-missing');
+    });
+    el._soaFila = fila;
+    return fila;
 };
 
 window.viewEvidence = async function viewEvidence(id) {
@@ -278,6 +288,8 @@ function sinalizaCredencialInvalida() {
         campos.forEach(el => {
             if (!el) return;
             el.classList.add('is-invalid', 'shake');
+            el.setAttribute('aria-invalid', 'true');
+            el.setAttribute('aria-describedby', 'login-error'); // mensagem geral: não diz qual dos dois campos errou
             setTimeout(() => el.classList.remove('shake'), 300);
         });
         const senha = document.getElementById('login-password');
@@ -286,7 +298,11 @@ function sinalizaCredencialInvalida() {
 
 function limpaSinalDeErro() {
         ['login-email', 'login-password'].forEach(id => {
-            document.getElementById(id)?.classList.remove('is-invalid');
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('is-invalid');
+            el.removeAttribute('aria-invalid');
+            el.removeAttribute('aria-describedby');
         });
     }
 
@@ -459,7 +475,7 @@ window.doLogin = async function doLogin() {
                 document.getElementById('first-login-reset-box').style.display = 'none';
                 document.getElementById('forgot-password-box').style.display = 'none';
                 document.getElementById('mfa-login-box').style.display = 'flex';
-                document.getElementById('mfa-login-error').textContent = '';
+                limparErro(document.getElementById('mfa-login-code'));
                 document.getElementById('mfa-login-code').value = '';
                 document.getElementById('mfa-login-code').focus();
                 iniciaContadorMfa();
@@ -488,9 +504,9 @@ window.doLogin = async function doLogin() {
                 return;
             }
             if (corpo.challengeRequired) mostraDesafio(corpo.challengeSiteKey);
+            // Falha de rede não é credencial errada: não vale tremer o campo.
             err.style.display = 'block';
             err.textContent = e.message;
-            // Falha de rede não é credencial errada: não vale tremer o campo.
             if (e.status === 401) sinalizaCredencialInvalida();
         }
     }
@@ -567,9 +583,9 @@ window.toggleRecoveryCode = function toggleRecoveryCode() {
 
 window.doMfaLogin = async function doMfaLogin() {
         const codigo = (document.getElementById('mfa-login-code').value || '').trim();
-        const err = document.getElementById('mfa-login-error');
-        err.textContent = '';
-        if (!codigo) { err.textContent = 'Informe o código.'; return; }
+        const campo = document.getElementById('mfa-login-code');
+        limparErro(campo);
+        if (!codigo) return marcarErro(campo, 'Informe o código.');
         try {
             paraContadorMfa();
             await api('POST', '/api/v1/auth/mfa/verify', { codigo });
@@ -592,8 +608,8 @@ window.doMfaLogin = async function doMfaLogin() {
             mostrarEntrada(false);
             initApp();
         } catch(e) {
-            err.textContent = e.message;
-            document.getElementById('mfa-login-code').select();
+            marcarErro(campo, e.message);
+            campo.select();
             // O código errado pode ser só o da janela anterior: o contador volta
             // para o usuário saber quanto falta para o próximo.
             if (!usandoRecuperacao) iniciaContadorMfa();
@@ -613,7 +629,27 @@ window.cancelMfaLogin = function cancelMfaLogin() {
         document.getElementById('login-password').value = '';
     }
 
-window.doLogout = function doLogout() {
+// Retorno depois de uma sessão que terminou à força (ENT-05): a tela e o projeto, para a MESMA pessoa no MESMO módulo. Vive em
+// sessionStorage (some com a aba) e é apagado ao ser lido, venha quem vier: outra pessoa nunca herda tela nem projeto.
+window.consumirRetorno = function consumirRetorno() {
+    let r = null;
+    try { const bruto = sessionStorage.getItem('niso_retorno'); sessionStorage.removeItem('niso_retorno'); r = JSON.parse(bruto || 'null'); } catch { return null; }
+    if (!r || !S.user || r.userId !== S.user.id || r.produto !== produtoAtual()) return null;
+    const projeto = r.projectId ? (S.projects || []).find((p) => p.id === r.projectId) : null;
+    if (r.projectId && !projeto) return null;
+    return { view: r.view, projeto };
+};
+
+// `doLogout()` é a saída da pessoa (botão, atalho: o despacho de data-action passa argumentos, por isso o gatilho é este objeto
+// exato). `{ forcado: true }` é a sessão que terminou (401 confirmado em /auth/me, teto de 24 h): avisa na entrada e guarda o retorno.
+window.doLogout = function doLogout(opcoes) {
+        const forcado = !!opcoes && opcoes.forcado === true && Object.getPrototypeOf(opcoes) === Object.prototype;
+        // Só guarda quando ainda há quem guardar: a segunda chamada (chamadas em voo) não apaga o retorno da primeira.
+        if (forcado && S.user && S.user.id) {
+            try { sessionStorage.setItem('niso_retorno', JSON.stringify({ userId: S.user.id, view: S.view, projectId: S.activeProject?.id || null, produto: produtoAtual() })); } catch { /* sem storage: sem retorno */ }
+        } else if (!forcado) {
+            try { sessionStorage.removeItem('niso_retorno'); } catch { /* sem storage */ }
+        }
         // Encerra a sessão no servidor: POST /auth/logout apaga a chave no KV. Antes só o
         // navegador esquecia o token, e quem o tivesse copiado seguia usando até expirar.
         // `fetch` direto, não `api()`: um 401 ali chamaria doLogout de novo. Sem `await`: sair
@@ -631,6 +667,17 @@ window.doLogout = function doLogout() {
         localStorage.removeItem('niso_token');
         localStorage.removeItem('niso_user');
         localStorage.removeItem('niso_activeProject');
+        if (forcado) {
+            // A entrada volta ao formulário de senha (pode ter sido a reautenticação que estava aberta) e diz por que.
+            for (const [id, d] of [['standard-login-box', 'flex'], ['reauth-box', 'none'], ['mfa-login-box', 'none'], ['first-login-reset-box', 'none'], ['forgot-password-box', 'none'], ['legal-accept-box', 'none'], ['criar-senha-box', 'none']]) {
+                const el = document.getElementById(id); if (el) el.style.display = d;
+            }
+            // Entrada e elemento visíveis ANTES do texto: o leitor de tela anuncia o role=alert quando o conteúdo muda numa região já exibida.
+            const aviso = document.getElementById('login-error');
+            if (aviso) aviso.style.display = 'block';
+            mostrarEntrada(true);
+            if (aviso) aviso.textContent = 'Sua sessão terminou. Entre de novo para continuar.';
+        }
         mostrarEntrada(true);
     }
 
@@ -682,6 +729,7 @@ window.toggleSidebar = function toggleSidebar() {
             btn.setAttribute('aria-label', label + ' navegação');
             btn.setAttribute('aria-expanded', String(!collapsed));
         }
+        document.getElementById('abrir-menu')?.setAttribute('aria-expanded', String(!collapsed));
         // Recolhida o menu de conta não cabe ancorado no rodapé estreito.
         if (collapsed && typeof closeAccountMenu === 'function') closeAccountMenu();
         const dica = document.getElementById('sidebar-dica');
@@ -722,6 +770,7 @@ window.updateActiveProjectWidget = function updateActiveProjectWidget() {
         atualizarSeletorDeModulo();
         atualizarItemOt();
         atualizarSelos();
+        carregarAprovacoes();
     }
 
 window.updateSidebarProjectSelector = function updateSidebarProjectSelector() {
@@ -782,9 +831,9 @@ const ICON_HISTORY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12
 const ICON_LOGOUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
 const ICON_APROVACOES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>';
 const ICON_TRILHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="11" y2="17"/></svg>';
-// No n.privacy, Minhas aprovações e Trilha de auditoria moram no menu de conta (fora do menu do módulo). Quem vê cada um é o papel,
+// No n.privacy, Aprovações e Trilha de auditoria moram no menu de conta (fora do menu do módulo). Quem vê cada um é o papel,
 // a mesma regra do item escondido do menu (updateHeaderUser): aqui só se lê o estilo dele.
-const NO_MENU_DE_CONTA = [['nav-meus', 'meus-pedidos', 'Minhas aprovações', ICON_APROVACOES], ['nav-audit-trail', 'audit-trail', 'Trilha de auditoria', ICON_TRILHA]];
+const NO_MENU_DE_CONTA = [['nav-meus', 'meus-pedidos', 'Aprovações', ICON_APROVACOES], ['nav-audit-trail', 'audit-trail', 'Trilha de auditoria', ICON_TRILHA]];
 
 window.renderAccountMenu = function renderAccountMenu() {
         const box = document.getElementById('account-menu');
@@ -794,7 +843,7 @@ window.renderAccountMenu = function renderAccountMenu() {
         const initials = name.trim().slice(0, 2).toUpperCase();
         const doModulo = produtoAtual() !== 'privacy' ? '' : NO_MENU_DE_CONTA.filter(([id]) => { const el = document.getElementById(id); return el && el.style.display !== 'none'; })
             .map(([, tela, rotulo, icone]) => `<button type="button" role="menuitem" class="account-item" id="conta-${tela}" data-action="accountMenuAction" data-args='${escapeHTML(JSON.stringify(['navigate', tela]))}'>
-                ${icone}<span class="account-item-label">${rotulo}</span>
+                ${icone}<span class="account-item-label">${rotulo}${tela === 'meus-pedidos' && (S.aprovacoes || []).length ? ` (${(S.aprovacoes || []).length})` : ''}</span>
             </button>`).join('');
 
         box.innerHTML = `
@@ -877,6 +926,14 @@ window.openSessionTrail = async function openSessionTrail() {
 // porque a delegação chama uma função por elemento e cada item fazia duas coisas.
 window.accountMenuAction = function accountMenuAction(fn, ...args) {
     closeAccountMenu();
+    // No celular o menu de conta mora na gaveta: fecha-a antes de abrir modal ou tela, senão o modal nasce sob a gaveta
+    const sb = document.getElementById('sidebar');
+    if (window.matchMedia?.('(max-width: 640px)').matches && sb && !sb.classList.contains('collapsed')) {
+        window.toggleSidebar();
+        // o inert só sairia no próximo tick; o modal guarda como retorno o elemento focado, e o item do menu de conta está na gaveta escondida
+        document.querySelector('.main')?.removeAttribute('inert');
+        document.getElementById('abrir-menu')?.focus();
+    }
     if (typeof window[fn] === 'function') window[fn](...args);
 };
 
@@ -946,7 +1003,7 @@ window.updateHeaderUser = function updateHeaderUser() {
                 else if (S.user.role === 'consultoria_admin') roleText = 'Admin da consultoria';
                 else if (S.user.role === 'org_admin') roleText = 'Gestor do Cliente';
                 else if (S.user.role === 'org_user') roleText = 'Colaborador do Cliente';
-                else if (S.user.role === 'client') roleText = 'Cliente';
+                else if (S.user.role === 'client') roleText = 'Leitor';
                 else if (S.user.role === 'stakeholder') roleText = 'Stakeholder';
                 roleEl.textContent = roleText;
             }
@@ -1070,10 +1127,10 @@ window.updateHeaderUser = function updateHeaderUser() {
             });
         }
 
-        // "Minhas aprovações" para quem pode ser destinatário de pedido de aprovação/ciência (lista vazia mostra
+        // "Aprovações" para quem pode ser destinatário de pedido de aprovação/ciência (lista vazia mostra
         // o estado vazio). platform_admin e comercial não decidem pedido de cliente.
         const navMeus = document.getElementById('nav-meus');
-        if (navMeus) navMeus.style.display = ['org_admin', 'org_user', 'client', 'consultor', 'consultant', 'consultoria_admin'].includes(S.user?.role) ? '' : 'none';
+        if (navMeus) navMeus.style.display = PAPEIS_QUE_DECIDEM.includes(S.user?.role) ? '' : 'none';
 
         // Conta e acessos sem nenhum item do papel (cliente sem gestão, comercial) some com o rótulo.
         const grupoConta = document.getElementById('group-conta');
@@ -1084,7 +1141,7 @@ window.updateHeaderUser = function updateHeaderUser() {
             if (rotuloConta) rotuloConta.style.display = algum ? '' : 'none';
         }
 
-        // Stakeholder (mínimo privilégio): só "Minhas aprovações" e o cartão de perfil (senha e MFA). O
+        // Stakeholder (mínimo privilégio): só "Aprovações" e o cartão de perfil (senha e MFA). O
         // servidor já recusa o resto (allow-list de caminhos); o menu só não oferece o que daria 403.
         if (S.user && S.user.role === 'stakeholder') {
             document.querySelectorAll('.sidebar-nav[id^="nav-"]').forEach(el => { el.style.display = el.id === 'nav-meus' ? '' : 'none'; });
@@ -1140,7 +1197,7 @@ window.renderNotifDropdown = function renderNotifDropdown() {
                 <div style="font-size:0.7rem; color:var(--text-dim); margin-top:0.2rem">${escapeHTML(n.message || '')}</div>
                 <div class="notif-time">${formatarData(n.created_at, { hora: true, vazio: '' })}</div>
             </div>
-        `).join('');
+        `).join('') + (items.length > 15 ? `<div class="notif-time notif-resto">Mostrando 15 de ${items.length}</div>` : '');
     }
 
 window.markNotifRead = async function markNotifRead(id) {
@@ -1370,7 +1427,7 @@ window.ehEquipeNess = function ehEquipeNess() { return !!(S.user && ['consultor'
 // não pede — evita o 403 a cada login do consultor.
 window.loadLeads = async function loadLeads() { if (!window.ehComercial()) { S.leads = []; return; } try { S.leads = await api('GET', '/api/v1/leads'); } catch(e) { S.leads = []; } }
 
-window.loadAssessments = async function loadAssessments() { if (!window.comercialAtivo()) { S.assessments = []; return; } try { S.assessments = await api('GET', '/api/v1/assessments'); } catch(e) { S.assessments = []; } }
+window.loadAssessments = async function loadAssessments() { if (!window.comercialAtivo() || !(window.ehEquipeNess() || window.ehComercial())) { S.assessments = []; return; } try { S.assessments = await api('GET', '/api/v1/assessments'); } catch(e) { S.assessments = []; } }
 
 window.loadProjects = async function loadProjects() {
     try {
@@ -1451,6 +1508,10 @@ window.pedirReautenticacao = function pedirReautenticacao() {
         ['standard-login-box', 'first-login-reset-box', 'mfa-login-box', 'forgot-password-box', 'legal-accept-box']
             .forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
         caixa.style.display = 'flex';
+        // No celular a gaveta aberta ficaria com o inert do conteúdo e o Tab preso nela: fecha-a antes de mostrar a entrada
+        const sb = document.getElementById('sidebar');
+        if (window.matchMedia?.('(max-width: 640px)').matches && sb && !sb.classList.contains('collapsed')) window.toggleSidebar();
+        document.querySelector('.main')?.removeAttribute('inert');
         mostrarEntrada(true);
         document.getElementById('reauth-password')?.focus();
     };
@@ -1611,7 +1672,8 @@ window.initApp = async function initApp() {
                 localStorage.setItem('niso_user', JSON.stringify(me.user));
             }
         } catch (e) {
-            doLogout();
+            // 401: api() já encerrou a sessão com o aviso (codigo 'sessao'). Rede ou 5xx: a saída de sempre.
+            if (e && e.codigo !== 'sessao') doLogout();
             return;
         }
 
@@ -1630,6 +1692,9 @@ window.initApp = async function initApp() {
         if (noInicio) { S.activeProject = null; S.currentProject = null; }
         // Stakeholder não alcança leads, projetos nem controles (403 em todos): não os pede.
         if (!ehStakeholder) await loadAll();
+        // A sessão caiu durante o carregamento (um 401 confirmado fez o logout forçado e o loader engoliu o erro): nada de consumir o
+        // retorno guardado nem de iniciar o poll; o retorno fica para o próximo login.
+        if (!S.token || !S.user) return;
 
         const isClient = S.user && (S.user.role === 'org_admin' || S.user.role === 'org_user' || S.user.role === 'client');
         if (isClient && S.user.client_project_id) {
@@ -1655,10 +1720,25 @@ window.initApp = async function initApp() {
         const doHub = produto !== 'n360' && !ehStakeholder ? pedidoDoHub() : null;
         // A Bancada abre no passo do endereço (`?fase=&passo=`); a própria tela o consome e mantém o endereço em dia.
         S.bancadaAlvo = produto === 'iso' && !ehStakeholder ? alvoDaBancada() : null;
+        // Sessão que terminou à força: volta à tela e ao projeto de antes (só da mesma pessoa, no mesmo módulo). Um pedido explícito
+        // (?tela=, aviso, Bancada) vale mais. O Início e o painel são o destino de sempre: só o projeto volta, e só dentro de um módulo.
+        let retorno = window.consumirRetorno();
+        if (retorno && (ehStakeholder || tela || doHub || S.bancadaAlvo)) retorno = null;
+        if (retorno) {
+            const padrao = retorno.view === 'inicio' || retorno.view === 'dashboard';
+            if (retorno.projeto && (produto !== 'n360' || !padrao)) {
+                S.activeProject = retorno.projeto; S.currentProject = retorno.projeto;
+                try { localStorage.setItem('niso_activeProject', JSON.stringify(retorno.projeto)); } catch { /* sem storage */ }
+                updateActiveProjectWidget();
+            }
+            if (padrao || (!retorno.projeto && (produto === 'privacy' || produto === 'ot'))) retorno = null;
+        }
         if (ehStakeholder) {
             navigate('meus-pedidos');
         } else if (tela) {
             navigate(tela);
+        } else if (retorno) {
+            navigate(retorno.view);
         } else if (produto === 'n360') {
             // O Início não escolhe projeto nem leva a um módulo (spec 2026-11-14-entrada-n360): a tela diz o que há, inclusive o vazio.
             navigate('inicio');
@@ -1954,7 +2034,7 @@ window.renderSelfServiceBlock = function renderSelfServiceBlock(c, blocks) {
                 <div style="font-size:0.75rem;color:var(--muted)">Assessment Self-Service para ${escapeHTML(window._ssData.client_name)}</div>
                 <div style="margin-top:0.5rem;font-size:var(--fs-xs);color:var(--muted)">Bloco ${idx + 1} de ${total}</div>
                 <div style="height:4px;background:rgb(var(--wash) / 0.1);margin-top:0.75rem">
-                    <div style="width:100%;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(${((idx + 1) / total).toFixed(3)});transition:transform 0.3s"></div>
+                    <div style="width:100%;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(${((idx + 1) / total).toFixed(3)});transition:transform var(--slow)"></div>
                 </div>
             </div>
             <div class="card" style="padding:1.5rem">

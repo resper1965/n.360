@@ -1,6 +1,6 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
-import { escapeHTML, renderEmptyState, renderSemProjeto, renderDataTable, falhaDeCarga, renderMaisAcoes, renderStatusBadge,
+import { escapeHTML, renderEmptyState, renderSemProjeto, renderDataTable, renderCartoes, falhaDeCarga, renderMaisAcoes, renderStatusBadge,
     openModal, forceCloseModal, showToast, confirmar, pedirTexto, formatarData } from '../ui.js';
 import { podeEditarOt, podeCriarLote, podeAprovarOt, podeRevelar, carregarPermissoes, pode, mensagemDeErro, comStepUp, lista, opcoes, nomeDe,
     nomesDeAtivos, TIPOS_SITE, CRITICIDADE, TIPOS_ZONA, CATEGORIAS, classePrimario } from '../ot-comum.js';
@@ -181,10 +181,10 @@ export async function montarInventario(c, a, p, { siteFixo, semPrimario, somente
     const sites = S.otSite ? D.sites.filter((s) => s.id === S.otSite) : D.sites;
     const mais = (rota, x, extra = []) => linhaMais([...extra, { rotulo: 'Remover', action: 'otRemover', args: [rota, x.id], perigo: true }], x.nome);
 
-    const tabelaSites = renderDataTable(['Site', 'Tipo', 'Criticidade', 'Localização', ...(editar ? ['Ações'] : [])], sites.map((s) => [
+    const tabelaSites = renderCartoes(['Site', 'Tipo', 'Criticidade', 'Localização', ...(editar ? ['Ações'] : [])], sites.map((s) => [
         `<strong>${escapeHTML(s.nome)}</strong>`, escapeHTML(TIPOS_SITE[s.tipo] || s.tipo), escapeHTML(CRITICIDADE[s.criticidade] || '—'), escapeHTML(s.localizacao || '—'),
         ...(editar ? [`<div class="d-flex gap-2"><button class="btn btn-sm" data-action="otEditarSite" data-args='${args(s.id)}' aria-label="${escapeHTML(`Editar ${s.nome}`)}">Editar</button>${mais('sites', s)}</div>`] : []),
-    ]));
+    ]), { acao: 4, rotulo: 'Sites' });
     const tabelaZonas = tabelaDeZonas(editar && !zonasSomenteLeitura);
     const acoesAtivo = (x) => {
         if (!editar && !propor) return [];

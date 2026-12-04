@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { env } from 'cloudflare:test';
 import app from '../src/index';
-import { applySchema, sessionFor, workerEnv } from './helpers/d1';
+import { applySchema, sessionFor, workerEnv, completarRipd } from './helpers/d1';
 
 /**
  * Pedido de aprovação (ciso/ceo) só vai a quem tem a autoridade do papel na matriz do projeto;
@@ -23,6 +23,7 @@ beforeAll(async () => {
     env.DB.prepare(`INSERT INTO documentos (id, project_id, tipo, titulo, status) VALUES ('pda-c', ?, 'politica', 'POL-PSI-001 Políticas', 'vigente')`).bind(P),
     env.DB.prepare(`INSERT INTO documento_versoes (id, project_id, documento_id, numero, texto, hash, estado, origem, criado_por) VALUES ('pda-v1', ?, 'pda-c', 1, 'texto', '${'d'.repeat(64)}', 'vigente', 'humano', 'cons@ness.lat')`).bind(P),
     env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, system_name, status) VALUES ('pda-d', ?, 'Sistema', 'Draft')`).bind(P),
+    completarRipd(),
     env.DB.prepare(`INSERT INTO users (id, email, password_hash, name, role, org_id) VALUES ('u-pda', 'cons@ness.lat', 'x', 'Cons', 'consultor', 'org_ness')`),
     env.DB.prepare(`INSERT INTO project_governance (id, project_id, name, email, role_category, job_title) VALUES
       ('gp-cons', ?, 'Cons', 'cons@ness.lat', 'consultor', 'Consultor'),

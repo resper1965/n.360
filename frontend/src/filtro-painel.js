@@ -13,6 +13,8 @@ const hoje = () => hojeSP();
 const emDias = (n) => emDiasSP(n);
 const PEDIDO_ABERTO = ['recebido', 'em_andamento'];
 const vencida = (d) => !!d && dia(d) < hoje();
+/** Ação corretiva em atraso: a regra do painel (servidor) e da lista. Concluída com prazo passado não é atraso (ISO-CAPA-03). */
+export const capaVencida = (a) => a.status !== 'Closed' && vencida(a.due_date);
 
 /** `tela:aba:filtro` -> [rótulo do chip, quem fica na lista]. As mesmas regras da visão do encarregado e do painel (servidor). */
 export const FILTROS = {
@@ -26,7 +28,7 @@ export const FILTROS = {
     'vendors::vencidos': ['avaliação vencida', (v) => v.situacao === 'vencida'],
     'evidence::vencidas': ['vencidas', (e) => vencida(e.valido_ate)],
     'evidence::vencidas_ou_nao_conformes': ['vencidas ou não conformes', (e) => vencida(e.valido_ate) || e.evaluation_status === 'non_conforming'],
-    'capa::vencidas': ['vencidas', (a) => a.status !== 'Closed' && vencida(a.due_date)],
+    'capa::vencidas': ['vencidas', capaVencida],
 };
 
 const chave = (tela, aba, filtro) => `${tela}:${aba || ''}:${filtro}`;

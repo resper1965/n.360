@@ -89,7 +89,7 @@ describe('Áreas', () => {
         expect(selos).toEqual([null, 'Inativa']);
         expect(c.querySelector('tbody b, tbody i, tbody s')).toBeNull();
         expect(a.querySelector('.btn-primary').textContent.trim()).toBe('+ Nova área');
-        expect(document.getElementById('areas-contagem').textContent).toBe('2');
+        expect(document.getElementById('areas-contagem').textContent).toBe('Áreas: 2');
     });
 
     it('busca no nome e na descrição, sem acento', async () => {
@@ -160,7 +160,7 @@ describe('Ativos (a tela Sistemas)', () => {
         expect(linha).toContain('Empresa Exemplo');
         expect(c.querySelector('tbody img')).toBeNull();
         expect(a.querySelector('.btn-primary').textContent.trim()).toBe('+ Novo ativo');
-        expect(document.getElementById('sistemas-contagem').textContent).toBe('1');
+        expect(document.getElementById('sistemas-contagem').textContent).toBe('Sistemas: 1');
     });
 
     it('busca no nome e na descrição do ativo', async () => {

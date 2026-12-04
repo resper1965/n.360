@@ -199,7 +199,7 @@ otApp.get('/zonas', async (c) => {
   try {
     const { db, projectId, sites } = await contexto(c);
     const { results } = await db.prepare(`SELECT id, site_id, nome, nivel_purdue, tipo, descricao, status, created_at, updated_at FROM ot_zonas
-      WHERE project_id = ? AND status = 'ativo' AND ${NO_SITE} AND (? IS NULL OR site_id = ?) ORDER BY nivel_purdue, nome`)
+      WHERE project_id = ? AND status = 'ativo' AND ${NO_SITE} AND (? IS NULL OR site_id = ?) ORDER BY nivel_purdue, nome LIMIT ${TETO_LEITURA_OT}`)
       .bind(projectId, sites, c.req.query('site_id') ?? null, c.req.query('site_id') ?? null).all();
     return c.json({ zonas: results });
   } catch (e) { return erro500(c, 'Falha ao listar as zonas', e); }
@@ -256,7 +256,7 @@ otApp.get('/ativos', async (c) => {
     const { db, user, projectId, sites } = await contexto(c);
     const site = c.req.query('site_id') ?? null;
     const { results } = await db.prepare(`SELECT ${COLUNAS_ATIVO} FROM ot_ativos WHERE project_id = ? AND status = 'ativo' AND ${NO_SITE}
-      AND (? IS NULL OR site_id = ?) ORDER BY nome`).bind(projectId, sites, site, site).all<LinhaAtivo>();
+      AND (? IS NULL OR site_id = ?) ORDER BY nome LIMIT ${TETO_LEITURA_OT}`).bind(projectId, sites, site, site).all<LinhaAtivo>();
     return c.json({ ativos: await responderAtivos(c, projectId, results, await podeVerCompleto(db, user, projectId)) });
   } catch (e) { return erro500(c, 'Falha ao listar os ativos', e); }
 });
