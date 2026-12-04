@@ -22,9 +22,10 @@ export async function montarSondas(c, a, p) {
     else vazio(c, sites.length ? 'Sondas indisponíveis' : 'Nenhum site no inventário', sites.length ? 'Seu papel não abre as sondas neste projeto.' : 'Cadastre um site em Sites antes de cadastrar uma sonda.');
 }
 
-export async function montarAgente(c, _a, p) {
-    const html = await cartaoAgente(p);
-    if (html) c.innerHTML = html; else vazio(c, 'Agente de coleta indisponível', 'Seu papel não liga nem emite chave do agente neste projeto, ou a leitura falhou. Tente de novo em instantes.');
+export async function montarAgente(c, a, p) {
+    let html;
+    try { html = await cartaoAgente(p); } catch (e) { falhaDeCarga(c, a, 'Não foi possível carregar o agente de coleta.', e); return; }
+    if (html) c.innerHTML = html; else vazio(c, 'Agente de coleta indisponível', 'Seu papel não liga nem emite chave do agente neste projeto.');
 }
 
 export async function montarIntegracao(c, _a, p) {
