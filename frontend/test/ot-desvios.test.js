@@ -61,6 +61,15 @@ describe('aba Desvios', () => {
         expect(S.otDesvioFiltro).toEqual({ situacao: 'aberto', site_id: '', tipo: 'ativo' });
     });
 
+    it('em ≤640 px a linha é cartão: Situação (prazo do aceite) e Ações marcadas, rótulos das colunas intactos', async () => {
+        await abrir('desvios');
+        expect(el('c').querySelector('.table-container.cartoes')).not.toBeNull();
+        expect([...el('c').querySelectorAll('thead th')].map((t) => t.textContent.trim())).toEqual(['Tipo', 'Site', 'Origem', 'Destino', 'Protocolo', 'Visto', 'Ocorrências', 'Situação', 'Ações']);
+        const tr = el('c').querySelector('tbody tr');
+        expect(tr.querySelector('td.cartao-prazo').dataset.rotulo).toBe('Situação');
+        expect(tr.querySelector('td.cartao-acao [data-action="otTratarDesvio"]')).not.toBeNull();
+    });
+
     it('uma ação principal por tela e ações por papel: consultor trata, só o Gestor aceita', async () => {
         await abrir('desvios');
         expect(document.querySelectorAll('#c .btn-primary')).toHaveLength(0);

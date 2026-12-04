@@ -1,6 +1,6 @@
 import { S } from '../state.js';
 import { api, API_BASE, cabecalhosAuth } from '../api.js';
-import { escapeHTML, renderDataTable, renderStatusBadge, openModal, closeModal, showToast, confirmar, falhaDeCarga, renderEmptyState, formatarData } from '../ui.js';
+import { escapeHTML, renderCartoes, renderStatusBadge, openModal, closeModal, showToast, confirmar, falhaDeCarga, renderEmptyState, formatarData } from '../ui.js';
 import { mensagemDeErro, podeEditarOt, ehGestor, pode, lista, opcoes, SITUACAO, AVALIACAO, AGUARDANDO_BASE, AREA, areaDaFase } from '../ot-comum.js';
 import { moduloPara, enderecoDoProduto } from '../produto.js';
 
@@ -41,7 +41,7 @@ function pintar(c = raiz) {
     const itens = filtro === 'meus' ? dados.itens.filter(esperaPorMim) : filtro === 'revisar' ? dados.itens.filter((i) => i.revisar) : dados.itens;
     const porCategoria = new Map();
     for (const i of itens) { const k = i.categoria || 'Sem categoria'; if (!porCategoria.has(k)) porCategoria.set(k, []); porCategoria.get(k).push(i); }
-    const grupos = [...porCategoria].map(([cat, xs]) => `<h3>${escapeHTML(cat)}</h3>${renderDataTable(['Código', 'Requisito', 'Situação', 'Prazo ONS', 'Responsável', 'Próxima revisão', ''], xs.map(linha))}`).join('');
+    const grupos = [...porCategoria].map(([cat, xs]) => `<h3>${escapeHTML(cat)}</h3>${renderCartoes(['Código', 'Requisito', 'Situação', 'Prazo ONS', 'Responsável', 'Próxima revisão', ''], xs.map(linha), { acao: 6, prazo: 3 })}`).join('');
     c.innerHTML = `<p class="org-header-intro">Autoavaliação da RO-CB.BR.01 Rev.00. Itens técnicos vêm do inventário; os de política são avaliados por quem edita e confirmados pelo Gestor.</p>
         <div class="d-flex gap-3">${cont('Atende', r.atende)}${cont('Parcial', r.parcial)}${cont('Não atende', r.nao_atende)}${cont('Não se aplica', r.nao_se_aplica)}${cont('Não avaliado', r.nao_avaliado)}${cont('A confirmar', r.a_confirmar)}${cont('Revisar', r.revisar)}</div>
         <div class="form-group"><label><input type="checkbox" id="ass-meus" data-action-change="otAssFiltrar" data-arg-el${filtro === 'meus' ? ' checked' : ''}> Só o que espera por mim</label>

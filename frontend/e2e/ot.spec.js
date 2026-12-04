@@ -486,6 +486,34 @@ test('sondas: o consultor cria a sonda, vê a credencial uma vez e o cartão de 
   await expect(page.locator('#ot-cartoes-coleta')).toContainText('3 ativos');
 });
 
+// Celular (Etapa 1, cartões): a 375 px cada desvio é um cartão e "Tratar" e a situação (prazo do aceite) aparecem sem rolar na horizontal.
+test('375px: desvios em cartões, com "Tratar" e a situação dentro da largura da tela', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
+  const d = { id: 'd1', site_id: 's1', site_nome: 'SE Norte', tipo: 'fluxo', situacao: 'aberto', protocolo: 'modbus', porta: 502, externo: false,
+    origem: { ativo: 'CLP-01', zona: 'Supervisão' }, destino: { ativo: 'Historiador', zona: 'DMZ' }, primeira_vez: '2026-11-01T10:00:00Z', ultima_vez: '2026-11-08T10:00:00Z', ocorrencias: 3, aceito_ate: null, nota: null, achado_id: null };
+  await page.route(`**${B}/**`, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const json = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+    if (path === `${B}/desvios`) return json(new URL(route.request().url()).searchParams.get('contagem') ? { total: 1 } : { desvios: [d] });
+    if (path === `${B}/sites`) return json({ sites: [{ id: 's1', nome: 'SE Norte' }] });
+    if (/\/(lotes|levantamentos|acessos)$/.test(path)) return json({ lotes: [], levantamentos: [], acessos: [] });
+    return route.fallback();
+  });
+  await entrar(page);
+  await abrirOt(page);
+  await noSite(page, 'operacao', 'Desvios');
+  const cartao = page.locator('#content .cartoes tbody tr').first();
+  await expect(cartao).toBeVisible();
+  await expect(page.locator('#content .cartoes thead')).toBeHidden();
+  for (const alvo of [cartao.locator('td.cartao-acao').getByRole('button', { name: /Tratar/ }), cartao.locator('td.cartao-prazo')]) {
+    await expect(alvo).toBeVisible();
+    const caixa = await alvo.boundingBox();
+    expect(caixa.x).toBeGreaterThanOrEqual(0);
+    expect(caixa.x + caixa.width).toBeLessThanOrEqual(375);
+  }
+});
+
 // Desvios (spec n-ot-desvio §5): listar, tratar (nota obrigatória) e aceitar (só o Gestor ARCiber). API mockada com estado.
 test('desvios: o gestor lista, trata com nota e aceita com prazo', async ({ page }) => {
   await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
