@@ -123,7 +123,7 @@ test('n.privacy: menu em seções fixas, rótulos de uma linha, selos (total a t
   await expect(menu.getByRole('link', { name: /^Consentimentos/ })).toBeVisible();
   await expect(menu.locator('#selo-titular')).toBeVisible();
   await menu.locator('#nav-ropa').focus();
-  await expect(page.locator('#sidebar-dica')).toHaveText('Atividades');
+  await expect(page.locator('#sidebar-dica')).toHaveText('Atividades de tratamento');
   await expect(page.locator('#sidebar-dica')).toBeVisible();
 });
 

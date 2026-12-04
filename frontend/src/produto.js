@@ -80,11 +80,14 @@ export async function destinoLegado(loc = window.location) {
     return `${base.origin}${prefixo}${resto}${loc.search || ''}${loc.hash || ''}`;
 }
 
+/** As telas-ficha que vivem no endereço (`?tela=<ficha>&<id>&aba=`): recarregar ou colar o link volta a elas. */
+export const FICHAS_NO_ENDERECO = ['terceiro', 'ripd-ficha', 'lia-ficha', 'incidente-ficha', 'ropa-atividade'];
+
 /** A ficha do fornecedor (`?tela=terceiro&parte=&aba=`), a do RIPD (`?tela=ripd-ficha&dpia=&aba=`) e a da LIA (`?tela=lia-ficha&ropa=&aba=`) vivem no endereço; fora delas, esses parâmetros saem. */
 export function limparFichaDoEndereco() {
-    if (!['terceiro', 'ripd-ficha', 'lia-ficha', 'incidente-ficha'].includes(new URLSearchParams(window.location.search).get('tela'))) return;
+    if (!FICHAS_NO_ENDERECO.includes(new URLSearchParams(window.location.search).get('tela'))) return;
     const u = new URL(window.location.href);
-    for (const k of ['tela', 'parte', 'dpia', 'ropa', 'incidente', 'aba']) u.searchParams.delete(k);
+    for (const k of ['tela', 'parte', 'dpia', 'ropa', 'incidente', 'aba', 'modo']) u.searchParams.delete(k);
     window.history.replaceState(null, '', u);
 }
 
@@ -224,7 +227,7 @@ export function pedidoDoHub(loc = window.location) {
     const tela = q.get('tela');
     const aba = q.get('aba') === 'incidentes' && tela === 'titular' ? 'incidentes' : null;
     // A ficha do fornecedor (?tela=terceiro&parte=&aba=) e a do RIPD (?tela=ripd-ficha&dpia=&aba=) vivem no endereço: recarregar volta a ela, na mesma aba.
-    if (!['terceiro', 'ripd-ficha', 'lia-ficha', 'incidente-ficha'].includes(tela)) { q.delete('tela'); q.delete('aba'); }
+    if (!FICHAS_NO_ENDERECO.includes(tela)) { q.delete('tela'); q.delete('aba'); }
     const resto = q.toString();
     history.replaceState(history.state, '', `${loc.pathname}${resto ? `?${resto}` : ''}${loc.hash || ''}`);
     if (aviso) return { aviso };
@@ -247,7 +250,7 @@ const marca = (produto) => `n<span style="color:var(--accent)">.</span><span cla
 
 // Rótulos do n.privacy (revistos em 11/11/2026): o mapa guarda só o que difere por módulo; o n.iso mostra "Pessoas e parceiros".
 export const ROTULOS_PRIVACY = {
-    'nav-encarregado': 'Painel', 'nav-ropa': 'Atividades', 'nav-partes': 'Pessoas', 'nav-requisitos': 'Cobertura da LGPD',
+    'nav-encarregado': 'Painel', 'nav-ropa': 'Atividades de tratamento', 'nav-partes': 'Pessoas', 'nav-requisitos': 'Cobertura da LGPD',
     'nav-titular': 'Solicitações', 'nav-avaliacoes-terceiros': 'Avaliações', 'nav-questionarios-fornecedor': 'Questionários',
 };
 

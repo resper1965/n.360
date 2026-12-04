@@ -487,7 +487,8 @@ import { NIVEIS } from './mapa-de-risco.js';
                 dica: 'Marque no RoPA os tratamentos de alto risco para saber onde o RIPD é exigido.',
                 acao: `<button class="btn" data-action="navigate" data-args='["ropa"]'>Abrir o RoPA</button>` };
         // Atividade (finalidade do RoPA ligado) e risco residual na lista; filtro de status e exportar pelo componente de lista.
-        c.innerHTML = `${statsHtml}<div id="ripd-lista"></div>`;
+        // Primeira ocorrência por extenso (D-11); o resto da tela usa a sigla.
+        c.innerHTML = `<p id="ripd-extenso" class="pn-meta">RIPD: Relatório de Impacto à Proteção de Dados Pessoais (LGPD, art. 5º, XVII).</p>${statsHtml}<div id="ripd-lista"></div>`;
         montarLista(c.querySelector('#ripd-lista'), {
             id: 'ripd', unidade: 'RIPDs',
             linhas: assessments,

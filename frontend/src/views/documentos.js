@@ -88,6 +88,9 @@ async function renderDocumentos(c, h, a) {
     S.documentos = docs;
     let cob = { aplicaveis: 0, cobertos: 0, sem_cobertura: [], por_controle: {}, por_documento: {} };
     try { const r = await api('GET', `/api/v1/projects/${proj.id}/documentos/cobertura`); if (r && r.por_documento) cob = r; } catch (e) { /* sem cobertura, a lista segue */ }
+    // No n.privacy a régua é a dos requisitos da LGPD, não a dos controles da ISO 27001 (D-12).
+    let lgpd = null;
+    if (produtoAtual() === 'privacy') { try { const r = await api('GET', `/api/v1/projects/${proj.id}/requisitos/lacunas?fonte=lgpd`); if (r && r.resumo && r.resumo.total) lgpd = r.resumo; } catch (e) { /* secundário: sem a régua, a lista segue */ } }
 
     // A lista segue a ordem da árvore, com o recuo na coluna do título; com busca ou filtro ela fica plana, sem recuo (a filha
     // sem a mãe não fica recuada sob outro documento).
@@ -118,7 +121,8 @@ async function renderDocumentos(c, h, a) {
     const aviso = docs.length && faltam.length
         ? `<p id="docs-lgpd-faltando" class="mt-0 mb-4 t-sm t-dim">Costuma existir num programa LGPD e não encontramos pelo título: ${escapeHTML(faltam.map((m) => m.titulo).join('; '))}.</p>`
         : '';
-    const indicador = cob.aplicaveis ? `
+    const indicador = produtoAtual() === 'privacy' ? (lgpd ? `<p id="docs-cobertura" class="mt-0 mb-4"><strong>${lgpd.cobertos} de ${lgpd.total}</strong> requisitos da LGPD cobertos por documento, evidência ou controle equivalente</p>` : '')
+        : cob.aplicaveis ? `
         <p id="docs-cobertura" class="mt-0 mb-2"><strong>${cob.cobertos} de ${cob.aplicaveis}</strong> controles aplicáveis cobertos por política vigente</p>
         ${cob.sem_cobertura.length ? `<details id="docs-sem-cobertura" class="mb-4"><summary>${cob.sem_cobertura.length} sem política vigente</summary>
             <ul class="t-sm">${cob.sem_cobertura.map((x) => `<li>${escapeHTML(x.title)}</li>`).join('')}</ul></details>` : ''}` : '';

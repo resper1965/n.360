@@ -15,7 +15,7 @@ import { assinarEvidencia } from './evidence';
 import { alcadasDoProjeto, temAceiteVigente, type NivelRisco } from '../services/aceite-risco';
 import {
   criarPedido, recusaDeDestinatarios, conferirVigencia, registrarDecisao, podePedir, autoridadeNoPedido, DIAS_LINK, type PedidoRow,
-  substituirPedidosDoDocumento, CONTEINER_PORTAL, type TipoPedido, type Vigencia,
+  substituirPedidosDoDocumento, CONTEINER_PORTAL, type TipoPedido, type Vigencia, recusaRipdIncompleto,
 } from '../services/pedidos';
 
 /**
@@ -132,6 +132,10 @@ projectPedidosApp.post('/', async (c) => {
       }
     }
 
+    if (b.tipo === 'dpia' && b.papel_exigido !== 'ciente') {
+      const incompleto = await recusaRipdIncompleto(c.env.DB, projectId, refId);
+      if (incompleto) return c.json({ error: incompleto }, 422);
+    }
     const projeto = await c.env.DB.prepare('SELECT org_id FROM projects WHERE id = ?').bind(projectId).first<{ org_id: string }>();
     if (!projeto) return c.json({ error: 'Projeto não encontrado' }, 404);
 

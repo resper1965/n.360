@@ -65,7 +65,7 @@ describe('abas', () => {
         await abrir(undefined);
         const abas = [...el('c').querySelectorAll('[data-action="escolherAbaTitular"]')];
         // contagem nas abas, com o atrasado em --danger-ink (texto); role=tab e a ativa marcada por aria-selected (sem preenchimento)
-        expect(abas.map((b) => b.textContent)).toEqual(['Pedidos do titular (3 · 1 atrasado)', 'Incidentes (1 · 1 atrasado)', 'Consentimentos', 'Prazos legais']);
+        expect(abas.map((b) => b.textContent)).toEqual(['Pedidos do titular (2 a tratar · 1 atrasado)', 'Incidentes (2 a tratar · 1 atrasado)', 'Consentimentos', 'Prazos legais']);
         expect(abas[1].querySelector('span span').getAttribute('style')).toContain('var(--danger-ink)');
         expect(el('c').querySelector('[role="tablist"]')).not.toBeNull();
         expect(abas.map((b) => b.getAttribute('role'))).toEqual(['tab', 'tab', 'tab', 'tab']);
@@ -433,7 +433,7 @@ describe('incidentes', () => {
         const i21 = { ...INCIDENTES[0], ciencia_em: '2026-11-13T00:00:00.000Z', prazo_anpd_em: '2026-11-14T00:00:00.000Z', situacao_anpd: 'atrasado' };
         await abrir('incidentes', { [`GET ${B}/incidentes`]: [i21], [`GET ${B}/incidentes/i1`]: i21 });
         expect(el('c').textContent).toContain('12/11/2026');
-        expect(el('c').textContent).not.toContain('13/11/2026');
+        expect(el('c').textContent).not.toContain('14/11/2026');
         await ficha();
         expect(el('in-prazos').textContent).toContain('Ciência em 12/11/2026.');
         expect(el('in-prazos').textContent).toContain('(13/11/2026)');
@@ -747,7 +747,7 @@ describe('incidentes no n.iso', () => {
         S.activeProject = { id: 'p9', modulos: ['iso'] };
         await abrir('pedidos');
         expect(el('h').textContent).toBe('Incidentes');
-        expect([...el('c').querySelectorAll('[data-action="escolherAbaTitular"]')].map((b) => b.textContent)).toEqual(['Incidentes (1 · 1 atrasado)']);
+        expect([...el('c').querySelectorAll('[data-action="escolherAbaTitular"]')].map((b) => b.textContent)).toEqual(['Incidentes (2 a tratar · 1 atrasado)']);
         expect(el('c').textContent).toContain('IN-2026-0001');
         S.titularAba = 'pedidos';
         window.abrirIncidentesIso();
@@ -758,7 +758,7 @@ describe('incidentes no n.iso', () => {
         history.replaceState(null, '', '/');
         S.activeProject = { id: 'p9', modulos: ['iso', 'privacy'] };
         await abrir('pedidos');
-        expect([...el('c').querySelectorAll('[data-action="escolherAbaTitular"]')].map((b) => b.textContent)).toEqual(['Incidentes (1 · 1 atrasado)']);
+        expect([...el('c').querySelectorAll('[data-action="escolherAbaTitular"]')].map((b) => b.textContent)).toEqual(['Incidentes (2 a tratar · 1 atrasado)']);
     });
     it('ações corretivas nos dois módulos: lista com protocolo -PA, "Nenhuma ação" e cria pela janela, sem CAPA', async () => {
         history.replaceState(null, '', '/privacy');

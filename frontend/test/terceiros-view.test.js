@@ -74,23 +74,24 @@ describe('lista', () => {
         await lista();
         expect(el('h').textContent).toBe('Fornecedores');
         expect([...el('c').querySelectorAll('thead th')].map((th) => th.textContent.trim()))
-            .toEqual(['Fornecedor', 'CNPJ', 'Criticidade', 'Tipo', 'Avaliação', 'Vale até', 'Data de envio', '% do questionário', 'DPA', 'Situação do TPRM', 'Atividades', 'Ações']);
+            .toEqual(['Fornecedor', 'Criticidade', 'Avaliação', 'O que falta', 'Ações']); // 5 colunas (UX 3.4)
         const [a, b, c] = linhas();
         expect(a).toContain('Nuvem <b>Grande</b>');
-        expect(a).toContain('05/10/2026');
-        expect(a).toContain('80%');
-        expect(b).not.toContain('%');
         expect(a).toContain('Médio');
         expect(a).toContain('Vigente');
-        expect(a).toContain('31/01/2027');
-        expect(a).toContain('Sim');
+        expect(a).toContain('vale até 31/01/2027');
         expect(b).toContain('Alto');
         expect(b).toContain('Vencida');
-        expect(b).toContain('Não');
         expect(c).toContain('Não avaliada');
         expect(c).toContain('Pendente');
         expect(el('c').textContent).toContain('1 fornecedor com avaliação vencida');
         expect(el('c').querySelector('tbody b')).toBeNull();
+    });
+
+    it('"Vigente" com pendência vira "Vigente, incompleto" (UX 3.4)', async () => {
+        await lista({ [`GET ${B}`]: [T('a', { situacao: 'vigente', pendencias: ['DPA'] })] });
+        expect(linhas()[0]).toContain('Vigente, incompleto');
+        expect(linhas()[0]).toContain('Falta: DPA');
     });
 
     it('busca pelo nome, sem acento e sem ir ao servidor', async () => {
@@ -250,8 +251,9 @@ describe('ficha: abas', () => {
 
     it('D4: a lista mostra o CNPJ com máscara, ou traço', async () => {
         await lista({ [`GET ${B}`]: [T('a', { cnpj: '11222333000181' }), T('b', { cnpj: null })] });
-        const celulas = [...el('c').querySelectorAll('tbody tr')].map((tr) => tr.children[1].textContent.trim());
-        expect(celulas).toEqual(['11.222.333/0001-81', '—']);
+        const celulas = [...el('c').querySelectorAll('tbody tr')].map((tr) => tr.children[0].textContent.trim());
+        expect(celulas[0]).toContain('11.222.333/0001-81');
+        expect(celulas[1]).not.toMatch(/\d{2}\.\d{3}/);
     });
 
     it('Avaliações: histórico com a observação (link só http), nova avaliação só com tipo', async () => {

@@ -6,7 +6,8 @@ import { produtoAtual, limparFichaDoEndereco } from '../produto.js';
 import { filtrarDoPainel } from '../filtro-painel.js';
 import { montarLista, colunasDe, consultaDe } from '../lista.js';
 import { carregarConsentimentos, telaConsentimentos } from './consentimentos.js';
-import { hojeSP, diaSP, ehFeriadoNacional } from '../hoje.js';
+import { ABERTO, pedidosATratar, comunicacoesATratar, comunicacoesAtrasadas } from '../contagem-aba.js';
+import { hojeSP, diaSP, diasAte, rotuloDias, ehFeriadoNacional } from '../hoje.js';
 import { vinculoOtHTML, montarVinculoOt } from '../ot-vinculo.js';
 import { rotuloDe } from '../rotulos.js';
 import { semRepetir } from '../ot-comum.js';
@@ -86,10 +87,13 @@ async function renderTitular(c, h, a) {
         soIncidentes() ? [] : ler(api('GET', `/api/v1/projects/${proj.id}/titular-pedidos`), 'pedidos'),
         ler(api('GET', `/api/v1/projects/${proj.id}/incidentes`), 'incidentes'),
     ]);
-    const contagem = (l, atrasados) => (l && l.length ? ` (${l.length}${atrasados ? ` · <span style="color:var(--danger-ink)">${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'}</span>` : ''})` : '');
+    // A aba conta o que o selo do menu conta (src/services/encarregado.ts): pedido aberto com prazo vencido ou em até 7 dias; comunicação pendente.
+    const aTratarPedidos = pedidosATratar(pedidos);
+    const aTratarIncidentes = comunicacoesATratar(incidentes);
+    const contagem = (l, aTratar, atrasados) => (l && l.length ? ` (${aTratar} a tratar${atrasados ? ` · <span style="color:var(--danger-ink)">${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'}</span>` : ''})` : '');
     const rotulos = {
-        pedidos: contagem(pedidos, (pedidos || []).filter((p) => p.situacao_prazo === 'atrasado').length),
-        incidentes: contagem(incidentes, (incidentes || []).filter((i) => i.status !== 'encerrado' && (i.situacao_anpd === 'atrasado' || i.situacao_titular === 'atrasado')).length),
+        pedidos: contagem(pedidos, aTratarPedidos, (pedidos || []).filter((p) => p.situacao_prazo === 'atrasado').length),
+        incidentes: contagem(incidentes, aTratarIncidentes, comunicacoesAtrasadas(incidentes)),
     };
     const abas = window.renderAbas(Object.entries(abasDoProduto).map(([v, r]) => [v, escapeHTML(r) + (rotulos[v] || '')]), aba, 'escolherAbaTitular');
     const novo = (acao, rotulo, primario = true) => ((acao === 'abrirNovoConsentimento' ? editar : registrar) ? `<button class="btn${primario ? ' btn-primary' : ''}" data-action="${acao}" data-args='${args(proj.id)}'>${rotulo}</button>` : '');
@@ -135,8 +139,8 @@ async function renderTitular(c, h, a) {
             filtroPainel,
             colunas: colunasDe(['Protocolo', 'Titular', 'Tipo', 'Canal', 'Recebido em', 'Prazo', 'Respondido em', 'Situação', 'Status', 'Ações'], (p) => [
                 `<strong>${escapeHTML(p.protocolo)}</strong>`, escapeHTML(p.titular_nome || '—'), escapeHTML(TIPOS_PEDIDO[p.tipo] || p.tipo), escapeHTML(CANAIS[p.canal] || p.canal || '—'), dia(p.recebido_em),
-                (p.prazo_em ? dia(p.prazo_em) : 'Não calculado'), dia(p.respondido_em),
-                selo(p.situacao_prazo) + (['recebido', 'em_andamento'].includes(p.status) && !p.identidade_metodo ? ` ${window.renderStatusBadge('Identidade não conferida', 'warning')}` : ''),
+                (p.prazo_em ? dia(p.prazo_em) + (ABERTO.includes(p.status) ? ` · ${rotuloDias(diasAte(p.prazo_em, p.recebido_em))}` : '') : 'Não calculado'), dia(p.respondido_em),
+                selo(p.situacao_prazo) + (ABERTO.includes(p.status) && !p.identidade_metodo ? ` ${window.renderStatusBadge('Identidade não conferida', 'warning')}` : ''),
                 escapeHTML(STATUS_PEDIDO[p.status] || p.status),
                 // Atrasado e aberto para quem responde: a ação da linha é responder, não só abrir.
                 registrar && p.situacao_prazo === 'atrasado'
@@ -159,7 +163,7 @@ async function renderTitular(c, h, a) {
             filtroPainel,
             colunas: colunasDe(['Protocolo', 'Incidente', 'Ciência', 'Risco', 'ANPD', 'Titular', 'Status', 'Ações'], (i) => [
                 `<strong>${escapeHTML(i.protocolo)}</strong>`, escapeHTML(i.titulo), dia(diaSP(i.ciencia_em, i.ciencia_em)), escapeHTML(RISCOS[i.risco_titular] || 'Não avaliado'),
-                seloComunicacao(i, 'anpd'), seloComunicacao(i, 'titular'), escapeHTML(STATUS_INCIDENTE[i.status] || i.status),
+                seloComunicacao(i, 'anpd') + prazoAnpd(i), seloComunicacao(i, 'titular'), escapeHTML(STATUS_INCIDENTE[i.status] || i.status),
                 `<button class="btn btn-ghost btn-sm" data-action="abrirIncidente" data-args='${args(proj.id, i.id)}'>Abrir</button>`,
             ]),
             vazio: { titulo: 'Nenhum incidente registrado.', dica: soIncidentes() ? '' : 'LGPD, art. 48. Registre o incidente com a data da ciência: é dela que contam os prazos de comunicação.', acao: novo('abrirNovoIncidente', 'Registrar incidente', false) },
@@ -245,7 +249,7 @@ window.abrirPedidoTitular = async function (projectId, id) {
         <div id="pt-tratativas-box" class="mt-4"></div>`, 'modal-large');
     pedidoAberto = p;
     montarIdentidade(projectId, p, editar);
-    carregarEncaminhamentos(projectId, id, editar, ['recebido', 'em_andamento'].includes(p.status));
+    carregarEncaminhamentos(projectId, id, editar, ABERTO.includes(p.status));
     carregarTratativas(projectId, id, podeRegistrar());
 };
 
@@ -317,7 +321,7 @@ window.registrarRetornoEncaminhamento = async function (projectId, id, encId) {
     try {
         await api('PUT', `/api/v1/projects/${projectId}/titular-pedidos/${id}/encaminhamentos/${encId}`, { status: 'respondido', retorno });
         showToast('Retorno registrado.', 'success');
-        await carregarEncaminhamentos(projectId, id, true, ['recebido', 'em_andamento'].includes(pedidoAberto?.status));
+        await carregarEncaminhamentos(projectId, id, true, ABERTO.includes(pedidoAberto?.status));
     } catch (e) { falha(e, 'Não foi possível registrar o retorno'); }
 };
 window.cancelarEncaminhamento = async function (projectId, id, encId) {
@@ -325,7 +329,7 @@ window.cancelarEncaminhamento = async function (projectId, id, encId) {
     try {
         await api('PUT', `/api/v1/projects/${projectId}/titular-pedidos/${id}/encaminhamentos/${encId}`, { status: 'cancelado' });
         showToast('Encaminhamento cancelado.', 'success');
-        await carregarEncaminhamentos(projectId, id, true, ['recebido', 'em_andamento'].includes(pedidoAberto?.status));
+        await carregarEncaminhamentos(projectId, id, true, ABERTO.includes(pedidoAberto?.status));
     } catch (e) { falha(e, 'Não foi possível cancelar o encaminhamento'); }
 };
 
@@ -519,8 +523,9 @@ window.abrirNovoIncidente = function (projectId) {
         <div class="form-group"><label class="form-label" for="in-titulo">Título</label><input class="form-input" id="in-titulo" maxlength="500"></div>
         <div class="form-group"><label class="form-label" for="in-desc">Descrição</label><textarea class="form-input" id="in-desc" rows="3" maxlength="5000"></textarea></div>
         <div class="form-group"><label class="form-label" for="in-ocorrido">Ocorreu em (opcional)</label><input class="form-input" id="in-ocorrido" type="date"></div>
-        <div class="form-group"><label class="form-label" for="in-ciencia">Ciência em (de onde contam os prazos)</label><input class="form-input" id="in-ciencia" type="date"></div>
-        <button class="btn btn-primary" data-action="salvarNovoIncidente" data-args='${args(projectId)}'>Registrar</button>`);
+        <div class="form-group"><label class="form-label" for="in-ciencia">Ciência em (de onde contam os prazos; já vem a data de hoje)</label><input class="form-input" id="in-ciencia" type="date" max="${hojeSP()}" value="${hojeSP()}"></div>
+        <p class="at-nota">Registre o mínimo agora; a classificação (tipo, gravidade, dados afetados) é pedida logo em seguida.</p>
+        <button class="btn btn-primary" data-action="salvarNovoIncidente" data-args='${args(projectId)}'>Registrar e abrir</button>`);
 };
 
 window.salvarNovoIncidente = function (projectId) {
@@ -532,7 +537,7 @@ window.salvarNovoIncidente = function (projectId) {
         const r = await api('POST', `/api/v1/projects/${projectId}/incidentes`, { titulo, descricao: valorOuNulo('in-desc'), ocorrido_em: el('in-ocorrido').value || null, ciencia_em: ciencia });
         novoId = r.id;
         showToast(`Incidente ${r.protocolo} registrado. ${r.prazo_anpd_em ? `Prazo ANPD: ${dia(r.prazo_anpd_em)}.` : 'Prazos não calculados (cadastre os prazos legais).'}`, 'success');
-    }, 'Não foi possível registrar o incidente', null, () => (novoId ? window.abrirIncidente(projectId, novoId) : forceCloseModal()));
+    }, 'Não foi possível registrar o incidente', null, () => { if (!novoId) return forceCloseModal(); window.abrirIncidente(projectId, novoId); return window.editarIncidente(projectId, novoId); });
 };
 
 // Dia de São Paulo (o prazo às 22h de Brasília é gravado como 01h UTC do dia seguinte); `base`: a ciência, de onde o prazo contou.
@@ -542,6 +547,9 @@ const seloComunicacao = (i, destino) => {
     const apos = i[`${destino}_reavaliado_apos_prazo`];
     return i[`situacao_${destino}`] === 'nao_exigida' && apos ? window.renderStatusBadge(`Não exigida (reavaliado após o prazo de ${diaMes(apos)})`, 'neutral') : selo(i[`situacao_${destino}`]);
 };
+// Data-limite da ANPD com o delta, só enquanto a comunicação é devida.
+const prazoAnpd = (i) => (i.prazo_anpd_em && i.status !== 'encerrado' && !['comunicado', 'nao_exigida'].includes(i.situacao_anpd)
+    ? `<br><small>até ${dia(diaSP(i.prazo_anpd_em, i.ciencia_em))} · ${rotuloDias(diasAte(i.prazo_anpd_em, i.ciencia_em))}</small>` : '');
 // Dias úteis (seg. a sex., fora feriado nacional, pelo dia de São Paulo) depois de hoje até o prazo, inclusive: a mesma regra do servidor.
 function diasUteisAte(prazo) {
     const fim = new Date(`${diaSP(prazo)}T00:00:00Z`);
@@ -551,8 +559,9 @@ function diasUteisAte(prazo) {
     return n;
 }
 /** Faixa fixa do topo do incidente: o prazo da ANPD em contagem, ou a confirmação de que foi comunicado. */
-function faixaAnpd(i) {
-    const faixa = (cor, texto) => `<div id="in-faixa-anpd" role="status" style="position:sticky; top:0; z-index:2; background:var(--surface); border:1px solid ${cor}; color:${cor.replace(/var\(--(danger|warning)\)/, 'var(--$1-ink)')}; padding:0.6rem 0.9rem; margin:0 0 1rem; font-weight:600">${escapeHTML(texto)}</div>`;
+function faixaAnpd(i, editar) {
+    const faixa = (cor, texto, acao = '') => `<div id="in-faixa-anpd" role="status" style="position:sticky; top:0; z-index:2; background:var(--surface); border:1px solid ${cor}; color:${cor.replace(/var\(--(danger|warning)\)/, 'var(--$1-ink)')}; padding:0.6rem 0.9rem; margin:0 0 1rem; font-weight:600">${escapeHTML(texto)}${acao}</div>`;
+    const registrar = editar ? ` <button type="button" class="btn btn-primary" data-action="incidenteIrParaAba" data-arg-event data-args='${args('comunicacao')}'>Registrar comunicação</button>` : '';
     if (i.comunicacao_anpd_em) {
         const noPrazo = !i.prazo_anpd_em || diaSP(i.comunicacao_anpd_em) <= diaSP(i.prazo_anpd_em, i.ciencia_em);
         return faixa('var(--text-2)', `Comunicado à ANPD em ${diaMes(i.comunicacao_anpd_em)}, ${noPrazo ? 'dentro do prazo' : 'fora do prazo'}.`);
@@ -563,8 +572,8 @@ function faixaAnpd(i) {
     if (!i.prazo_anpd_em) return faixa('var(--warning)', 'Prazo da ANPD não calculado: cadastre os prazos legais.');
     // A data do prazo também decide (o servidor pode ainda dizer "no_prazo" no dia): nunca "faltam 0 dias úteis".
     const hoje = hojeSP(), prazo = diaSP(i.prazo_anpd_em, i.ciencia_em), ddmm = diaMes(prazo);
-    if (i.situacao_anpd === 'atrasado' || prazo < hoje) return faixa('var(--danger)', `Comunicação à ANPD atrasada: o prazo era ${ddmm}.`);
-    if (i.situacao_anpd === 'vence_hoje' || prazo === hoje) return faixa('var(--danger)', `Comunicar à ANPD até hoje, ${ddmm}.`);
+    if (i.situacao_anpd === 'atrasado' || prazo < hoje) return faixa('var(--danger)', `Comunicação à ANPD atrasada: o prazo era ${ddmm}.`, registrar);
+    if (i.situacao_anpd === 'vence_hoje' || prazo === hoje) return faixa('var(--danger)', `Comunicar à ANPD até hoje, ${ddmm}.`, registrar);
     const n = diasUteisAte(prazo);
     return faixa(n <= 1 ? 'var(--danger)' : 'var(--warning)', `Comunicar à ANPD até ${ddmm} (${n === 0 ? 'nenhum dia útil antes do prazo' : n === 1 ? 'falta 1 dia útil' : `faltam ${n} dias úteis`})`);
 }
@@ -670,7 +679,7 @@ async function renderIncidenteFicha(c, h, a) {
         : aba === 'acoes' ? '<div id="in-acoes"></div>'
         : aba === 'postmortem' ? '<div id="in-postmortem"></div>'
         : '<div id="in-historico"></div>';
-    c.innerHTML = `<div class="tc">${faixaAnpd(i)}
+    c.innerHTML = `<div class="tc">${faixaAnpd(i, editar && aba !== 'comunicacao')}
         <div class="at-abas" role="tablist" aria-label="Abas do incidente">${ABAS_INC.map(([x, r]) =>
             `<button type="button" role="tab" class="at-aba" id="in-aba-${x}" aria-controls="in-painel" aria-selected="${x === aba}" tabindex="${x === aba ? 0 : -1}"
                 data-action="incidenteIrParaAba" data-action-keydown="incidenteTeclaAba" data-arg-event data-args='${args(x)}'>${escapeHTML(r)}</button>`).join('')}</div>

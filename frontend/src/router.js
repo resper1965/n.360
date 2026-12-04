@@ -1,6 +1,6 @@
 import { S } from './state.js';
 import { renderCarregando, falhaDeCarga } from './ui.js';
-import { produtoAtual, TELAS_DO_HUB, moduloPara, enderecoNoModulo, aliasDaTela, irPara, semAcesso, abrirGrupo, limparFichaDoEndereco, atualizarSeletorDeModulo } from './produto.js';
+import { produtoAtual, TELAS_DO_HUB, moduloPara, enderecoNoModulo, aliasDaTela, irPara, semAcesso, abrirGrupo, limparFichaDoEndereco, FICHAS_NO_ENDERECO, atualizarSeletorDeModulo } from './produto.js';
 
 /** Telas da área comercial: somem com o interruptor desligado (o servidor responde 404 às rotas delas). */
 export const TELAS_COMERCIAIS = ['comercial', 'leads', 'assessments', 'assessment-detail', 'proposals', 'catalogo', 'config-comercial', 'settings'];
@@ -48,7 +48,7 @@ export     function navigate(view, data) {
         if (produto === 'privacy' && targetView === 'vendors') targetView = 'terceiros';
         
         // A ficha do fornecedor vive no endereço; qualquer outra tela a tira de lá.
-        if (!['terceiro', 'ripd-ficha', 'lia-ficha', 'incidente-ficha'].includes(targetView)) limparFichaDoEndereco();
+        if (!FICHAS_NO_ENDERECO.includes(targetView)) limparFichaDoEndereco();
         // A Jornada tem duas abas (views/jornada.js): o endereço antigo da Prontidão abre a dela; qualquer outra ida, o plano de trabalho.
         if (targetView === 'project-detail') S.jornadaAba = (data && data.jornadaAba) || (alias && alias.jornadaAba) || 'trabalho';
         S.view = targetView;
