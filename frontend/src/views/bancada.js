@@ -526,7 +526,7 @@ window.applyControlAdequacao = async function (idx, projectId) {
 // Documentos internos gerados: leitura e edição do texto de uma evidência em Markdown.
 window.openInternalDocumentEditor = async function (evidenceId) {
     openModal(`<div class="modal-header"><span class="modal-title">Editor de documento interno</span></div>
-        <div id="doc-editor-body" class="py-6 px-0"><div class="loading"></div></div>`, 'modal-large');
+        <div id="doc-editor-body" class="py-6 px-0"><p class="carregando-texto" role="status">Carregando…</p><div class="loading"></div></div>`, 'modal-large');
     try {
         const data = await api('GET', `/api/v1/evidence/${evidenceId}/content`);
         document.getElementById('doc-editor-body').innerHTML = `

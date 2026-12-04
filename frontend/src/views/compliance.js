@@ -1,7 +1,7 @@
 import { S } from '../state.js';
 import { somenteLeitura, AVISO_SOMENTE_LEITURA } from '../somente-leitura.js';
 import { api, API_BASE } from '../api.js';
-import { showToast, openModal, closeModal, escapeHTML, traduzStatus, renderEmptyState, renderSemProjeto, markdownSeguro, formatarData, tituloDaTela } from '../ui.js';
+import { showToast, openModal, closeModal, escapeHTML, traduzStatus, renderEmptyState, renderErrorState, renderSemProjeto, markdownSeguro, formatarData, tituloDaTela } from '../ui.js';
 import { navigate } from '../router.js';
 import { temProduto, projetoDoId, modulosVisiveis } from '../produto.js';
 import { montarLista, colunasDe } from '../lista.js';
@@ -82,7 +82,7 @@ import { classeDoControle } from '../classe-controle.js';
     // painel agrupado por categoria, com severidade. É auto-diagnóstico, não
     // auditoria — o rótulo vem do próprio backend e é exibido aqui.
     window.runReadinessCheck = async function (projectId, comIA = false) {
-        openModal(`<div class="modal-header"><span class="modal-title">Diagnóstico de prontidão</span></div><div class="py-6 px-0 t-center"><div class="loading"></div>${comIA ? '<p class="t-sm t-dim mt-2">Analisando com IA…</p>' : ''}</div>`);
+        openModal(`<div class="modal-header"><span class="modal-title">Diagnóstico de prontidão</span></div><div class="py-6 px-0 t-center"><p class="carregando-texto" role="status">Carregando…</p><div class="loading"></div>${comIA ? '<p class="t-sm t-dim mt-2">Analisando com IA…</p>' : ''}</div>`);
         try {
             const r = await api('GET', `/api/v1/projects/${projectId}/readiness-check${comIA ? '?ai=1' : ''}`);
             const cor = { critico: 'var(--danger)', alto: 'var(--warning)', medio: 'var(--muted)' };
@@ -1002,30 +1002,16 @@ import { classeDoControle } from '../classe-controle.js';
             }
             c.innerHTML = html;
         } catch(e) {
-            // Erro precisa dizer que NADA foi gravado, dar o código para o
-            // suporte achar a requisição e preservar o que o usuário já filtrou.
-            const req = `req ${Math.random().toString(16).slice(2, 6)}-${Math.random().toString(16).slice(2, 5)}`;
-            const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            // Erro diz que NADA foi gravado e dá o código real da requisição (estado único); os filtros e a seleção continuam.
             const semPermissao = e.status === 403;
             c.innerHTML = semPermissao ? `
                 <div style="background:var(--surface);border-left:2px solid var(--text-faint);padding:18px 20px">
-                    <h3 style="font-family:var(--font-head);font-weight:600;font-size:17px;margin:0 0 8px">Sem acesso à SoA deste projeto</h3>
+                    <h2 style="font-family:var(--font-head);font-weight:600;font-size:17px;margin:0 0 8px">Sem acesso à SoA deste projeto</h2>
                     <p style="font-size:13px;color:var(--text-2);line-height:1.5;margin:0 0 14px">
                         Seu papel não alcança o catálogo de controles deste projeto. Quem tem acesso é o consultor responsável e a gestão do cliente.
                     </p>
                     <button class="btn btn-secondary" data-action="navigate" data-args='["dashboard"]'>Voltar ao início</button>
-                </div>` : `
-                <div style="background:rgba(248,113,113,0.10);border-left:2px solid var(--danger);padding:18px 20px">
-                    <h3 style="font-family:var(--font-head);font-weight:600;font-size:17px;margin:0 0 8px">Não foi possível carregar a SoA</h3>
-                    <p style="font-size:13px;color:var(--text-2);line-height:1.5;margin:0 0 6px">
-                        ${escapeHTML(e.message)} — <strong>nada foi gravado</strong>. Seus filtros e sua seleção continuam como estavam.
-                    </p>
-                    <p style="font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--text-dim);margin:0 0 14px">${req} · ${hora} BRT</p>
-                    <div class="d-flex gap-25 flex-wrap">
-                        <button class="btn btn-primary" data-action="render">Tentar de novo</button>
-                        <button class="btn btn-secondary" data-action="copiarCodigoRequisicao" data-args='["${req}"]'>Copiar código</button>
-                    </div>
-                </div>`;
+                </div>` : renderErrorState('Não foi possível carregar a SoA.', { erro: e, texto: 'Nada foi gravado. Seus filtros e sua seleção continuam como estavam. Tente de novo; se continuar, avise o suporte da ness.' });
         }
     }
 
@@ -1527,11 +1513,6 @@ import { classeDoControle } from '../classe-controle.js';
         } catch(e) {
             showToast('Erro ao registrar a exclusão', 'error');
         }
-    };
-
-    window.copiarCodigoRequisicao = function(req) {
-        navigator.clipboard?.writeText(req);
-        showToast('Código copiado');
     };
 
     window.saveSoAJustification = async function(ctrlId, value) {

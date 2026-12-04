@@ -369,7 +369,7 @@ export function renderStatusBadge(arg1, arg2) {
  * houver) e a ação que o usuário pode tomar. Título e texto são texto (escapados); `acao` é HTML de
  * botão montado por quem chama. A aparência vive em `.empty-state` (style.css), nunca inline.
  */
-export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', itens = [], compacto = false } = {}) {
+export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', itens = [], compacto = false, nivel = 2 } = {}) {
     // `compacto`: o vazio de uma seção dentro de cartão, modal ou ficha (uma linha, sem moldura). Mesmo padrão: o que falta,
     // o que fazer (texto) e a ação.
     if (compacto) {
@@ -381,7 +381,7 @@ export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', 
         return `<li><span>${escapeHTML(t)}</span>${ac || ''}</li>`;
     }).join('')}</ul>` : '';
     return `<div class="empty-state fade-in"${id ? ` id="${escapeHTML(id)}"` : ''}>`
-        + (titulo ? `<h3>${escapeHTML(titulo)}</h3>` : '')
+        + (titulo ? `<h${nivel}>${escapeHTML(titulo)}</h${nivel}>` : '')
         + (texto ? `<p class="empty-hint">${escapeHTML(texto)}</p>` : '')
         + lista
         + (acao ? `<div class="empty-action">${acao}</div>` : '')
@@ -390,18 +390,34 @@ export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', 
 
 const TEXTO_FALHA = 'Nada foi apagado nem alterado: a falha foi ao buscar os dados. Tente de novo; se continuar, avise o suporte da ness.';
 const TEXTO_SEM_ACESSO = 'O seu acesso não alcança estes dados neste projeto. Se precisar deles, fale com quem administra o projeto.';
+const TEXTO_SEM_ACESSO_ORG = 'O seu acesso não alcança estes dados. Se precisar deles, fale com quem administra a conta.';
 
 /**
  * Estado de erro único do app: a carga falhou, e isso NUNCA se mostra como o estado vazio (o vazio diria "não há riscos"
  * quando há). `mensagem` diz o que não carregou, em linguagem do usuário; o detalhe técnico fica no console. "Tentar de
  * novo" é `data-action` (padrão `render`, que refaz a tela atual). Com `erro.status === 403` não há o que tentar de novo.
  */
-export function renderErrorState(mensagem, { texto = '', acao = 'render', args = null, erro = null } = {}) {
+export function renderErrorState(mensagem, { texto = '', acao = 'render', args = null, erro = null, escopo = 'projeto' } = {}) {
     const semAcesso = !!erro && erro.status === 403;
     const botao = semAcesso || !acao ? ''
         : `<div class="empty-action"><button type="button" class="btn btn-primary" data-action="${escapeHTML(acao)}"${args ? ` data-args='${escapeHTML(JSON.stringify(args))}'` : ''}>Tentar de novo</button></div>`;
-    return `<div class="error-state" role="alert"><h3>${escapeHTML(mensagem)}</h3>`
-        + `<p>${escapeHTML(semAcesso ? TEXTO_SEM_ACESSO : (texto || TEXTO_FALHA))}</p>${botao}</div>`;
+    return `<div class="error-state" role="alert"><h2>${escapeHTML(mensagem)}</h2>`
+        + `<p>${escapeHTML(semAcesso ? (escopo === 'org' ? TEXTO_SEM_ACESSO_ORG : TEXTO_SEM_ACESSO) : (texto || TEXTO_FALHA))}</p>${codigoDoErro(erro)}${botao}</div>`;
+}
+
+// Código curto para o usuário citar ao suporte: status e início do request_id do servidor. Nunca a mensagem nem o corpo.
+function codigoDoErro(erro) {
+    const status = Number.isInteger(erro?.status) ? erro.status : 0;
+    const rid = String(erro?.body?.request_id ?? '').match(/^[0-9a-f]{8}/i)?.[0] || '';
+    const cod = [status ? `Código ${status}` : '', rid].filter(Boolean).join(' · ');
+    return cod ? `<p class="error-codigo">${escapeHTML(cod)}</p>` : '';
+}
+
+/** Carregando é skeleton (o desenho da tela final, DS 2.5), nunca spinner. `o` diz o quê: "Carregando os riscos…". */
+export function renderCarregando(o = '') {
+    const b = (cls) => `<div class="pn-esq ${cls}"></div>`;
+    return `<div class="carregando" role="status"><p class="carregando-texto">Carregando${o ? ` ${escapeHTML(o)}` : ''}…</p>`
+        + `${b('pn-esq-titulo')}${b('pn-esq-texto')}${b('pn-esq-linha')}${b('pn-esq-linha')}${b('pn-esq-linha')}</div>`;
 }
 
 /** A carga principal da tela falhou: limpa as ações do cabeçalho ("Novo…" sobre dado que não carregou) e mostra o erro. */
@@ -453,7 +469,7 @@ export function renderDataTable(columns, rows, options = {}) {
     const emptyMessage = options.emptyState || options.emptyMessage || 'Nenhum registro.';
     if (!rows || rows.length === 0) {
         // emptyHint é texto (a obrigação ou o próximo passo); emptyAction é HTML de botão montado por quem chama.
-        return renderEmptyState({ titulo: emptyMessage, texto: options.emptyHint, acao: options.emptyAction, itens: options.emptyItens });
+        return renderEmptyState({ titulo: emptyMessage, texto: options.emptyHint, acao: options.emptyAction, itens: options.emptyItens, nivel: options.emptyNivel });
     }
 
     // Normalize column headers. `numeric` liga tabular-nums; alinhar à direita

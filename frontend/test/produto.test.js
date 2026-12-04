@@ -403,7 +403,7 @@ describe('sem acesso e links entre módulos', () => {
         try {
             S.user = { role: 'platform_admin', comercial_ativo: true };
             semAcesso(el('c'), 'privacy');
-            expect(el('c').querySelector('h3').textContent).toBe('Nenhum projeto ainda');
+            expect(el('c').querySelector('h2').textContent).toBe('Nenhum projeto ainda');
             // Quem pode criar projeto vê "Novo projeto" (primário) e, com a área comercial ligada, o funil como secundário.
             const links = [...el('c').querySelectorAll('.empty-action a')];
             expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Criar projeto', '/iso?tela=leads'], ['Ver organizações', '/?tela=organizacoes']]);
@@ -420,11 +420,11 @@ describe('sem acesso e links entre módulos', () => {
             // consultor: não abre o funil comercial nem as organizações; fica o texto
             S.user = { role: 'consultor' };
             semAcesso(el('c'), 'n360');
-            expect(el('c').querySelector('h3').textContent).toBe('Nenhum projeto ainda');
+            expect(el('c').querySelector('h2').textContent).toBe('Nenhum projeto ainda');
             expect(el('c').querySelector('a')).toBeNull();
             S.user = { role: 'org_user' };
             semAcesso(el('c'), 'iso');
-            expect(el('c').querySelector('h3').textContent).toBe('Você ainda não tem acesso a um projeto');
+            expect(el('c').querySelector('h2').textContent).toBe('Você ainda não tem acesso a um projeto');
             expect(el('c').textContent).toMatch(/consultoria|administrador/);
             expect(el('c').querySelector('a, button')).toBeNull();
             // Área comercial desligada: "Novo projeto" abre o assistente ali mesmo, para quem cria projeto.
