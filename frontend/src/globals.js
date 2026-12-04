@@ -1666,12 +1666,26 @@ function renderLegalBanner() {
     }
 
 let saindo = false;
+/** A entrada com aviso e "Tentar de novo" quando o boot não alcançou a rede; o token fica guardado. */
+function semConexao() {
+    mostrarEntrada(true);
+    const erro = document.getElementById('login-error');
+    if (!erro) return;
+    erro.textContent = 'Sem conexão. Tente de novo.';
+    erro.style.display = 'block';
+    if (!document.getElementById('boot-retry')) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.id = 'boot-retry'; b.className = 'btn btn-secondary'; b.dataset.action = 'initApp'; b.textContent = 'Tentar de novo';
+        erro.after(b);
+    }
+}
 // A rejeição do fetch abortado roda antes do pagehide: beforeunload cobre a saída por link, voltar e goto; pageshow persistido (bfcache) volta.
 window.addEventListener('pagehide', () => { saindo = true; });
 window.addEventListener('beforeunload', () => { saindo = true; });
 window.addEventListener('pageshow', (ev) => { if (ev.persisted) saindo = false; });
 
 window.initApp = async function initApp() {
+        document.getElementById('boot-retry')?.remove();
         // Domínio antigo (niso, nprivacy): a raiz e o /login saem como arquivo estático antes do Worker, então o app se
         // leva ao endereço canônico (o `app_url` do /health) antes de qualquer outra coisa (inclusive do ?assessment, que
         // segue na query). Fora de domínio antigo não há chamada nenhuma aqui.
@@ -1702,8 +1716,13 @@ window.initApp = async function initApp() {
             }
         } catch (e) {
             // 401: api() já encerrou a sessão com o aviso (codigo 'sessao'). Rede ou 5xx: a saída de sempre.
-            // Página saindo (fetch abortado, `codigo` 'rede' ou 'cancelado') não é sessão morta: sem rede a sessão não se decide.
-            if (e && e.codigo !== 'sessao' && !saindo && !['rede', 'cancelado'].includes(e.codigo)) doLogout();
+            // Página saindo: o fetch abortado não é sessão morta. Sem rede a sessão também não se decide: fica o token e a entrada diz o que
+            // houve, com "Tentar de novo" (ninguém é deslogado por conexão caída). Só 5xx e afins seguem para a saída de sempre.
+            if (e && ['rede', 'cancelado'].includes(e.codigo)) {
+                if (!saindo) semConexao();
+                return;
+            }
+            if (e && e.codigo !== 'sessao' && !saindo) doLogout();
             return;
         }
 

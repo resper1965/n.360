@@ -140,3 +140,18 @@ test('401 real no boot ainda encerra a sessão', async ({ page }) => {
   await expect(page.locator('#login-overlay')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('niso_token'))).toBeNull();
 });
+
+test('rede cai no boot: aviso com "Tentar de novo", token preservado; voltando a rede, entra', async ({ page }) => {
+  const projetos = [PROJETO('p1', 'Cliente Um', ['iso', 'privacy'])];
+  await preparar(page, { role: 'client', client_project_id: 'p1', modulos: ['iso', 'privacy'] }, { projetos });
+  let fora = true;
+  await page.route('**/api/v1/auth/me', (route) => (fora ? route.abort('connectionfailed') : route.fallback()));
+  await page.goto('/login.html');
+  await expect(page.locator('#login-error')).toHaveText('Sem conexão. Tente de novo.');
+  await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('niso_token'))).toBe('e2e-fake-token');
+  await captura(page, 'sem-conexao');
+  fora = false;
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.locator('#header-title')).toHaveText('Início');
+});

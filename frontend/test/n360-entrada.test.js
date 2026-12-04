@@ -191,8 +191,14 @@ describe('marca da aterrissagem (5b)', () => {
     it('falha de rede no /auth/me (fetch abortado ao sair) não derruba a sessão', async () => {
         apiMock.mockImplementation(async (m, url) => { if (url === '/api/v1/auth/me') throw Object.assign(new Error('rede'), { codigo: 'rede' }); return []; });
         const sai = vi.spyOn(window, 'doLogout').mockImplementation(() => {});
+        document.body.insertAdjacentHTML('beforeend', '<p id="login-error" style="display:none"></p>');
         await window.initApp();
         expect(sai).not.toHaveBeenCalled();
+        expect(document.getElementById('login-error').textContent).toBe('Sem conexão. Tente de novo.');
+        expect(document.getElementById('boot-retry').textContent).toBe('Tentar de novo');
+        expect(S.token).toBe('tok');
+        await window.initApp();
+        expect(document.querySelectorAll('#boot-retry')).toHaveLength(1);
     });
     it('página saindo: /auth/me abortado não derruba a sessão', async () => {
         apiMock.mockImplementation(async (m, url) => { if (url === '/api/v1/auth/me') throw new Error('abortado'); return []; });
