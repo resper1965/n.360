@@ -3,7 +3,7 @@ import { S } from './state.js';
 import { atualizarSelos } from './selos-menu.js';
 import { api, API_BASE } from './api.js';
 import { render, navigate } from './router.js';
-import { showToast, openModal, escapeHTML, formatarData } from './ui.js';
+import { showToast, openModal, escapeHTML, formatarData, marcarErro, limparErro } from './ui.js';
 
 // ponytail: o toggle de tema foi removido — o design system da ness. é OLED Dark
 // nativo (design.md §2) e não havia CSS [data-theme], então o controle não fazia
@@ -280,6 +280,8 @@ function sinalizaCredencialInvalida() {
         campos.forEach(el => {
             if (!el) return;
             el.classList.add('is-invalid', 'shake');
+            el.setAttribute('aria-invalid', 'true');
+            el.setAttribute('aria-describedby', 'login-error'); // mensagem geral: não diz qual dos dois campos errou
             setTimeout(() => el.classList.remove('shake'), 300);
         });
         const senha = document.getElementById('login-password');
@@ -288,7 +290,11 @@ function sinalizaCredencialInvalida() {
 
 function limpaSinalDeErro() {
         ['login-email', 'login-password'].forEach(id => {
-            document.getElementById(id)?.classList.remove('is-invalid');
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('is-invalid');
+            el.removeAttribute('aria-invalid');
+            el.removeAttribute('aria-describedby');
         });
     }
 
@@ -461,7 +467,7 @@ window.doLogin = async function doLogin() {
                 document.getElementById('first-login-reset-box').style.display = 'none';
                 document.getElementById('forgot-password-box').style.display = 'none';
                 document.getElementById('mfa-login-box').style.display = 'flex';
-                document.getElementById('mfa-login-error').textContent = '';
+                limparErro(document.getElementById('mfa-login-code'));
                 document.getElementById('mfa-login-code').value = '';
                 document.getElementById('mfa-login-code').focus();
                 iniciaContadorMfa();
@@ -490,9 +496,9 @@ window.doLogin = async function doLogin() {
                 return;
             }
             if (corpo.challengeRequired) mostraDesafio(corpo.challengeSiteKey);
+            // Falha de rede não é credencial errada: não vale tremer o campo.
             err.style.display = 'block';
             err.textContent = e.message;
-            // Falha de rede não é credencial errada: não vale tremer o campo.
             if (e.status === 401) sinalizaCredencialInvalida();
         }
     }
@@ -569,9 +575,9 @@ window.toggleRecoveryCode = function toggleRecoveryCode() {
 
 window.doMfaLogin = async function doMfaLogin() {
         const codigo = (document.getElementById('mfa-login-code').value || '').trim();
-        const err = document.getElementById('mfa-login-error');
-        err.textContent = '';
-        if (!codigo) { err.textContent = 'Informe o código.'; return; }
+        const campo = document.getElementById('mfa-login-code');
+        limparErro(campo);
+        if (!codigo) return marcarErro(campo, 'Informe o código.');
         try {
             paraContadorMfa();
             await api('POST', '/api/v1/auth/mfa/verify', { codigo });
@@ -594,8 +600,8 @@ window.doMfaLogin = async function doMfaLogin() {
             mostrarEntrada(false);
             initApp();
         } catch(e) {
-            err.textContent = e.message;
-            document.getElementById('mfa-login-code').select();
+            marcarErro(campo, e.message);
+            campo.select();
             // O código errado pode ser só o da janela anterior: o contador volta
             // para o usuário saber quanto falta para o próximo.
             if (!usandoRecuperacao) iniciaContadorMfa();
