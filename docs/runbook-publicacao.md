@@ -232,3 +232,5 @@ Nada disto está em código: é configuração do GitHub, do dono.
 9. **Orçamento**: em *Settings → Billing → Spending limits*, definir limite de gasto de Actions (zero = para na
    franquia; o plano B da seção 3 cobre o deploy até o mês virar).
 10. Depois de privado, rever a seção "Portoes de revisao" do `AGENTS.md`.
+
+- **Teste de aceite (04/12/2026):** a variável `GATE_NO_ACTIONS=true` foi criada e um PR só de documentação roda o `gate.yml` no runner; o resultado e a duração medida ficam registrados aqui.
