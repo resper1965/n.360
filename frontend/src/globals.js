@@ -1,4 +1,4 @@
-import { PRODUTOS, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada, projetoDaEntrada, podeVerDadosTitular } from './produto.js';
+import { PRODUTOS, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada, projetoDaEntrada } from './produto.js';
 import { nomeDoMenu } from './rotulos.js';
 import { S } from './state.js';
 import { atualizarSelos } from './selos-menu.js';
@@ -148,8 +148,8 @@ function mostrarEntrada(visivel) {
 }
 window.mostrarEntrada = mostrarEntrada;
 
-// Barra lateral pelo teclado: item (role=link) e rótulo de grupo (role=button) são div com tabindex; Enter e Espaço
-// viram o clique, que a delegação despacha.
+// Barra lateral pelo teclado: o item é um link real (Enter nativo); o rótulo de grupo (role=button) é div com tabindex, e Enter e
+// Espaço viram o clique, que a delegação despacha.
 document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const alvo = e.target && e.target.closest ? e.target.closest('.sidebar-nav[tabindex], .sidebar-label[tabindex]') : null;
@@ -768,11 +768,12 @@ window.updateActiveProjectWidget = function updateActiveProjectWidget() {
             updateSidebarProjectSelector();
         }
         // Item que precisa de projeto fica desabilitado, com a explicação, enquanto não há um escolhido (UX-T09).
+        // No n.360 os itens ficam ativos: a tela pergunta qual projeto (router, `projetoPendente`).
         ['nav-seguranca-projeto', 'nav-audit-trail'].forEach((id) => {
             const el = document.getElementById(id);
             if (!el) return;
-            if (S.activeProject) el.removeAttribute('aria-disabled'); else el.setAttribute('aria-disabled', 'true');
-            if (S.activeProject) el.removeAttribute('title'); else el.title = 'Escolha um projeto para abrir esta tela.';
+            const desabilitar = !S.activeProject && produtoAtual() !== 'n360';
+            if (desabilitar) { el.setAttribute('aria-disabled', 'true'); el.title = 'Escolha um projeto para abrir esta tela.'; } else { el.removeAttribute('aria-disabled'); el.removeAttribute('title'); }
         });
         atualizarLinkCruzado();
         atualizarSeletorDeModulo();
@@ -1058,9 +1059,8 @@ window.updateHeaderUser = function updateHeaderUser() {
             const el = document.getElementById(id);
             if (el) el.style.display = comercial ? '' : 'none';
         });
-        // Dados de titular (D-31): só quem a rota aceita (src/routes/data-subject.ts); aos demais o item levaria a um 403.
-        const navDadosTitular = document.getElementById('nav-dados-titular');
-        if (navDadosTitular) navDadosTitular.dataset.semItem = podeVerDadosTitular(S.user) ? '' : '1';
+        // "Dados de titular" abre o catálogo de categorias de dados do projeto (GET /catalogos/dados, de quem lê o projeto), não a rota
+        // /data-subject (que consulta dados de um titular e fica na tela Titular e pedidos): o item vale para todos os papéis.
         // Um nome por item: o da tela é o do menu (rotulos.js, nomeDoMenu).
         document.querySelectorAll('.sidebar-nav[id^="nav-"] .sidebar-nav-text').forEach((t) => { const n = nomeDoMenu(t.parentElement.id, S.user); if (n) t.textContent = n; });
         const navLevantamentos = document.getElementById('nav-assessments');
@@ -1259,7 +1259,7 @@ window.abrirAviso = async function abrirAviso(n) {
         if (n.action_type && n.target_id) {
             const actionType = n.action_type;
             const targetId = n.target_id;
-            const projectId = S.activeProject ? S.activeProject.id : (S.projects && S.projects[0] ? S.projects[0].id : '');
+            const projectId = S.activeProject ? S.activeProject.id : '';
 
             if (actionType === 'open_finding') {
                 navigate('capa');
@@ -1457,6 +1457,7 @@ window.loadProjects = async function loadProjects() {
         // Só os projetos que têm o módulo do caminho (n.iso ou n.privacy); no início do n.360, todos. O servidor trava de qualquer jeito.
         const todos = await api('GET', '/api/v1/projects');
         S.projects = projetosDoProduto(todos);
+        S.todosProjetos = Array.isArray(todos) ? todos : []; // o seletor de módulo olha todos; o de projeto, só os do módulo
         S.totalProjetos = Array.isArray(todos) ? todos.length : undefined; // zero de verdade: a entrada guiada do semAcesso
         // O projeto ativo guardado sai se é de OUTRO módulo ou não está na lista (falha da lista não apaga a escolha).
         // Também sai o que não está na lista: o lembrado de outra pessoa que usou este navegador.
@@ -1770,7 +1771,7 @@ window.initApp = async function initApp() {
             S.view = 'sem-acesso-produto';
             semAcesso(document.getElementById('content'));
         } else if (doHub) {
-            if (!S.activeProject && (S.projects || []).length) { S.activeProject = S.projects[0]; S.currentProject = S.projects[0]; updateActiveProjectWidget(); }
+            { const unico = projetoDaEntrada(S.activeProject, S.projects); if (unico && !S.activeProject) { S.activeProject = unico; S.currentProject = unico; updateActiveProjectWidget(); } }
             if (doHub.aviso) await window.abrirAviso(doHub.aviso);
             else {
                 if (doHub.aba) S.titularAba = doHub.aba;
@@ -1778,7 +1779,7 @@ window.initApp = async function initApp() {
                 if (doHub.filtro) navigate(doHub.tela, { filtroPainel: doHub.filtro }); else navigate(doHub.tela);
             }
         } else if (S.bancadaAlvo) {
-            if (!S.activeProject && (S.projects || []).length) { S.activeProject = S.projects[0]; S.currentProject = S.projects[0]; updateActiveProjectWidget(); }
+            { const unico = projetoDaEntrada(S.activeProject, S.projects); if (unico && !S.activeProject) { S.activeProject = unico; S.currentProject = unico; updateActiveProjectWidget(); } }
             navigate('project-detail');
         } else if (produto === 'privacy' || produto === 'ot') {
             const entrada = projetoDaEntrada(S.activeProject, S.projects);

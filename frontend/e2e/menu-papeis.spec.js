@@ -11,19 +11,20 @@ const PAPEIS = [
   ['leitor', { role: 'client', client_project_id: 'proj-e2e' }],
 ];
 
-async function preparar(page, extra) {
+async function preparar(page, extra, { projetos = [PROJETO], ativo = PROJETO, chamadas = [] } = {}) {
   const user = { id: 'u1', email: 'pessoa@exemplo.test', name: 'A. Usuário', modulos: ['iso', 'privacy', 'ot'], ...extra };
   await servirShell(page);
   await page.addInitScript(([u, p]) => {
     localStorage.setItem('niso_token', 'e2e-fake-token');
     localStorage.setItem('niso_user', JSON.stringify(u));
-    localStorage.setItem('niso_activeProject', JSON.stringify(p));
-  }, [user, PROJETO]);
+    if (p) localStorage.setItem('niso_activeProject', JSON.stringify(p));
+  }, [user, ativo]);
   await page.route('**/api/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     const json = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+    if (/^\/api\/v1\/projects\/[^/]+\//.test(path)) chamadas.push(`${route.request().method()} ${path}`);
     if (path === '/api/v1/auth/me') return json({ user });
-    if (path === '/api/v1/projects' && route.request().method() === 'GET') return json([PROJETO]);
+    if (path === '/api/v1/projects' && route.request().method() === 'GET') return json(projetos);
     if (path.endsWith('/ot/permissoes')) return json({ editar: false, criar_lote: false, aprovar_lote: false, ver_sondas: false, gestor: false, leitor: true, tecnico: false, acao_corretiva: false, tela_inicial: 'painel' });
     return json(route.request().method() === 'GET' ? [] : { ok: true });
   });
@@ -50,13 +51,6 @@ for (const [nome, extra] of PAPEIS) {
   });
 }
 
-test('leitor e colaborador não veem "Dados de titular"; o consultor vê', async ({ page }) => {
-  await preparar(page, { role: 'client', client_project_id: 'proj-e2e' });
-  await page.goto('/privacy');
-  await expect(page.locator('#sidebar-user-name')).toHaveText('A. Usuário');
-  expect((await itensVisiveis(page)).map((i) => i.id)).not.toContain('nav-dados-titular');
-});
-
 test('módulo atual sempre à vista na barra lateral: do n.privacy chega ao n.ot por qualquer tela', async ({ page }) => {
   await preparar(page, { role: 'consultor' });
   await page.goto('/privacy?tela=ropa');
@@ -67,7 +61,7 @@ test('módulo atual sempre à vista na barra lateral: do n.privacy chega ao n.ot
   await expect(page).toHaveURL(/\/ot$/);
   await expect(page.getByRole('navigation', { name: 'Módulo' }).getByRole('link', { name: 'n.ot' })).toHaveAttribute('aria-current', 'page');
   // o logo leva ao Início do n.360
-  await expect(page.getByRole('link', { name: 'Início do n.360' })).toHaveAttribute('href', '/');
+  await expect(page.locator('#sidebar-logo-mark')).toHaveAttribute('href', '/');
 });
 
 test('menu e sino operáveis por teclado', async ({ page }) => {
@@ -98,4 +92,38 @@ test('375 px: a gaveta traz o módulo e os itens como links', async ({ page }) =
   await expect(page.getByRole('navigation', { name: 'Módulo' })).toBeVisible();
   await expect.poll(async () => (await page.locator('#sidebar').boundingBox()).x).toBe(0); // a gaveta terminou de entrar
   await page.screenshot({ path: process.env.PW_SHOT ? `${process.env.PW_SHOT}-375.png` : 'test-results/menu-375.png' });
+});
+
+test('vários projetos e nenhum ativo: nenhuma tela lê nem grava em projeto não escolhido, nem por ?tela=', async ({ page }) => {
+  const chamadas = [];
+  const outro = { ...PROJETO, id: 'proj-2', client_name: 'Cliente Dois', project_name: 'Projeto Dois' };
+  await preparar(page, { role: 'consultor' }, { projetos: [PROJETO, outro], ativo: null, chamadas });
+  await page.goto('/privacy?tela=importacao');
+  await expect(page.locator('#sidebar-user-name')).toHaveText('A. Usuário');
+  await expect(page.locator('#tenant-name')).toHaveText('Nenhum projeto escolhido');
+  await expect(page.locator('#content')).toContainText('Escolha qual abrir');
+  for (const tela of ['partes', 'terceiros', 'titular', 'ropa', 'documentos']) {
+    await page.goto(`/privacy?tela=${tela}`);
+    await expect(page.locator('#content')).toContainText('Escolha qual abrir');
+  }
+  // o menu também: nenhuma chamada a /projects/<id>/... antes da escolha
+  await page.locator('#nav-areas').dispatchEvent('click'); // grupo recolhido: o clique é o da delegação
+  await expect(page.locator('#content')).toContainText('Escolha qual abrir');
+  expect(chamadas).toEqual([]);
+  // escolhido o projeto, a tela abre e só então há chamadas ao projeto
+  await page.selectOption('#sidebar-project-select', 'proj-2');
+  await expect(page.locator('#tenant-name')).toHaveText('Projeto Dois');
+  await expect.poll(() => chamadas.length).toBeGreaterThan(0);
+  expect(chamadas.every((c) => c.includes('/projects/proj-2/'))).toBe(true);
+});
+
+test('n.360: Segurança do projeto abre e pergunta qual projeto; Ctrl abre pelo ?tela=', async ({ page }) => {
+  const chamadas = [];
+  const outro = { ...PROJETO, id: 'proj-2' };
+  await preparar(page, { role: 'consultor' }, { projetos: [PROJETO, outro], ativo: null, chamadas });
+  await page.goto('/login.html?tela=seguranca-projeto');
+  await expect(page.locator('#header-title')).toHaveText('Escolha um projeto');
+  expect(chamadas).toEqual([]);
+  await page.goto('/login.html?tela=audit-trail');
+  await expect(page.locator('#header-title')).toHaveText('Escolha um projeto');
 });

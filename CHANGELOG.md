@@ -16,9 +16,9 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 - **Itens como links (UX-T20):** os itens do menu são `<a href="?tela=...">`, com `aria-current="page"` no ativo; clique simples navega pela interface, Ctrl/Cmd abre em nova aba; o logo é link para o Início do n.360.
 - **Sino (UX-T19):** `<button>` com `aria-expanded` e `aria-controls`; Esc fecha e devolve o foco ao sino.
-- **Menu por papel (UX-T09, D-31):** "Dados de titular" só aparece a quem a rota aceita (platform_admin, consultor, gestor do cliente e admin da organização direta); "Segurança do projeto" e "Trilha de auditoria" ficam desabilitados, com a explicação, enquanto não há projeto escolhido.
-- **Módulo na barra lateral (E-3):** o seletor `n.iso | n.privacy | n.ot` aparece em toda tela de módulo (a decisão de 19/10 de mostrá-lo só no Painel fica revogada) e lista os módulos da pessoa em qualquer projeto dela.
-- **Projeto (E-3):** com vários projetos e nenhum ativo, o módulo pergunta qual (em vez de abrir o primeiro sem aviso); no Início do n.360 o seletor de projeto some, porque cada projeto tem a sua linha "Abrir".
+- **Menu por papel (UX-T09, D-31):** "Segurança do projeto" e "Trilha de auditoria" ficam desabilitados nos módulos (o clique abre o seletor de projeto) enquanto não há projeto escolhido; no n.360 a tela pergunta qual. "Dados de titular" segue para todos: abre o catálogo de categorias de dados, não a consulta de titular.
+- **Módulo na barra lateral (E-3):** o seletor `n.iso | n.privacy | n.ot` aparece em toda tela de módulo (a decisão de 19/10 de mostrá-lo só no Painel fica revogada) e lista os módulos da pessoa em qualquer projeto dela. Os links abrem a tela certa em nova aba (`?ot=`, `aba=consentimentos`, Segurança do projeto e Trilha de auditoria no n.360).
+- **Projeto (E-3):** com vários projetos e nenhum ativo, nenhuma tela de projeto abre (nem por `?tela=`): o roteador pergunta qual, em vez de ler e gravar no primeiro da lista; no Início do n.360 o seletor de projeto some, porque cada projeto tem a sua linha "Abrir".
 - **Glossário (D-02 fase 1):** um nome por item, o mesmo no menu e na tela: "Agentes", "Usuários" (gestor do cliente: "Equipe"), "Identidade da consultoria" (organização direta: "Identidade da organização"), "Modelos de fornecedor" (cabia mal em 24 caracteres).
 - Fica para a fase 2 da D-02 (reagrupar o menu) e para a Etapa 7 (permissões no servidor).
 

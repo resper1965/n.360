@@ -1,6 +1,6 @@
 import { S } from './state.js';
 import { renderCarregando, falhaDeCarga } from './ui.js';
-import { produtoAtual, TELAS_DO_HUB, moduloPara, enderecoNoModulo, aliasDaTela, irPara, semAcesso, abrirGrupo, limparFichaDoEndereco, FICHAS_NO_ENDERECO, atualizarSeletorDeModulo } from './produto.js';
+import { produtoAtual, TELAS_DO_HUB, moduloPara, enderecoNoModulo, aliasDaTela, irPara, semAcesso, abrirGrupo, limparFichaDoEndereco, FICHAS_NO_ENDERECO, atualizarSeletorDeModulo, projetoPendente } from './produto.js';
 
 /** Telas da área comercial: somem com o interruptor desligado (o servidor responde 404 às rotas delas). */
 export const TELAS_COMERCIAIS = ['comercial', 'leads', 'assessments', 'assessment-detail', 'proposals', 'catalogo', 'config-comercial', 'settings'];
@@ -53,7 +53,7 @@ export     function navigate(view, data) {
         if (targetView === 'project-detail') S.jornadaAba = (data && data.jornadaAba) || (alias && alias.jornadaAba) || 'trabalho';
         S.view = targetView;
         if (data) Object.assign(S, data);
-        atualizarSeletorDeModulo(); // só aparece no Painel do módulo
+        atualizarSeletorDeModulo(); // na barra lateral, em toda tela de módulo
         
         // Update active states in sidebar. aria-current expõe a página atual a
         // leitores de tela — antes o estado ativo era só cor (invisível para AT).
@@ -116,7 +116,9 @@ export     function navigate(view, data) {
     const SEM_VIEW = Symbol('sem-view');
 
     function desenharTela(c, h, a) {
-        
+        // Sem projeto escolhido a tela não lê nem grava em outro: pergunta qual (E-3; antes caía em `S.projects[0]`).
+        if (projetoPendente()) { h.textContent = 'Escolha um projeto'; a.innerHTML = ''; c.innerHTML = window.renderSemProjeto('Você tem vários projetos. Escolha qual abrir para continuar.'); return; }
+
         // Entradas: o painel (views/painel.js) no n.360 (inicio), no n.iso (dashboard) e no n.privacy (encarregado).
         if (S.view === 'inicio') return renderInicio(c, h, a);
         else if (S.view === 'dashboard') return renderDashboard(c, h, a);

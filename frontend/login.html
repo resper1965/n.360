@@ -273,7 +273,7 @@
 
     <nav class="sidebar" id="sidebar" aria-label="Navegação principal">
         <div class="sidebar-logo">
-            <a class="sidebar-logo-mark" id="sidebar-logo-mark" href="/" aria-label="Início do n.360">n<span style="color:var(--accent)">.</span><span class="brand-tail">iso</span></a>
+            <a class="sidebar-logo-mark" id="sidebar-logo-mark" href="/" title="Início do n.360">n<span style="color:var(--accent)">.</span><span class="brand-tail">iso</span></a>
             <button type="button" class="sidebar-toggle" id="toggle-sidebar" data-action="toggleSidebar" aria-label="Recolher navegação" aria-expanded="true" title="Recolher"><span id="toggle-sidebar-svg" aria-hidden="true">&#171;</span></button>
         </div>
         <div id="sidebar-project-selector-container">
@@ -299,53 +299,53 @@
             </a>
             <div role="group" id="grupo-ot-operacao" aria-labelledby="secao-ot-operacao" hidden>
             <div class="sidebar-secao" id="secao-ot-operacao" hidden>Operação</div>
-            <a class="sidebar-nav" href="?tela=ot" id="nav-ot-painel" data-action="otTela" data-args='["painel"]' hidden>
+            <a class="sidebar-nav" href="?ot=painel" id="nav-ot-painel" data-action="otTela" data-args='["painel"]' hidden>
                 <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                 <span class="sidebar-nav-text">Painel</span>
             </a>
-            <a class="sidebar-nav" href="?tela=ot" id="nav-ot-sites" data-action="otTela" data-args='["sites"]' hidden>
+            <a class="sidebar-nav" href="?ot=sites" id="nav-ot-sites" data-action="otTela" data-args='["sites"]' hidden>
                 <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
                 <span class="sidebar-nav-text">Sites</span>
             </a>
-            <a class="sidebar-nav" href="?tela=ot" id="nav-ot-desvios" data-action="otTela" data-args='["desvios"]' hidden>
+            <a class="sidebar-nav" href="?ot=desvios" id="nav-ot-desvios" data-action="otTela" data-args='["desvios"]' hidden>
                 <svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg>
                 <span class="sidebar-nav-text">Desvios</span>
             </a>
-            <a class="sidebar-nav" href="?tela=ot" id="nav-ot-assessment" data-action="otTela" data-args='["assessment"]' hidden>
+            <a class="sidebar-nav" href="?ot=assessment" id="nav-ot-assessment" data-action="otTela" data-args='["assessment"]' hidden>
                 <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>
                 <span class="sidebar-nav-text">Assessment RO-CB.BR.01</span>
             </a>
-            <a class="sidebar-nav" href="?tela=ot" id="nav-ot-relatorios" data-action="otTela" data-args='["relatorios"]' hidden>
+            <a class="sidebar-nav" href="?ot=relatorios" id="nav-ot-relatorios" data-action="otTela" data-args='["relatorios"]' hidden>
                 <svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
                 <span class="sidebar-nav-text">Relatórios</span>
             </a>
             </div>
             <div role="group" id="grupo-ot-implantacao" aria-labelledby="secao-ot-implantacao" hidden>
             <div class="sidebar-secao" id="secao-ot-implantacao" hidden>Implantação</div>
-            <a class="sidebar-nav" href="?tela=ot" id="nav-ot-implantacao" data-action="otTela" data-args='["implantacao"]' hidden>
+            <a class="sidebar-nav" href="?ot=implantacao" id="nav-ot-implantacao" data-action="otTela" data-args='["implantacao"]' hidden>
                 <svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>
                 <span class="sidebar-nav-text">Sites em implantação</span>
             </a>
             </div>
             <div role="group" id="grupo-ot-configuracao" aria-labelledby="secao-ot-configuracao" hidden>
             <div class="sidebar-secao" id="secao-ot-configuracao" hidden>Configuração</div>
-            <a class="sidebar-nav" href="?tela=ot" id="nav-ot-acessos" data-action="otTela" data-args='["acessos"]' hidden>
+            <a class="sidebar-nav" href="?ot=acessos" id="nav-ot-acessos" data-action="otTela" data-args='["acessos"]' hidden>
                 <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9"/><path d="M16 7l3 3"/></svg>
                 <span class="sidebar-nav-text">Acessos de técnicos</span>
             </a>
-            <a class="sidebar-nav" href="?tela=ot" id="nav-ot-sondas" data-action="otTela" data-args='["sondas"]' hidden>
+            <a class="sidebar-nav" href="?ot=sondas" id="nav-ot-sondas" data-action="otTela" data-args='["sondas"]' hidden>
                 <svg viewBox="0 0 24 24"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>
                 <span class="sidebar-nav-text">Sondas</span>
             </a>
-            <a class="sidebar-nav" href="?tela=ot" id="nav-ot-agente" data-action="otTela" data-args='["agente"]' hidden>
+            <a class="sidebar-nav" href="?ot=agente" id="nav-ot-agente" data-action="otTela" data-args='["agente"]' hidden>
                 <svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="2"/><path d="M12 7V3"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/></svg>
                 <span class="sidebar-nav-text">Agente de coleta</span>
             </a>
-            <a class="sidebar-nav" href="?tela=ot" id="nav-ot-integracao" data-action="otTela" data-args='["integracao"]' hidden>
+            <a class="sidebar-nav" href="?ot=integracao" id="nav-ot-integracao" data-action="otTela" data-args='["integracao"]' hidden>
                 <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
                 <span class="sidebar-nav-text">Integração ness.OS</span>
             </a>
-            <a class="sidebar-nav" href="?tela=ot" id="nav-ot-fornecedores" data-action="otTela" data-args='["fornecedores"]' hidden>
+            <a class="sidebar-nav" href="?ot=fornecedores" id="nav-ot-fornecedores" data-action="otTela" data-args='["fornecedores"]' hidden>
                 <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg>
                 <span class="sidebar-nav-text">Fornecedores de OT</span>
             </a>
@@ -521,7 +521,7 @@
                     <span class="sidebar-nav-text">Incidentes</span>
                     <span class="sidebar-selo" id="selo-incidentes" role="img" hidden></span>
                 </a>
-                <a class="sidebar-nav group-project-only" href="?tela=titular" id="nav-consentimentos" data-action="abrirAbaTitular" data-args='["consentimentos"]' style="display:none">
+                <a class="sidebar-nav group-project-only" href="?tela=titular&amp;aba=consentimentos" id="nav-consentimentos" data-action="abrirAbaTitular" data-args='["consentimentos"]' style="display:none">
                     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
                     <span class="sidebar-nav-text">Consentimentos</span>
                 </a>

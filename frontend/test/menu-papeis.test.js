@@ -5,7 +5,7 @@ import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 vi.mock('../src/api.js', () => ({ api: vi.fn(async () => []), API_BASE: 'http://api.test', cabecalhosAuth: () => ({}) }));
 
 import { S } from '../src/state.js';
-import { aplicarCasca, atualizarSeletorDeModulo, projetoDaEntrada, podeVerDadosTitular } from '../src/produto.js';
+import { aplicarCasca, atualizarSeletorDeModulo, projetoDaEntrada, projetoPendente, telaPedida, pedidoDoHub } from '../src/produto.js';
 import { nomeDoMenu } from '../src/rotulos.js';
 import { initDelegation } from '../src/delegation.js';
 
@@ -30,6 +30,7 @@ const montar = (caminho, role, extra = {}) => {
     aplicarCasca(caminho === '/privacy' ? 'privacy' : caminho === '/iso' ? 'iso' : 'n360');
     S.user = { id: 'u', role, ...extra };
     S.projects = [];
+    S.todosProjetos = [];
     S.activeProject = null;
     window.updateHeaderUser();
 };
@@ -40,9 +41,10 @@ describe('5a.2: menu como links e sino como botão', () => {
         document.body.innerHTML = corpo;
         const itens = [...document.querySelectorAll('.sidebar-nav')];
         expect(itens.length).toBeGreaterThan(60);
-        for (const i of itens) { expect(i.tagName, i.id).toBe('A'); expect(i.getAttribute('href'), i.id).toMatch(/^(\/|\?tela=)/); }
+        for (const i of itens) { expect(i.tagName, i.id).toBe('A'); expect(i.getAttribute('href'), i.id).toMatch(/^(\/|\?tela=|\?ot=)/); }
         expect(el('nav-capa').getAttribute('href')).toBe('?tela=capa');
         expect(el('sidebar-logo-mark').getAttribute('href')).toBe('/');
+        expect(el('sidebar-logo-mark').title).toBe('Início do n.360');
     });
     it('clique simples navega pela interface (sem recarregar); Ctrl abre em nova aba', () => {
         document.body.innerHTML = corpo;
@@ -74,31 +76,61 @@ describe('5a.2: menu como links e sino como botão', () => {
 });
 
 describe('5a.1: o menu só oferece o que o papel alcança', () => {
-    it('item de projeto fica desabilitado, com a explicação, até haver projeto', () => {
-        montar('/', 'consultor');
+    it('módulo: item de projeto desabilitado, com a explicação, até haver projeto; o clique abre o seletor de projeto', () => {
+        montar('/iso', 'consultor');
         window.updateActiveProjectWidget();
         for (const id of ['nav-seguranca-projeto', 'nav-audit-trail']) {
             expect(el(id).getAttribute('aria-disabled'), id).toBe('true');
             expect(el(id).title).toMatch(/Escolha um projeto/);
         }
-        window.showToast = vi.fn();
-        const c = new MouseEvent('click', { bubbles: true, cancelable: true });
-        el('nav-audit-trail').dispatchEvent(c);
-        expect(window.showToast).toHaveBeenCalled();
+        window.openActiveProjectModal = vi.fn();
+        el('nav-audit-trail').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        expect(window.openActiveProjectModal).toHaveBeenCalled();
         S.activeProject = { id: 'p1', modulos: ['iso'] };
         window.updateActiveProjectWidget();
         expect(el('nav-audit-trail').hasAttribute('aria-disabled')).toBe(false);
         expect(el('nav-audit-trail').hasAttribute('title')).toBe(false);
     });
-    it('Dados de titular só a quem a rota aceita (D-31)', () => {
-        for (const role of ['platform_admin', 'consultor', 'org_admin']) expect(podeVerDadosTitular({ role }), role).toBe(true);
-        expect(podeVerDadosTitular({ role: 'consultoria_admin', org_tipo: 'direta' })).toBe(true);
-        for (const role of ['consultoria_admin', 'org_user', 'client', 'comercial', 'stakeholder']) expect(podeVerDadosTitular({ role }), role).toBe(false);
-        expect(podeVerDadosTitular(null)).toBe(false);
-        montar('/privacy', 'client');
-        expect(el('nav-dados-titular').dataset.semItem).toBe('1');
+    it('n.360: os dois itens ficam ativos; a tela pergunta qual projeto', () => {
+        montar('/', 'consultor');
+        window.updateActiveProjectWidget();
+        expect(el('nav-audit-trail').hasAttribute('aria-disabled')).toBe(false);
+    });
+    it('com vários projetos e nenhum ativo, a tela de projeto não abre (nada de S.projects[0] em silêncio)', () => {
         montar('/privacy', 'consultor');
-        expect(el('nav-dados-titular').dataset.semItem).toBe('');
+        S.projects = [{ id: 'a' }, { id: 'b' }];
+        expect(projetoPendente('importacao', 'privacy')).toBe(true);
+        expect(projetoPendente('meus-pedidos', 'privacy')).toBe(false);
+        S.projects = [{ id: 'a' }];
+        expect(projetoPendente('importacao', 'privacy')).toBe(false);
+        S.projects = [{ id: 'a' }, { id: 'b' }];
+        S.activeProject = S.projects[1];
+        expect(projetoPendente('importacao', 'privacy')).toBe(false);
+        S.activeProject = null;
+        expect(projetoPendente('audit-trail', 'n360')).toBe(true);
+        expect(projetoPendente('users', 'n360')).toBe(false);
+    });
+    it('Dados de titular abre o catálogo do projeto: o item vale para todos os papéis', () => {
+        for (const role of ['consultoria_admin', 'client', 'org_user']) {
+            montar('/privacy', role);
+            expect(el('nav-dados-titular').dataset.semItem, role).toBeUndefined();
+        }
+    });
+    it('hrefs levam à tela certa em nova aba (n.ot, Consentimentos) e o hub aceita as telas de projeto', () => {
+        document.body.innerHTML = corpo;
+        expect(el('nav-ot-sites').getAttribute('href')).toBe('?ot=sites');
+        expect(el('nav-ot-fornecedores').getAttribute('href')).toBe('?ot=fornecedores');
+        expect(el('nav-consentimentos').getAttribute('href')).toBe('?tela=titular&aba=consentimentos');
+        ir('/privacy?tela=titular&aba=consentimentos');
+        S.user = { role: 'consultor' };
+        expect(pedidoDoHub()).toMatchObject({ tela: 'titular', aba: 'consentimentos' });
+        montar('/', 'consultor');
+        S.activeProject = { id: 'p1', modulos: ['iso'] };
+        window.updateActiveProjectWidget();
+        ir('/?tela=audit-trail');
+        expect(telaPedida()).toBe('audit-trail');
+        ir('/?tela=seguranca-projeto');
+        expect(telaPedida()).toBe('seguranca-projeto');
     });
 });
 
@@ -114,7 +146,14 @@ describe('5a.3: módulo na barra lateral', () => {
         expect(nav.parentElement.id).toBe('sidebar');
         expect(nav.previousElementSibling.id).toBe('sidebar-project-selector-container');
         expect([...nav.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('aria-current')])).toEqual([['n.iso', null], ['n.privacy', 'page'], ['n.ot', null]]);
+        // o seletor de projeto é filtrado pelo módulo atual; o de módulo olha todos os projetos da pessoa
+        S.todosProjetos = [{ id: 'a', modulos: ['privacy'] }, { id: 'b', modulos: ['ot'] }];
         S.projects = [S.projects[0]];
+        atualizarSeletorDeModulo();
+        expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['n.privacy', 'n.ot']);
+        expect(nav.querySelector('a[aria-current]').title).toBe('');
+        expect(nav.querySelectorAll('a')[1].title).toMatch(/não tem o n\.ot/);
+        S.todosProjetos = [];
         atualizarSeletorDeModulo();
         expect(nav.hidden).toBe(true);
         S.projects = [{ id: 'a', modulos: ['iso', 'privacy'] }];

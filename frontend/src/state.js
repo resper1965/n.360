@@ -32,7 +32,7 @@ export     const S = {
         token: localStorage.getItem('niso_token') || null,
         user: safeParse('niso_user', isUser),
         activeProject: safeParse('niso_activeProject', hasId),
-        leads: [], assessments: [], projects: [], controls: [],
+        leads: [], assessments: [], projects: [], todosProjetos: [], controls: [],
         currentLead: null, currentAssessment: null, currentProject: safeParse('niso_activeProject', hasId),
         currentBlock: 1, blockAnswers: {},
         editingPhase: null,

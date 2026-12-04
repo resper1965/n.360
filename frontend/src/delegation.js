@@ -57,8 +57,8 @@ function makeDispatcher(attr) {
     if (attr === 'data-action' && el.matches('a.sidebar-nav')) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
       e.preventDefault();
-      // Item de projeto sem projeto escolhido: explica em vez de abrir uma tela vazia.
-      if (el.getAttribute('aria-disabled') === 'true') { if (typeof window.showToast === 'function') window.showToast(el.title || 'Escolha um projeto para abrir esta tela.', 'info'); return; }
+      // Item de projeto sem projeto escolhido: leva ao seletor de projeto em vez de abrir uma tela vazia.
+      if (el.getAttribute('aria-disabled') === 'true') { if (typeof window.openActiveProjectModal === 'function') window.openActiveProjectModal(); return; }
     }
     if (el.hasAttribute('data-stop')) e.stopPropagation();
     if (el.hasAttribute('data-prevent')) e.preventDefault();
