@@ -4,7 +4,7 @@
 
 **Objetivo:** corrigir os achados de severidade crítica, alta e média da auditoria de UX/UI do n.360, alinhados ao NESS Design System 2.5, em 9 PRs.
 
-**Arquitetura:** uma etapa por módulo ou camada; cada etapa é um PR com um implementador, uma revisão independente com Chrome real, uma rodada do Codex e um gate. Etapas de módulos diferentes andam em paralelo (2 PRs abertos).
+**Arquitetura:** uma etapa por módulo ou camada; cada etapa é um PR. Dentro da etapa, grupos de tarefas com arquivos disjuntos rodam em paralelo em modelos rápidos (`sonnet` e `haiku`); a etapa inteira passa por uma revisão independente (`opus`) com Chrome real, uma rodada do Codex e um gate. Etapas de módulos diferentes andam em paralelo (2 PRs abertos).
 
 **Stack:** Cloudflare Worker (Hono) + D1; frontend em JS puro com Vite; testes com Vitest (`frontend/test`, `test/`) e Playwright (`frontend/e2e`); gate em `scripts/ci/gate.sh`.
 
@@ -42,17 +42,18 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 |---|---|
 | Dono | Cria a variável `GATE_NO_ACTIONS` (Etapa 0); grava `gate/local` enquanto o Actions estiver desligado; decide os padrões marcados "dono confirma"; segura os merges de outras frentes na `main` enquanto houver PR de UX em gate |
 | Agente coordenador | Despacha implementador e revisor, roda o gate local quando o Actions estiver desligado, abre o PR, responde ao Codex, faz o squash-merge e confere o deploy |
-| Implementador (subagente) | Escreve o plano da etapa e implementa em worktree própria, com TDD e um commit por tarefa |
-| Revisor (subagente opus) | Lê o diff, prova no Chrome o que é visual, roda a suíte e responde "aprovado" ou "bloqueado" |
+| Planejador da etapa (subagente `sonnet`) | Confere cada `arquivo:linha` no código atual e escreve o plano da etapa com os grupos paralelos |
+| Implementadores (subagentes `sonnet` e `haiku`, em paralelo) | Cada um implementa um grupo de tarefas em worktree própria, com TDD e um commit por tarefa |
+| Revisor (subagente `opus`, um por etapa) | Lê o diff da etapa inteira, prova no Chrome o que é visual, avalia usabilidade e clareza de operação, roda a suíte e responde "aprovado" ou "bloqueado" |
 
 ## 3. Rito de cada etapa
 
 1. **Worktree e branch.** `cd /home/user/n.360 && git fetch origin main && git worktree add /home/user/wt-ux-<n> -b claude/ux-etapa-<n>-<nome> origin/main`; ligar `node_modules` e `frontend/node_modules` por symlink a `/home/user/n.360`.
-2. **Plano da etapa.** O implementador lê a especificação dos itens (IDs da seção 5 abaixo), confere cada `arquivo:linha` no código atual e escreve `docs/superpowers/plans/AAAA-MM-DD-ux-etapa-<n>-<nome>.md` com passos de código e de teste.
-3. **Implementação.** TDD: teste que falha, correção, teste que passa, commit. Testes de fonte usam `import.meta.glob(..., { query: '?raw', eager: true })`. Vitest sempre com `--maxWorkers=2`, uma execução por vez. Suíte inteira do frontend verde (`cd frontend && npx vitest run --maxWorkers=2`) e os testes de servidor dos arquivos tocados (`npx vitest run test/<arquivo> --maxWorkers=2`). E2E dos specs tocados: `cd frontend && npx vite build && CI=1 npx playwright test e2e/<spec> --workers=1`.
+2. **Plano da etapa.** O planejador (`sonnet`) lê a especificação dos itens (IDs da seção 5 abaixo), confere cada `arquivo:linha` no código atual e escreve `docs/superpowers/plans/AAAA-MM-DD-ux-etapa-<n>-<nome>.md` com passos de código e de teste.
+3. **Implementação em paralelo** (seção 3.1: um subagente por grupo, todos despachados juntos). TDD: teste que falha, correção, teste que passa, commit. Testes de fonte usam `import.meta.glob(..., { query: '?raw', eager: true })`. Vitest sempre com `--maxWorkers=2`, uma execução por vez. Suíte inteira do frontend verde (`cd frontend && npx vitest run --maxWorkers=2`) e os testes de servidor dos arquivos tocados (`npx vitest run test/<arquivo> --maxWorkers=2`). E2E dos specs tocados: `cd frontend && npx vite build && CI=1 npx playwright test e2e/<spec> --workers=1`.
 4. **Commits.** Cada mensagem termina com `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>` e `Claude-Session: https://claude.ai/code/session_01UEbxiCMkH9iY67oGxibHpT`. Conferir `git branch --show-current` antes de cada commit e push; push com `git push -u origin <branch>`.
 5. **PR aberto como pronto** logo que a suíte passa, para o Codex revisar em paralelo com o revisor: `gh api -X POST repos/resper1965/n.360/pulls -f title=... -f head=<branch> -f base=main -F draft=true -F body=@<arquivo>` e em seguida `gh api -X POST repos/resper1965/n.360/pulls/<n>/ccr/ready_for_review`; assinar com `subscribe_pr_activity`. O corpo segue `.github/pull_request_template.md` e termina com `🤖 Generated with [Claude Code](https://claude.com/claude-code)` e o link da sessão.
-6. **Revisão independente** (subagente opus, só leitura): diff contra `origin/main`, Chrome real para menu, modal, foco, 320 e 375 px (servir `frontend/dist` numa porta diferente da 8787), suíte inteira, primeira linha "aprovado" ou "bloqueado".
+6. **Revisão independente** (subagente `opus`, só leitura): diff contra `origin/main`, conformidade com o DS 2.5, usabilidade e clareza de operação de cada tela tocada, Chrome real para menu, modal, foco, 320 e 375 px (servir `frontend/dist` numa porta diferente da 8787), suíte inteira, primeira linha "aprovado" ou "bloqueado".
 7. **Um push de correções** com os achados do revisor e do Codex (responder em cada thread do Codex com o SHA da correção e o rodapé `_Generated by [Claude Code](https://claude.ai/code)_`). Re-revisão quando houve bloqueio.
 8. **Atualizar com a `main`.** `git fetch origin main && git merge origin/main`; no conflito de `CHANGELOG.md`, manter os dois lados.
 9. **Gate.**
@@ -63,9 +64,42 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 
 Se a `main` andar com o gate em curso, repetir os passos 8 e 9 no SHA novo.
 
+## 3.1 Modelos e paralelismo
+
+A execução roda em paralelo em modelos rápidos e baratos; o modelo mais forte fica para a revisão.
+
+| Trabalho | Modelo | Como paraleliza |
+|---|---|---|
+| Plano da etapa e tarefas com lógica (regra de prazo, permissão, foco, roteador, servidor) | `sonnet` | um subagente por grupo de arquivos |
+| Tarefas mecânicas (rótulos, textos, atributos ARIA, CSS por token, testes de fonte, CHANGELOG) | `haiku` | um subagente por grupo de arquivos |
+| Revisão da etapa, revisão de segurança e prova no Chrome | `opus` | um por etapa, depois da integração |
+| Coordenação, integração, gate e merge | modelo da sessão | um |
+
+Funcionamento dentro de uma etapa:
+
+1. O planejador divide as tarefas em **grupos de arquivos disjuntos** e registra os grupos no plano da etapa.
+2. Cada grupo roda num subagente próprio, em worktree `/home/user/wt-ux-<n>-<grupo>` e branch `claude/ux-etapa-<n>-<grupo>`, criadas a partir da branch da etapa. Todos os grupos da etapa são despachados na mesma mensagem.
+3. Cada subagente roda só os testes dos arquivos que tocou (`--maxWorkers=2`) e entrega o SHA.
+4. O coordenador integra os grupos na branch da etapa com `git merge`, roda a suíte inteira uma vez e segue o rito a partir do passo 5.
+5. Duas etapas de módulos diferentes andam ao mesmo tempo, cada uma com os seus grupos.
+
+Grupos paralelos por etapa (tarefas da seção 5):
+
+| Etapa | Grupos em paralelo | Modelo |
+|---|---|---|
+| 1 | A: 1.1 e 1.2 (cartões) · B: 1.3 (entrada) · C: 1.4, 1.6, 1.7 · D: 1.5 (gaveta) | A, D `sonnet`; B, C `haiku` |
+| 2 | A: 2.1 (desvios) · B: 2.2 e 2.3 (base e sites) · C: 2.4 (painel, servidor) · D: 2.5 (relatório) | A, B, C `sonnet`; D `haiku` |
+| 3 | A: 3.1 e 3.2 (prazos e incidentes) · B: 3.3 (RIPD) · C: 3.4 (terceiros e RoPA) · D: 3.5 e 3.6 (encarregado e rótulos) | A, B, C `sonnet`; D `haiku` |
+| 4 | A: 4.1 e 4.2 (controles e importação) · B: 4.3 (selos) · C: 4.4 (levantamento e modal) · D: 4.5 e 4.6 (decisão do cliente) | A, C, D `sonnet`; B `haiku` |
+| 5a | A: 5a.1 e 5a.2 (menu e sino) · B: 5a.3 e 5a.4 (módulo e projeto) · C: 5a.5 (glossário) | A, B `sonnet`; C `haiku` |
+| 5b | A: 5b.1 e 5b.5 (textos e rótulos) · B: 5b.2 e 5b.4 (aterrissagem e carga) · C: 5b.3 (Início por papel) | A `haiku`; B, C `sonnet` |
+| 6 | A: 6.1 e 6.2 (aceite e comprovante) · B: 6.3 (titular) · C: 6.4 e 6.5 (relatórios e auditor) | A, B `sonnet`; C `haiku` |
+| 7 | A: 7.1 e 7.3 (leitor) · B: 7.2 (assistente) · C: 7.4 (exportação) | todos `sonnet` |
+
 ## 4. Regras do trabalho
 
-- Design system 2.5: raio 0, superfície chapada com hairline de 1px, um accent `#00ADE8` (como texto, `--accent-text`), carregando em skeleton, movimento de até 250 ms, teclado com resposta imediata, texto em português com acento.
+- **O NESS Design System 2.5 é mandatário** em toda tela, página pública, relatório e e-mail: tokens, componentes e regras de texto vêm dele (https://claude.ai/artifact/PMe52mzA3MzMGUVZYzRet5, `project/README.md` e `project/tokens.json`). Resumo: raio 0, superfície chapada com hairline de 1px, um accent `#00ADE8` (como texto, `--accent-text`), carregando em skeleton, movimento de até 250 ms, teclado com resposta imediata, texto em português com acento.
+- **Toda análise e revisão de UX/UI tem foco em usabilidade e clareza de operação:** a pessoa entende onde está, o que a tela pede e qual é o próximo passo; a ação principal de cada tela é evidente; cada estado (vazio, carregando, erro, sucesso) diz a consequência e o que fazer; o fluxo chega à primeira ação útil no menor número de toques.
 - Dados de exemplo fictícios em código, teste, doc e commit (`Cliente Exemplo`, `A. Usuário`).
 - Dois PRs de UX abertos por vez.
 - Toda mudança visível nasce com teste que falha antes; o que depende de navegador é provado no Chrome pela revisão.
