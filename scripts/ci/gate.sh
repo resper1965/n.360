@@ -107,6 +107,15 @@ fi
 if quer tipos-e-build; then
   instalar mcp-server-niso "MCP: instalar" ci --include=dev --no-audit --no-fund
   passo "MCP: build" bash -c "cd mcp-server-niso && npm run build"
+  # Auditoria de dependências (Etapa 0b.2): alta ou crítica reprova nos três pacotes. Roda todos antes de decidir, para listar tudo.
+  # --include=dev: com NODE_ENV=production o npm audit omitiria as ferramentas que o próprio gate executa (vite, vitest, playwright).
+  # GATE_AUDIT_BLOQUEIA=0 só avisa (saída de emergência se o registry do npm cair ou aparecer uma vulnerabilidade sem correção); o padrão bloqueia.
+  auditar() {
+    local rc=0 d
+    for d in . frontend mcp-server-niso; do (cd "$d" && npm audit --audit-level=high --include=dev) || rc=1; done
+    [ $rc -eq 0 ] || [ "${GATE_AUDIT_BLOQUEIA:-1}" != "1" ]
+  }
+  passo "Auditoria de dependências" auditar
   # O teste do script do Zeek (SECURITY.md, n.ot L3) roda com o Python da máquina; sem Python, avisa e segue.
   PY=""; for c in python3 python; do "$c" -c "import sys" >/dev/null 2>&1 && { PY=$c; break; }; done  # o atalho da loja do Windows existe e falha
   if [ -n "$PY" ]; then passo "Sensor de rede: resumo do Zeek" "$PY" scripts/test_n_ot_resumo_zeek.py
