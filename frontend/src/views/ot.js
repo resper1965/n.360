@@ -184,7 +184,7 @@ export async function montarInventario(c, a, p, { siteFixo, semPrimario, somente
     const tabelaSites = renderCartoes(['Site', 'Tipo', 'Criticidade', 'Localização', ...(editar ? ['Ações'] : [])], sites.map((s) => [
         `<strong>${escapeHTML(s.nome)}</strong>`, escapeHTML(TIPOS_SITE[s.tipo] || s.tipo), escapeHTML(CRITICIDADE[s.criticidade] || '—'), escapeHTML(s.localizacao || '—'),
         ...(editar ? [`<div class="d-flex gap-2"><button class="btn btn-sm" data-action="otEditarSite" data-args='${args(s.id)}' aria-label="${escapeHTML(`Editar ${s.nome}`)}">Editar</button>${mais('sites', s)}</div>`] : []),
-    ]), { acao: 4 });
+    ]), { acao: 4, rotulo: 'Sites' });
     const tabelaZonas = tabelaDeZonas(editar && !zonasSomenteLeitura);
     const acoesAtivo = (x) => {
         if (!editar && !propor) return [];

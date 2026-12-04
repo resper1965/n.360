@@ -536,7 +536,7 @@ export function renderDataTable(columns, rows, options = {}) {
         return `<tr>${tds}</tr>`;
     }).join('');
 
-    return `
+    const html = `
         <div class="table-container${cartoes ? ' cartoes' : ''}" role="region" tabindex="0" aria-label="${escapeHTML(options.rotulo || 'Tabela de dados')}">
             <table>
                 <thead><tr>${ths}</tr></thead>
@@ -544,6 +544,8 @@ export function renderDataTable(columns, rows, options = {}) {
             </table>
         </div>
     `;
+    // Cartão: display:block tira os papéis de tabela no WebKit; declarados à mão, o leitor de tela segue lendo linhas e colunas.
+    return cartoes ? html.replace('<table>', '<table role="table">').replace(/<tr>/g, '<tr role="row">').replace(/<th([ >])/g, '<th role="columnheader"$1').replace(/<td([ >])/g, '<td role="cell"$1') : html;
 }
 
 /** Tabela que, em ≤640 px, vira uma pilha de cartões com a ação principal (`acao`) e o prazo (`prazo`) à vista; acima disso é a renderDataTable. */

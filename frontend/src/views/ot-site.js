@@ -42,7 +42,7 @@ export async function montarSites(c, a, p) {
         `<div class="d-flex gap-2"><button class="btn btn-sm" data-action="otTela" data-args='${args('site', s.id, null)}' aria-label="${escapeHTML(`Abrir ${s.nome}`)}">Abrir</button>`
         + (editar ? `<button class="btn btn-sm" data-action="otEditarSiteDaLista" data-args='${args(s.id)}' aria-label="${escapeHTML(`Editar ${s.nome}`)}">Editar</button>`
             + renderMaisAcoes([{ rotulo: 'Remover', action: 'otRemover', args: ['sites', s.id], perigo: true }], { nome: s.nome }) : '') + '</div>',
-    ]), { acao: 4 });
+    ]), { acao: 4, rotulo: 'Sites' });
 }
 window.otEditarSiteDaLista = (id) => formSite(sitesDaLista.find((s) => s.id === id) || {});
 

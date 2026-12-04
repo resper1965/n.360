@@ -2369,7 +2369,8 @@ ul.at-ajuda { padding-left: 1.25em; }
 /* cartões (Etapa 1, grupo A) */
 @media (max-width: 640px) {
     .cartoes table, .cartoes tbody, .cartoes tr, .cartoes td { display: block; width: 100%; box-sizing: border-box; }
-    .cartoes thead { display: none; }
+    .cartoes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* some da tela, fica para o leitor de tela */
+    .cartoes td.cartao-acao > .d-flex { flex-wrap: wrap; align-items: flex-start; }
     .cartoes tr { display: flex; flex-direction: column; border: 1px solid var(--border); background: var(--bg); margin-bottom: 8px; }
     .cartoes td { text-align: left !important; padding: 6px 12px !important; border-bottom: 0 !important; white-space: normal; }
     .cartoes td:first-child { order: -2; padding-top: 12px !important; position: static; }
@@ -2440,7 +2441,7 @@ ul.at-ajuda { padding-left: 1.25em; }
 
 /* Tela de toque (dedo, luva): alvo de 44 px (WCAG 2.5.5). Vale para qualquer largura, não só o celular em pé. */
 @media (pointer: coarse) {
-    .btn, .sidebar-nav, .sidebar-label, .form-input, .form-select { min-height: 44px; }
+    .btn, .sidebar-nav, .sidebar-label, .form-input, .form-select, .aba, .sidebar-crosslink, .sidebar-user-card { min-height: 44px; }
     label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 }
 

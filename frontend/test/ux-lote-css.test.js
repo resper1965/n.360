@@ -125,7 +125,7 @@ describe('ajustes da revisão', () => {
     });
     it('a lista dá à tabela o nome da unidade', () => {
         expect(SRC('lista.js')).toContain('{ rotulo: L.cfg.unidade');
-        expect(SRC('views/ot-site.js')).toMatch(/c\.innerHTML = renderCartoes\(\['Site'[\s\S]*?\{ acao: 4 \}\)/); // a lista navegável de Sites (montarSites) também vira cartões
+        expect(SRC('views/ot-site.js')).toMatch(/c\.innerHTML = renderCartoes\(\['Site'[\s\S]*?\{ acao: 4,[^}]*\}\)/); // a lista navegável de Sites (montarSites) também vira cartões
         expect(SRC('views/organizar-politicas.js')).toMatch(/organizar-sem-cobertura', unidade: 'Controles'/);
     });
 });

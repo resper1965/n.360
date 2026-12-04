@@ -506,7 +506,7 @@ test('375px: desvios em cartões, com "Tratar" e a situação dentro da largura 
   await noSite(page, 'operacao', 'Desvios');
   const cartao = page.locator('#content .cartoes tbody tr').first();
   await expect(cartao).toBeVisible();
-  await expect(page.locator('#content .cartoes thead')).toBeHidden();
+  expect((await page.locator('#content .cartoes thead').boundingBox()).width).toBeLessThanOrEqual(1); // fora da tela, só para o leitor de tela
   for (const alvo of [cartao.locator('td.cartao-acao').getByRole('button', { name: /Tratar/ }), cartao.locator('td.cartao-prazo')]) {
     await expect(alvo).toBeVisible();
     const caixa = await alvo.boundingBox();
