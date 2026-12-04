@@ -2,7 +2,7 @@
 // iguais em toda tela dos dois módulos. A tabela é a renderDataTable; o vazio, a renderEmptyState; eventos por delegação.
 // Busca e filtro redesenham só `#<id>-corpo`: os controles ficam, e o campo de busca não perde o foco.
 import { baixarArquivo } from './api.js';
-import { escapeHTML, renderDataTable, renderEmptyState, showToast } from './ui.js';
+import { escapeHTML, renderDataTable, renderCartoes, renderEmptyState, showToast } from './ui.js';
 import { rotuloDe } from './rotulos.js';
 import { filtrarDoPainel } from './filtro-painel.js';
 
@@ -63,7 +63,7 @@ function desenharCorpo(L) {
     // O `ctx` chega como 2º argumento de cada `render`: com busca ou filtro ativo, a tela pode desenhar a lista plana.
     const ctx = { filtrando };
     let tabela;
-    if (itens.length) tabela = renderDataTable(L.cfg.colunas.map((c) => (c.render ? { ...c, render: (l) => c.render(l, ctx) } : c)), mostrar, { rotulo: L.cfg.unidade });
+    if (itens.length) tabela = (L.cfg.cartoes ? renderCartoes : renderDataTable)(L.cfg.colunas.map((c) => (c.render ? { ...c, render: (l) => c.render(l, ctx) } : c)), mostrar, { rotulo: L.cfg.unidade, ...L.cfg.cartoes });
     else if (total && L.extra && L.vazioExtra) tabela = renderEmptyState({ titulo: L.vazioExtra.titulo, texto: L.vazioExtra.dica });
     else if (total) tabela = renderEmptyState({ titulo: 'Nada encontrado com a busca ou o filtro.', texto: 'Limpe a busca ou escolha "Todos" no filtro.' });
     else tabela = renderEmptyState({ titulo: vazio.titulo, texto: vazio.dica, acao: vazio.acao, itens: vazio.itens });

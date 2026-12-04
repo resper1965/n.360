@@ -492,7 +492,13 @@ export function renderDataTable(columns, rows, options = {}) {
     const celula = (v, esc) => (v == null || (typeof v === 'number' && !Number.isFinite(v))
         ? '<span aria-hidden="true">—</span><span class="sr-only">sem valor</span>'
         : typeof v === 'number' ? v.toLocaleString('pt-BR') : esc ? escapeHTML(String(v)) : v);
-    const tdAbre = (c) => `<td${c.code ? ' class="tbl-code"' : ''}`;
+    // `cartoes` ({acao, prazo}: índices de coluna): cada célula leva o rótulo (data-rotulo) e a ação e o prazo levam classe;
+    // o CSS de ≤640 px vira a linha em cartão. Sem a opção, a marcação é a de sempre.
+    const cartoes = options.cartoes;
+    const tdAbre = (c, i) => {
+        const cls = [c.code && 'tbl-code', cartoes && i === cartoes.acao && 'cartao-acao', cartoes && i === cartoes.prazo && 'cartao-prazo'].filter(Boolean).join(' ');
+        return `<td${cls ? ` class="${cls}"` : ''}${cartoes ? ` data-rotulo="${escapeHTML(c.label)}"` : ''}`;
+    };
 
     const numCell = c => (c.numeric ? ' font-variant-numeric:tabular-nums;' : '');
 
@@ -518,26 +524,33 @@ export function renderDataTable(columns, rows, options = {}) {
             // Row is an array of cell HTML strings
             tds = r.map((cellVal, idx) => {
                 const c = cols[idx] || { align: 'left', numeric: false };
-                return `${tdAbre(c)} style="${td(c.align, numCell(c))}">${celula(cellVal)}</td>`;
+                return `${tdAbre(c, idx)} style="${td(c.align, numCell(c))}">${celula(cellVal)}</td>`;
             }).join('');
         } else {
             // Row is an object
-            tds = cols.map(c => {
+            tds = cols.map((c, i) => {
                 const val = c.render ? c.render(r) : celula(r[c.key], true);
-                return `${tdAbre(c)} style="${td(c.align, numCell(c))}">${val}</td>`;
+                return `${tdAbre(c, i)} style="${td(c.align, numCell(c))}">${val}</td>`;
             }).join('');
         }
         return `<tr>${tds}</tr>`;
     }).join('');
 
-    return `
-        <div class="table-container" role="region" tabindex="0" aria-label="${escapeHTML(options.rotulo || 'Tabela de dados')}">
+    const html = `
+        <div class="table-container${cartoes ? ' cartoes' : ''}" role="region" tabindex="0" aria-label="${escapeHTML(options.rotulo || 'Tabela de dados')}">
             <table>
                 <thead><tr>${ths}</tr></thead>
                 <tbody>${trs}</tbody>
             </table>
         </div>
     `;
+    // Cartão: display:block tira os papéis de tabela no WebKit; declarados à mão, o leitor de tela segue lendo linhas e colunas.
+    return cartoes ? html.replace('<table>', '<table role="table">').replace(/<tr>/g, '<tr role="row">').replace(/<th([ >])/g, '<th role="columnheader"$1').replace(/<td([ >])/g, '<td role="cell"$1') : html;
+}
+
+/** Tabela que, em ≤640 px, vira uma pilha de cartões com a ação principal (`acao`) e o prazo (`prazo`) à vista; acima disso é a renderDataTable. */
+export function renderCartoes(columns, rows, options = {}) {
+    return renderDataTable(columns, rows, { ...options, cartoes: { acao: options.acao, prazo: options.prazo } });
 }
 
 /**
@@ -660,6 +673,7 @@ window.renderStatusBadge = renderStatusBadge;
 window.traduzStatus = traduzStatus;
 window.formatarData = formatarData;
 window.renderDataTable = renderDataTable;
+window.renderCartoes = renderCartoes;
 window.renderEmptyState = renderEmptyState;
 window.renderSemProjeto = renderSemProjeto;
 window.renderErrorState = renderErrorState;
@@ -667,3 +681,38 @@ window.falhaDeCarga = falhaDeCarga;
 window.markdownSeguro = markdownSeguro;
 window.confirmar = confirmar;
 window.pedirTexto = pedirTexto;
+
+// ——— Entrada (Etapa 1, grupo B): erro junto do campo ————————————————————————————
+/**
+ * Erro de um campo: `aria-invalid`, mensagem ligada por `aria-describedby` com `role="alert"`
+ * (anunciada), foco de volta ao campo. Usa o aviso que a página já tiver (`<id>-erro`) ou cria um logo depois do campo.
+ */
+export function marcarErro(campo, mensagem) {
+    const id = `${campo.id}-erro`;
+    let aviso = document.getElementById(id);
+    if (!aviso) {
+        aviso = document.createElement('p');
+        aviso.id = id;
+        aviso.setAttribute('role', 'alert');
+        aviso.style.cssText = 'color:var(--danger-ink);font-size:0.75rem;margin:0.5rem 0 0;min-height:1rem';
+        campo.insertAdjacentElement('afterend', aviso);
+    }
+    aviso.textContent = mensagem;
+    campo.setAttribute('aria-invalid', 'true');
+    const ids = new Set((campo.getAttribute('aria-describedby') || '').split(' ').filter(Boolean));
+    ids.add(id);
+    campo.setAttribute('aria-describedby', [...ids].join(' '));
+    campo.focus();
+    return aviso;
+}
+
+/** Tira o erro de `marcarErro`: campo sem `aria-invalid`, mensagem esvaziada, id fora de `aria-describedby`. */
+export function limparErro(campo) {
+    const id = `${campo.id}-erro`;
+    const aviso = document.getElementById(id);
+    if (aviso) aviso.textContent = '';
+    campo.removeAttribute('aria-invalid');
+    const ids = (campo.getAttribute('aria-describedby') || '').split(' ').filter((x) => x && x !== id);
+    if (ids.length) campo.setAttribute('aria-describedby', ids.join(' '));
+    else campo.removeAttribute('aria-describedby');
+}

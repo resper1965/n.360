@@ -113,6 +113,27 @@ describe('gaveta do menu no celular', () => {
         }
         expect(quando).toEqual([false, false, false]);
     });
+    it('fechada no celular, a gaveta fica inert (fora do Tab e dos leitores); aberta e no desktop, não', async () => {
+        const sb = document.getElementById('sidebar');
+        // jsdom não aplica inert: o atributo é a prova; o Chrome real (e2e) prova a ordem do Tab
+        abrir(); const mq = { matches: true, addEventListener: (_, f) => { mq.f = f; } };
+        iniciar(document, mq);
+        await tick();
+        expect(fechada()).toBe(true);
+        expect(sb.hasAttribute('inert')).toBe(true);
+        abrir(); await tick();
+        expect(sb.hasAttribute('inert')).toBe(false);
+        tecla('Escape'); await tick(); await tick();
+        expect(sb.hasAttribute('inert')).toBe(true);
+        expect(document.activeElement.id).toBe('abrir-menu'); // o inert não rouba o foco do botão
+        mq.matches = false; mq.f(); await tick(); // janela cresceu
+        expect(sb.hasAttribute('inert')).toBe(false);
+    });
+    it('ao iniciar no celular a gaveta nasce inert, também quando a classe não muda', () => {
+        window.toggleSidebar = vi.fn(); // o menu já nasce recolhida: sem mutação de classe
+        iniciar(document, { matches: true });
+        expect(document.getElementById('sidebar').hasAttribute('inert')).toBe(true);
+    });
     it('com modal aberto Esc e Tab não mexem na gaveta; o Esc já tratado por outro também não', async () => {
         abrir(); iniciar(document, { matches: true });
         abrir(); await tick();

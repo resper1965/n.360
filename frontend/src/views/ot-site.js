@@ -1,6 +1,6 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
-import { escapeHTML, renderEmptyState, renderDataTable, renderStatusBadge, falhaDeCarga, renderAbas, renderMaisAcoes, formatarData } from '../ui.js';
+import { escapeHTML, renderEmptyState, renderDataTable, renderCartoes, renderStatusBadge, falhaDeCarga, renderAbas, renderMaisAcoes, formatarData } from '../ui.js';
 import { podeEditarOt, podeCriarLote, ehGestor, pode, lista, areaDaFase, dataDoSqlite, TIPOS_SITE, CRITICIDADE } from '../ot-comum.js';
 import { emDiasSP, diaSP } from '../hoje.js';
 import { escreverEndereco } from '../ot-navegacao.js';
@@ -37,12 +37,12 @@ export async function montarSites(c, a, p) {
         return;
     }
     if (editar) a.innerHTML = '<button class="btn btn-primary" data-action="otNovoSite">+ Novo site</button>';
-    c.innerHTML = renderDataTable(['Site', 'Tipo', 'Criticidade', 'Localização', 'Ações'], sitesDaLista.map((s) => [
+    c.innerHTML = renderCartoes(['Site', 'Tipo', 'Criticidade', 'Localização', 'Ações'], sitesDaLista.map((s) => [
         `<strong>${escapeHTML(s.nome)}</strong>`, escapeHTML(TIPOS_SITE[s.tipo] || s.tipo), escapeHTML(CRITICIDADE[s.criticidade] || '—'), escapeHTML(s.localizacao || '—'),
         `<div class="d-flex gap-2"><button class="btn btn-sm" data-action="otTela" data-args='${args('site', s.id, null)}' aria-label="${escapeHTML(`Abrir ${s.nome}`)}">Abrir</button>`
         + (editar ? `<button class="btn btn-sm" data-action="otEditarSiteDaLista" data-args='${args(s.id)}' aria-label="${escapeHTML(`Editar ${s.nome}`)}">Editar</button>`
             + renderMaisAcoes([{ rotulo: 'Remover', action: 'otRemover', args: ['sites', s.id], perigo: true }], { nome: s.nome }) : '') + '</div>',
-    ]));
+    ]), { acao: 4, rotulo: 'Sites' });
 }
 window.otEditarSiteDaLista = (id) => formSite(sitesDaLista.find((s) => s.id === id) || {});
 

@@ -2366,6 +2366,20 @@ ul.at-ajuda { padding-left: 1.25em; }
 .tc-leitura dt { font-weight: 600; margin-top: 8px; }
 .tc-leitura dd { margin: 0; }
 
+/* cartões (Etapa 1, grupo A) */
+@media (max-width: 640px) {
+    .cartoes table, .cartoes tbody, .cartoes tr, .cartoes td { display: block; width: 100%; box-sizing: border-box; }
+    .cartoes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* some da tela, fica para o leitor de tela */
+    .cartoes td.cartao-acao > .d-flex { flex-wrap: wrap; align-items: flex-start; }
+    .cartoes tr { display: flex; flex-direction: column; border: 1px solid var(--border); background: var(--bg); margin-bottom: 8px; }
+    .cartoes td { text-align: left !important; padding: 6px 12px !important; border-bottom: 0 !important; white-space: normal; }
+    .cartoes td:first-child { order: -2; padding-top: 12px !important; position: static; }
+    .cartoes td.cartao-prazo { order: -1; }
+    .cartoes td.cartao-acao { order: 99; padding-bottom: 12px !important; }
+    .cartoes td[data-rotulo]:not(:first-child):not(:empty):not([data-rotulo=""])::before { content: attr(data-rotulo) ": "; font: 500 var(--fs-xs)/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); }
+    .cartoes td.cartao-acao::before { content: none !important; }
+}
+
 /* Celular (até 640px, NESS Design System 2.5): não há trilha. O menu é uma gaveta modal que o botão "Abrir menu" do cabeçalho abre por cima
    do conteúdo; fechada, sai da tela e do teclado (visibility). O conteúdo ocupa a largura toda. Acima de 640px nada muda. */
 @media (max-width: 640px) {
@@ -2427,7 +2441,7 @@ ul.at-ajuda { padding-left: 1.25em; }
 
 /* Tela de toque (dedo, luva): alvo de 44 px (WCAG 2.5.5). Vale para qualquer largura, não só o celular em pé. */
 @media (pointer: coarse) {
-    .btn, .sidebar-nav, .sidebar-label, .form-input, .form-select { min-height: 44px; }
+    .btn, .sidebar-nav, .sidebar-label, .form-input, .form-select, .aba, .sidebar-crosslink, .sidebar-user-card { min-height: 44px; }
     label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 }
 

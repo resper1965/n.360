@@ -48,6 +48,15 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('tela Assessment', () => {
+    it('em ≤640 px a linha é cartão com o Prazo ONS e a ação Abrir marcados', async () => {
+        await abrir('consultor');
+        const tr = el('c').querySelector('tbody tr');
+        expect(el('c').querySelector('.table-container.cartoes')).not.toBeNull();
+        expect(tr.querySelector('td.cartao-prazo').dataset.rotulo).toBe('Prazo ONS');
+        expect(tr.querySelector('td.cartao-prazo').textContent).toContain('09/01/2023');
+        expect(tr.querySelector('td.cartao-acao [data-action="otAssAbrir"]')).not.toBeNull();
+    });
+
     it('leitor (spec 2026-11-26, decisão 4): sem "Abrir site" no item técnico e sem o bloco "Subsídio do levantamento"', async () => {
         await abrir('client');
         window.otAssAbrir('4.1.1');

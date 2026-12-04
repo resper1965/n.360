@@ -9,6 +9,7 @@ import {
     renderStatCards,
     renderStatusBadge,
     renderDataTable,
+    renderCartoes,
     showToast,
     TOAST_MS,
     traduzStatus,
@@ -628,5 +629,26 @@ describe('confirmar() e pedirTexto(): pergunta na própria tela, sem window.conf
         document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         expect(global).toHaveBeenCalledOnce();
         document.removeEventListener('keydown', global);
+    });
+});
+
+describe('renderCartoes()', () => {
+    const cols = ['Arquivo', 'Validade', 'Ações'];
+    const linhas = [['<strong>a.pdf</strong>', '01/12/2026', '<button class="btn">Assinar</button>']];
+
+    it('marca contêiner, rótulo de cada célula, prazo e ação (a tabela segue a mesma, só o CSS ≤640 px a vira cartão)', () => {
+        const h = renderCartoes(cols, linhas, { acao: 2, prazo: 1, rotulo: 'Evidências' });
+        document.body.innerHTML = h;
+        expect(document.querySelector('.table-container.cartoes')).not.toBeNull();
+        const tds = [...document.querySelectorAll('tbody td')];
+        expect(tds.map((t) => t.dataset.rotulo)).toEqual(['Arquivo', 'Validade', 'Ações']);
+        expect(tds[1].classList.contains('cartao-prazo')).toBe(true);
+        expect(tds[2].classList.contains('cartao-acao')).toBe(true);
+        expect(tds[2].querySelector('button').textContent).toBe('Assinar');
+    });
+
+    it('sem acao e prazo só rotula; sem linhas cai no estado vazio da tabela', () => {
+        expect(renderCartoes(cols, linhas)).not.toContain('cartao-acao');
+        expect(renderCartoes(cols, [], { emptyState: 'Nada aqui' })).toContain('Nada aqui');
     });
 });
