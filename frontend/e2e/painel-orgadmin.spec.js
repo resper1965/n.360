@@ -40,3 +40,33 @@ for (const [nome, largura, altura] of [['1280', 1280, 800], ['375', 375, 800]]) 
     expect(sobra.pn).toBeLessThanOrEqual(1);
   });
 }
+
+// 3.2: "Registrar e abrir" cria o incidente com o mínimo (ciência de hoje) e abre a ficha com o formulário de classificação.
+test('registrar incidente abre a ficha e, logo depois, o formulário de classificação', async ({ page }) => {
+  await servirShell(page);
+  const INC = { id: 'n1', protocolo: 'IN-2026-0001', titulo: 'Perda de notebook', ciencia_em: new Date().toISOString().slice(0, 10), status: 'aberto', risco_titular: null,
+    prazo_anpd_em: null, prazo_titular_em: null, comunicacao_anpd_em: null, comunicacao_titular_em: null, situacao_anpd: 'sem_prazo', situacao_titular: 'sem_prazo', dados: [], areas: [] };
+  await page.route('**/api/v1/**', async (route) => {
+    const p = new URL(route.request().url()).pathname.replace(`/api/v1/projects/${PID}`, '');
+    const m = route.request().method();
+    const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
+    if (p === '/api/v1/auth/login') return json({ token: 'e2e-fake-token', user: USER });
+    if (p === '/api/v1/auth/me') return json({ user: USER });
+    if (p === '/api/v1/projects') return json([{ id: PID, client_name: 'Cliente Exemplo', project_name: 'Projeto Exemplo', modulos: ['privacy'] }]);
+    if (p === '/incidentes' && m === 'POST') return json({ ok: true, id: 'n1', protocolo: INC.protocolo, prazo_anpd_em: null, prazo_titular_em: null }, 201);
+    if (p === '/incidentes/n1') return json(INC);
+    if (p === '/incidentes' || p === '/titular-pedidos') return json([]);
+    return json(m === 'GET' ? [] : { ok: true });
+  });
+  await page.goto('/privacy');
+  await page.fill('#login-email', USER.email);
+  await page.fill('#login-password', 'senha-e2e');
+  await page.click('#login-submit');
+  await aguardarBoot(page);
+  await page.locator('#nav-incidentes-privacy').click();
+  await page.getByRole('button', { name: '+ Registrar incidente' }).click();
+  await page.fill('#in-titulo', 'Perda de notebook');
+  await page.getByRole('button', { name: 'Registrar e abrir' }).click();
+  await expect(page.locator('#header-title')).toContainText('IN-2026-0001');
+  await expect(page.getByRole('heading', { name: /editar registro/ })).toBeVisible();
+});

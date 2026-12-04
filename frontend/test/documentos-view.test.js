@@ -443,7 +443,7 @@ describe('n.privacy: documentos que um programa LGPD costuma ter', () => {
     it('a régua é a dos requisitos da LGPD, não a dos controles da ISO (UX 3.6)', () => noPrivacy(async () => {
         servir(rotas({ 'GET /api/v1/projects/p9/requisitos/lacunas': { resumo: { total: 40, cobertos: 7, parciais: 1, lacunas: 32 }, itens: [] } }));
         await abrirLista();
-        expect(el('docs-cobertura').textContent).toContain('7 de 40 requisitos da LGPD');
+        expect(el('docs-cobertura').textContent).toContain('7 de 40 requisitos da LGPD cobertos por documento, evidência ou controle equivalente');
         expect(el('c').textContent).not.toContain('controles aplicáveis');
     }));
 

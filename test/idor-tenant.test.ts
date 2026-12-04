@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { env } from 'cloudflare:test';
 import worker from '../src/index';
 import { hashPassword } from '../src/helpers';
-import { applySchema, sessionFor, lerAtivo } from './helpers/d1';
+import { applySchema, sessionFor, lerAtivo, completarRipd } from './helpers/d1';
 
 /**
  * Isolamento multi-tenant nos routers montados no TOPO (`/api/v1/<coisa>/:id`).
@@ -366,6 +366,7 @@ describe('IDOR cross-tenant nos routers de topo', () => {
     it('só o designado na matriz (DPO/Líder SGSI) aprova; não-designado e plataforma → 403', async () => {
       await env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, processing_name, status) VALUES (?,?,?,?)`)
         .bind('dpia-a', A, 'Tratamento A', 'Draft').run();
+      await completarRipd().run();
 
       // ciso@a.com NÃO está na matriz de governança → não assina (fail-closed).
       const naoDesignado = await req('/api/v1/projects/proj-a/dpia/dpia-a/approve', { method: 'POST', headers: jsonCiso, body: JSON.stringify({ role: 'ciso' }) });

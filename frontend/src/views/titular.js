@@ -6,7 +6,8 @@ import { produtoAtual, limparFichaDoEndereco } from '../produto.js';
 import { filtrarDoPainel } from '../filtro-painel.js';
 import { montarLista, colunasDe, consultaDe } from '../lista.js';
 import { carregarConsentimentos, telaConsentimentos } from './consentimentos.js';
-import { hojeSP, emDiasSP, diaSP, diasAte, rotuloDias, ehFeriadoNacional } from '../hoje.js';
+import { ABERTO, pedidosATratar, comunicacoesATratar, comunicacoesAtrasadas } from '../contagem-aba.js';
+import { hojeSP, diaSP, diasAte, rotuloDias, ehFeriadoNacional } from '../hoje.js';
 import { vinculoOtHTML, montarVinculoOt } from '../ot-vinculo.js';
 import { rotuloDe } from '../rotulos.js';
 import { semRepetir } from '../ot-comum.js';
@@ -37,7 +38,6 @@ const CRITERIOS_RISCO = { sensiveis: 'Dados sensíveis', criancas_idosos: 'Crian
     sigilo: 'Sigilo legal, judicial ou profissional', larga_escala: 'Larga escala', nenhum: 'Não afeta nenhum dos critérios' };
 const UNIDADES = { horas: 'horas', dias_corridos: 'dias corridos', dias_uteis: 'dias úteis' };
 const ABAS = { pedidos: 'Pedidos do titular', incidentes: 'Incidentes', consentimentos: 'Consentimentos', prazos: 'Prazos legais' };
-const ABERTO = ['recebido', 'em_andamento'];
 const MENU_DA_ABA = { pedidos: 'nav-titular', incidentes: 'nav-incidentes-privacy', consentimentos: 'nav-consentimentos' };
 
 const podeEditar = () => !!S.user && ['platform_admin', 'consultant', 'consultor', 'consultoria_admin'].includes(S.user.role);
@@ -88,13 +88,12 @@ async function renderTitular(c, h, a) {
         ler(api('GET', `/api/v1/projects/${proj.id}/incidentes`), 'incidentes'),
     ]);
     // A aba conta o que o selo do menu conta (src/services/encarregado.ts): pedido aberto com prazo vencido ou em até 7 dias; comunicação pendente.
-    const em7 = emDiasSP(7);
-    const aTratarPedidos = (pedidos || []).filter((p) => ABERTO.includes(p.status) && p.prazo_em && diaSP(p.prazo_em, p.recebido_em) <= em7).length;
-    const aTratarIncidentes = (incidentes || []).filter((i) => i.status !== 'encerrado').reduce((n, i) => n + [i.situacao_anpd, i.situacao_titular].filter((x) => x !== 'comunicado' && x !== 'nao_exigida').length, 0);
+    const aTratarPedidos = pedidosATratar(pedidos);
+    const aTratarIncidentes = comunicacoesATratar(incidentes);
     const contagem = (l, aTratar, atrasados) => (l && l.length ? ` (${aTratar} a tratar${atrasados ? ` · <span style="color:var(--danger-ink)">${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'}</span>` : ''})` : '');
     const rotulos = {
         pedidos: contagem(pedidos, aTratarPedidos, (pedidos || []).filter((p) => p.situacao_prazo === 'atrasado').length),
-        incidentes: contagem(incidentes, aTratarIncidentes, (incidentes || []).filter((i) => i.status !== 'encerrado' && (i.situacao_anpd === 'atrasado' || i.situacao_titular === 'atrasado')).length),
+        incidentes: contagem(incidentes, aTratarIncidentes, comunicacoesAtrasadas(incidentes)),
     };
     const abas = window.renderAbas(Object.entries(abasDoProduto).map(([v, r]) => [v, escapeHTML(r) + (rotulos[v] || '')]), aba, 'escolherAbaTitular');
     const novo = (acao, rotulo, primario = true) => ((acao === 'abrirNovoConsentimento' ? editar : registrar) ? `<button class="btn${primario ? ' btn-primary' : ''}" data-action="${acao}" data-args='${args(proj.id)}'>${rotulo}</button>` : '');
@@ -141,7 +140,7 @@ async function renderTitular(c, h, a) {
             colunas: colunasDe(['Protocolo', 'Titular', 'Tipo', 'Canal', 'Recebido em', 'Prazo', 'Respondido em', 'Situação', 'Status', 'Ações'], (p) => [
                 `<strong>${escapeHTML(p.protocolo)}</strong>`, escapeHTML(p.titular_nome || '—'), escapeHTML(TIPOS_PEDIDO[p.tipo] || p.tipo), escapeHTML(CANAIS[p.canal] || p.canal || '—'), dia(p.recebido_em),
                 (p.prazo_em ? dia(p.prazo_em) + (ABERTO.includes(p.status) ? ` · ${rotuloDias(diasAte(p.prazo_em, p.recebido_em))}` : '') : 'Não calculado'), dia(p.respondido_em),
-                selo(p.situacao_prazo) + (['recebido', 'em_andamento'].includes(p.status) && !p.identidade_metodo ? ` ${window.renderStatusBadge('Identidade não conferida', 'warning')}` : ''),
+                selo(p.situacao_prazo) + (ABERTO.includes(p.status) && !p.identidade_metodo ? ` ${window.renderStatusBadge('Identidade não conferida', 'warning')}` : ''),
                 escapeHTML(STATUS_PEDIDO[p.status] || p.status),
                 // Atrasado e aberto para quem responde: a ação da linha é responder, não só abrir.
                 registrar && p.situacao_prazo === 'atrasado'
@@ -250,7 +249,7 @@ window.abrirPedidoTitular = async function (projectId, id) {
         <div id="pt-tratativas-box" class="mt-4"></div>`, 'modal-large');
     pedidoAberto = p;
     montarIdentidade(projectId, p, editar);
-    carregarEncaminhamentos(projectId, id, editar, ['recebido', 'em_andamento'].includes(p.status));
+    carregarEncaminhamentos(projectId, id, editar, ABERTO.includes(p.status));
     carregarTratativas(projectId, id, podeRegistrar());
 };
 
@@ -322,7 +321,7 @@ window.registrarRetornoEncaminhamento = async function (projectId, id, encId) {
     try {
         await api('PUT', `/api/v1/projects/${projectId}/titular-pedidos/${id}/encaminhamentos/${encId}`, { status: 'respondido', retorno });
         showToast('Retorno registrado.', 'success');
-        await carregarEncaminhamentos(projectId, id, true, ['recebido', 'em_andamento'].includes(pedidoAberto?.status));
+        await carregarEncaminhamentos(projectId, id, true, ABERTO.includes(pedidoAberto?.status));
     } catch (e) { falha(e, 'Não foi possível registrar o retorno'); }
 };
 window.cancelarEncaminhamento = async function (projectId, id, encId) {
@@ -330,7 +329,7 @@ window.cancelarEncaminhamento = async function (projectId, id, encId) {
     try {
         await api('PUT', `/api/v1/projects/${projectId}/titular-pedidos/${id}/encaminhamentos/${encId}`, { status: 'cancelado' });
         showToast('Encaminhamento cancelado.', 'success');
-        await carregarEncaminhamentos(projectId, id, true, ['recebido', 'em_andamento'].includes(pedidoAberto?.status));
+        await carregarEncaminhamentos(projectId, id, true, ABERTO.includes(pedidoAberto?.status));
     } catch (e) { falha(e, 'Não foi possível cancelar o encaminhamento'); }
 };
 
@@ -562,7 +561,7 @@ function diasUteisAte(prazo) {
 /** Faixa fixa do topo do incidente: o prazo da ANPD em contagem, ou a confirmação de que foi comunicado. */
 function faixaAnpd(i, editar) {
     const faixa = (cor, texto, acao = '') => `<div id="in-faixa-anpd" role="status" style="position:sticky; top:0; z-index:2; background:var(--surface); border:1px solid ${cor}; color:${cor.replace(/var\(--(danger|warning)\)/, 'var(--$1-ink)')}; padding:0.6rem 0.9rem; margin:0 0 1rem; font-weight:600">${escapeHTML(texto)}${acao}</div>`;
-    const registrar = editar ? ` <button type="button" class="btn btn-sm btn-primary" data-action="incidenteIrParaAba" data-arg-event data-args='${args('comunicacao')}'>Registrar comunicação</button>` : '';
+    const registrar = editar ? ` <button type="button" class="btn btn-primary" data-action="incidenteIrParaAba" data-arg-event data-args='${args('comunicacao')}'>Registrar comunicação</button>` : '';
     if (i.comunicacao_anpd_em) {
         const noPrazo = !i.prazo_anpd_em || diaSP(i.comunicacao_anpd_em) <= diaSP(i.prazo_anpd_em, i.ciencia_em);
         return faixa('var(--text-2)', `Comunicado à ANPD em ${diaMes(i.comunicacao_anpd_em)}, ${noPrazo ? 'dentro do prazo' : 'fora do prazo'}.`);

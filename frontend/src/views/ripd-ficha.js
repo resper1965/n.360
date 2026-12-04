@@ -24,10 +24,11 @@ const CAMPOS = [
     ['dpo_opinion', 'Parecer do encarregado (DPO)', 'area'],
 ];
 
-/** Obrigatórios para assinar (D-16): o que um RIPD precisa dizer; o resto é complemento. O servidor ainda não barra: a tela é a trava. */
+/** Obrigatórios para assinar (D-16): o que um RIPD precisa dizer; o resto é complemento. A mesma lista vale no servidor (`faltamNoRipd`, src/services/pedidos.ts): mantenha as duas iguais. */
 const OBRIGATORIOS = ['system_name', 'data_flow_description', 'data_subjects_types', 'personal_data_categories', 'necessity_proportionality', 'risks_identified', 'mitigation_measures', 'residual_risk_level'];
 const rotuloDe = (n) => (n === 'residual_risk_level' ? 'Risco residual' : CAMPOS.find(([x]) => x === n)[1]);
-const faltando = (dp) => OBRIGATORIOS.filter((n) => !String(dp[n] || '').trim());
+// O nome do RIPD vem de system_name ou, quando a API/MCP cria, só de processing_name (o relatório usa os dois).
+const faltando = (dp) => OBRIGATORIOS.filter((n) => !String((n === 'system_name' ? dp.system_name || dp.processing_name : dp[n]) || '').trim());
 
 const podeEditar = () => !!S.user && ['platform_admin', 'consultant', 'consultor', 'consultoria_admin'].includes(S.user.role);
 const podeRevogar = () => !!S.user && (S.user.role === 'platform_admin' || S.user.role === 'org_admin');
@@ -89,7 +90,7 @@ function abaDados(projectId, dp, editar) {
     const assinado = !!(dp.dpo_signature || dp.ceo_signature || dp.status === 'Approved');
     return `<div class="at-aba-corpo">
         ${assinado ? '<p class="at-nota" id="rf-aviso-hash" role="note">Este RIPD está aprovado. Mudar qualquer campo desta aba derruba a aprovação e ele volta a rascunho. As respostas das outras abas não afetam a aprovação.</p>' : ''}
-        <div id="rf-progresso" class="at-nota"><progress class="rf-barra" max="${OBRIGATORIOS.length}" value="${feitos}" aria-label="Campos obrigatórios preenchidos"></progress>
+        <div id="rf-progresso" class="at-nota"><progress class="progress-bar rf-barra" max="${OBRIGATORIOS.length}" value="${feitos}" aria-label="Campos obrigatórios preenchidos"></progress>
             <strong>${feitos} de ${OBRIGATORIOS.length} campos obrigatórios</strong>${falta.length ? `; faltam: ${escapeHTML(falta.map(rotuloDe).join(', '))}. Só a assinatura aprova o RIPD, e ela pede os campos completos.` : '. Pronto para a assinatura.'}</div>
         ${CAMPOS.slice(0, 10).map(campo).join('')}
         <div class="form-group"><label class="form-label" for="rf-residual_risk_level">Risco residual</label>

@@ -104,6 +104,22 @@ export const COLUNAS_DPIA = [
   'mitigation_measures', 'technical_measures', 'residual_risk_level', 'dpo_recommendations', 'dpo_opinion',
 ] as const;
 
+/** Campos que o RIPD precisa ter para ser assinado ou ir a aprovação (D-16). A tela tem a mesma lista (frontend/src/views/ripd-ficha.js, OBRIGATORIOS): mantenha as duas iguais. */
+const OBRIGATORIOS_RIPD: [string, string][] = [['system_name', 'Nome do sistema ou operação'], ['data_flow_description', 'Descrição do fluxo de dados'], ['data_subjects_types', 'Tipos de titulares'],
+  ['personal_data_categories', 'Categorias de dados pessoais'], ['necessity_proportionality', 'Necessidade e proporcionalidade'], ['risks_identified', 'Riscos identificados'],
+  ['mitigation_measures', 'Medidas de mitigação'], ['residual_risk_level', 'Risco residual']];
+/** Rótulos dos campos obrigatórios do RIPD que estão vazios; o nome vale com `system_name` ou `processing_name` (a API e o MCP gravam só o segundo). */
+export function faltamNoRipd(r: Record<string, unknown>): string[] {
+  const vazio = (k: string) => !String((k === 'system_name' ? r.system_name || r.processing_name : r[k]) ?? '').trim();
+  return OBRIGATORIOS_RIPD.filter(([k]) => vazio(k)).map(([, rotulo]) => rotulo);
+}
+/** Mensagem 422 do RIPD incompleto, ou null se está completo (ou não existe: quem chama trata o 404). */
+export async function recusaRipdIncompleto(db: D1Database, projectId: string, id: string): Promise<string | null> {
+  const doc = await documentoAtual(db, 'dpia', id, projectId);
+  const falta = doc ? faltamNoRipd(doc.conteudo) : [];
+  return falta.length ? `RIPD incompleto: preencha ${falta.join(', ')}` : null;
+}
+
 type Documento = { titulo: string; conteudo: Record<string, unknown> };
 
 /**
