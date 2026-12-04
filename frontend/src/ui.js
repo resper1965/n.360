@@ -679,3 +679,38 @@ window.falhaDeCarga = falhaDeCarga;
 window.markdownSeguro = markdownSeguro;
 window.confirmar = confirmar;
 window.pedirTexto = pedirTexto;
+
+// ——— Entrada (Etapa 1, grupo B): erro junto do campo ————————————————————————————
+/**
+ * Erro de um campo: `aria-invalid`, mensagem ligada por `aria-describedby` com `role="alert"`
+ * (anunciada), foco de volta ao campo. Usa o aviso que a página já tiver (`<id>-erro`) ou cria um logo depois do campo.
+ */
+export function marcarErro(campo, mensagem) {
+    const id = `${campo.id}-erro`;
+    let aviso = document.getElementById(id);
+    if (!aviso) {
+        aviso = document.createElement('p');
+        aviso.id = id;
+        aviso.setAttribute('role', 'alert');
+        aviso.style.cssText = 'color:var(--danger-ink);font-size:0.75rem;margin:0.5rem 0 0;min-height:1rem';
+        campo.insertAdjacentElement('afterend', aviso);
+    }
+    aviso.textContent = mensagem;
+    campo.setAttribute('aria-invalid', 'true');
+    const ids = new Set((campo.getAttribute('aria-describedby') || '').split(' ').filter(Boolean));
+    ids.add(id);
+    campo.setAttribute('aria-describedby', [...ids].join(' '));
+    campo.focus();
+    return aviso;
+}
+
+/** Tira o erro de `marcarErro`: campo sem `aria-invalid`, mensagem esvaziada, id fora de `aria-describedby`. */
+export function limparErro(campo) {
+    const id = `${campo.id}-erro`;
+    const aviso = document.getElementById(id);
+    if (aviso) aviso.textContent = '';
+    campo.removeAttribute('aria-invalid');
+    const ids = (campo.getAttribute('aria-describedby') || '').split(' ').filter((x) => x && x !== id);
+    if (ids.length) campo.setAttribute('aria-describedby', ids.join(' '));
+    else campo.removeAttribute('aria-describedby');
+}
