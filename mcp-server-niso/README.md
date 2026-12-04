@@ -26,13 +26,13 @@ As duas camadas respondem a perguntas diferentes e nenhuma substitui a outra:
 
 ## Servidor remoto (recomendado para consultor)
 
-O consultor nao precisa instalar nada nem guardar chave de API: o n.iso expoe o
-MCP em `https://niso.ness.com.br/mcp` com login OAuth. Na primeira chamada o
+O consultor nao precisa instalar nada nem guardar chave de API: o n.360 expoe o
+MCP em `https://n360.ness.com.br/mcp` com login OAuth. Na primeira chamada o
 cliente abre o navegador, o consultor entra no n.iso e escolhe o cliente
 (um cliente por conexao). O administrador do cliente enxerga o acesso e pode
-revoga-lo. O recurso e fixo no dominio oficial: nao funciona em outro dominio.
-O endereco continua `https://niso.ness.com.br/mcp` com o n.360 como entrada da
-plataforma; o agente remoto trabalha com os modulos do projeto (n.iso, n.privacy).
+revoga-lo. O recurso e fixo no dominio oficial. O endereco antigo,
+`https://n360.ness.com.br/mcp`, segue respondendo para os conectores ja criados (cada token vale so no
+endereco em que foi emitido); conector novo usa o do n360. O agente remoto trabalha com os modulos do projeto (n.iso, n.privacy).
 
 O metodo de trabalho tambem chega pelo MCP: `niso_skill` lista e entrega as skills do
 consultor (hoje sete: `ls agent-skills`). `prontidao-certificacao`, a pre-avaliacao de prontidao para Stage 1 e 2, com
@@ -47,10 +47,10 @@ de programa e os rascunhos de IA do n.privacy (que sao da tela). Para outro proj
 
 | Cliente | Onde | Trecho | Estado |
 |---|---|---|---|
-| Claude Code | terminal | `claude mcp add --transport http n360 https://niso.ness.com.br/mcp` | exercitado em producao (30/09/2026) |
-| Cursor | `.cursor/mcp.json` | `{ "mcpServers": { "niso": { "url": "https://niso.ness.com.br/mcp" } } }` | a confirmar |
-| Codex | `~/.codex/config.toml` | `[mcp_servers.niso]` + `url = "https://niso.ness.com.br/mcp"` | a confirmar |
-| Antigravity | `~/.gemini/config/mcp_config.json` | `{ "mcpServers": { "niso": { "serverUrl": "https://niso.ness.com.br/mcp" } } }` | a confirmar |
+| Claude Code | terminal | `claude mcp add --transport http n360 https://n360.ness.com.br/mcp` | exercitado em producao (30/09/2026) |
+| Cursor | `.cursor/mcp.json` | `{ "mcpServers": { "n360": { "url": "https://n360.ness.com.br/mcp" } } }` | a confirmar |
+| Codex | `~/.codex/config.toml` | `[mcp_servers.n360]` + `url = "https://n360.ness.com.br/mcp"` | a confirmar |
+| Antigravity | `~/.gemini/config/mcp_config.json` | `{ "mcpServers": { "n360": { "serverUrl": "https://n360.ness.com.br/mcp" } } }` | a confirmar |
 
 O Claude Code foi exercitado contra a producao em 30/09/2026 (conexao, leitura e
 escrita). Cursor, Codex e Antigravity ainda nao tiveram o login OAuth confirmado:
@@ -78,7 +78,7 @@ Claude Code | `.mcp.json` na raiz do projeto
 ```json
 {
   "mcpServers": {
-    "niso": {
+    "n360": {
       "command": "node",
       "args": ["/caminho/absoluto/para/mcp-server-niso/build/index.js"],
       "env": {

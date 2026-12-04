@@ -1,14 +1,14 @@
 # MCP do agente consultor: endereço e cobertura por aplicação
 
-Investigação de 04/12/2026 (biblioteca `@cloudflare/workers-oauth-provider` 1.2.4). Fatos com arquivo e linha; o que não foi verificado está no fim.
+Investigação de 04/12/2026 (biblioteca `@cloudflare/workers-oauth-provider` 1.4.0). Fatos com arquivo e linha; o que não foi verificado está no fim.
 
 ## 1. Migração do endereço do MCP (niso para n360)
 
 **Como a biblioteca prende o recurso.**
-- Cada grant e cada token carrega UM recurso (audiência). `validateAccessToken` devolve `null` se a audiência gravada não for igual (`isExactResource`) ao recurso configurado (`node_modules/@cloudflare/workers-oauth-provider/dist/oauth-provider.js:2943-2950`).
-- No pedido de autorização e na troca do código, `resource` precisa ser um URI válido (`resource_invalid`) e casar com o recurso configurado (`resource_mismatch`, `:1723-1731`, `:405-408`). `resource` ausente assume o recurso único.
-- Por isso, trocar `resourceMetadata.resource` num provider só invalidaria todo token e grant emitido para o niso. Não há lista de aliases nem `resourceMatches` configurável: a comparação só ignora maiúscula em esquema e host (`:994`).
-- O modo de um recurso só (`OAuthProvider` com `apiRoute`) exige que a rota esteja sob o recurso (`assertRouteCoveredByResource`, `:2772`). Aceitar dois recursos no MESMO provider exigiria o modo por papéis (`OAuthAuthorizationServer` + um `OAuthResourceServer` por recurso, `docs/resource-servers.md`), que também fixa um `issuer` único e troca `env.OAUTH_PROVIDER` por `getOAuthApi`: reescrita do fluxo de autorização, risco alto para conectores vivos.
+- Cada grant e cada token carrega UM recurso (audiência). `validateAccessToken` devolve `null` se a audiência gravada não for igual (`isExactResource`) ao recurso configurado (`node_modules/@cloudflare/workers-oauth-provider/dist/oauth-provider.js:3105`).
+- No pedido de autorização e na troca do código, `resource` precisa ser um URI válido (`resource_invalid`) e casar com o recurso configurado (`resource_mismatch`, `:1851-1855`, `:415`). `resource` ausente assume o recurso único.
+- Por isso, trocar `resourceMetadata.resource` num provider só invalidaria todo token e grant emitido para o niso. Não há lista de aliases nem `resourceMatches` configurável: a comparação só ignora maiúscula em esquema e host (`:1004`).
+- O modo de um recurso só (`OAuthProvider` com `apiRoute`) exige que a rota esteja sob o recurso (`assertRouteCoveredByResource`, `:2903`). Aceitar dois recursos no MESMO provider exigiria o modo por papéis (`OAuthAuthorizationServer` + um `OAuthResourceServer` por recurso, `docs/resource-servers.md`), que também fixa um `issuer` único e troca `env.OAUTH_PROVIDER` por `getOAuthApi`: reescrita do fluxo de autorização, risco alto para conectores vivos.
 
 **Resposta: dá para aceitar dois recursos ao mesmo tempo**, sem tocar na biblioteca: dois `OAuthProvider` (um por recurso) sobre o mesmo KV, despachados pelo host (`providerDoHost`, `src/index.ts`). Clientes, grants e tokens ficam no mesmo `OAUTH_KV`; cada host anuncia o próprio recurso e o próprio issuer (a origem da requisição, como já era).
 
@@ -29,7 +29,7 @@ Investigação de 04/12/2026 (biblioteca `@cloudflare/workers-oauth-provider` 1.
 | n.ot | **Não, de propósito.** | abaixo |
 
 **n.ot: por que o agente não alcança.**
-- `FORA_DO_AGENTE` recusa `/api/v1/projects/:id/ot` e sub-rotas com "o n.ot é só pela interface" (`src/middleware/agente.ts:98`, modelo de ameaças P0-2: o inventário do ARCiber não vai ao modelo). A recusa vem antes do 403 de módulo e vale com ou sem o módulo.
+- `FORA_DO_AGENTE` recusa `/api/v1/projects/:id/ot` e sub-rotas com "o n.ot é só pela interface" (`src/middleware/agente.ts:99`, modelo de ameaças P0-2: o inventário do ARCiber não vai ao modelo). A recusa vem antes do 403 de módulo e vale com ou sem o módulo.
 - A própria rota também recusa agente e chave de API (`src/routes/ot.ts:37-43`); `podeVerOt` falha fechado para agente (`src/services/ot-visibilidade.ts:3-9`).
 - Dado do n.ot em rota do núcleo é filtrado: `requisitos-situacao` (`src/services/situacao-requisitos.ts:19`, `fonteVisivel` em `src/modulos.ts:142-150`), catálogo de requisitos e painel (`src/services/painel.ts:477-485`) não entregam fonte nem site do n.ot ao agente.
 - `niso_ler`/`niso_executar` passam por `resolverAgente`, então o mesmo bloqueio vale por elas (`src/mcp/servidor.ts:316`, `caminhoSeguro` só impede rota pública e de login).
@@ -43,7 +43,7 @@ Investigação de 04/12/2026 (biblioteca `@cloudflare/workers-oauth-provider` 1.
 2. Ferramentas nomeadas `niso_ot_*` (leitura de situação, lacunas, sites sem inventário), com máscara do n.ot, como `niso_privacy_*`.
 3. Retirar `ot` de `FORA_DO_AGENTE` só nas rotas aprovadas, com allow-list e teste (como `COMERCIAL_DO_AGENTE`), e ajustar `podeVerOt` e `fonteVisivel`.
 4. Mapa e roteiros do n.ot em `src/mcp/contexto.ts` e uma skill (`agent-skills`), e o texto de consentimento em `ALCANCE_PAPEL` (`src/routes/oauth-autorizacao.ts`).
-5. Texto de `instructions` e `niso_contexto`: hoje dizem "n.iso e n.privacy" (`src/mcp/contexto.ts:7,20`), o que é VERDADE para o agente. Só passa a "n.360 com os 3 módulos" quando 1 a 4 existirem. Observação: `niso_contexto` lista `n.ot` em "Módulos deste projeto" quando o projeto o tem (`contexto.ts:110`), embora o agente não o alcance.
+5. Texto de `instructions` e `niso_contexto`: hoje dizem "n.iso e n.privacy" (`src/mcp/contexto.ts`), o que é VERDADE para o agente. Só passa a "n.360 com os 3 módulos" quando 1 a 4 existirem. `niso_contexto` já não lista `n.ot` como módulo do agente e avisa que ele não o alcança (`contexto.ts`, `test/mcp-dominio.test.ts`).
 
 Por isso a Parte C (ajustar contexto, mapa e skills para os 3 módulos) NÃO foi feita.
 

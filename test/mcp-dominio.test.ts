@@ -5,6 +5,7 @@ import { env, createExecutionContext } from 'cloudflare:test';
 import worker from '../src/index';
 import { applySchema, workerEnv } from './helpers/d1';
 import { hashPassword } from '../src/helpers';
+import { montarContexto } from '../src/mcp/contexto';
 
 const NISO = 'https://niso.ness.com.br';
 const N360 = 'https://n360.ness.com.br';
@@ -22,7 +23,7 @@ async function emitir(base: string, recurso: string, resourceNoToken = recurso) 
   const q = new URLSearchParams({ response_type: 'code', client_id: reg.client_id, redirect_uri: REDIRECT, code_challenge: challenge, code_challenge_method: 'S256', resource: recurso });
   const aut = await chamar(base, `/oauth/authorize?${q}`);
   const pedido = (await aut.text()).match(/name="pedido" value="([^"]+)"/)?.[1];
-  if (!pedido) return { erroAutorizar: aut.status } as any;
+  if (!pedido) return { erroAutorizar: aut.status } as any; // recusa do recurso já na autorização
   await chamar(base, '/oauth/authorize/entrar', form({ pedido, email: 'cons@ness.lat', senha: 'senha-forte-123', codigo: '' }));
   const destino = (await (await chamar(base, '/oauth/authorize/confirmar', form({ pedido, projeto: 'p-a' }))).text()).match(/url=([^"]+)"/)![1].replace(/&amp;/g, '&');
   const code = new URL(destino).searchParams.get('code')!;
@@ -74,21 +75,57 @@ describe('MCP em dois domínios (n360 novo, niso legado)', () => {
   });
 
   it('refresh do conector legado segue no niso e devolve token do mesmo recurso', async () => {
-    if (!legado.refresh_token) return; // sem refresh no fluxo de teste: nada a provar
+    expect(legado.refresh_token).toBeTruthy();
     const r = await (await chamar(NISO, '/oauth/token', form({ grant_type: 'refresh_token', refresh_token: legado.refresh_token, client_id: legado.client_id }))).json<any>();
     expect(r.access_token).toBeTruthy();
     expect((await mcp(NISO, r.access_token)).status).toBe(200);
   });
 
-  it('recurso desconhecido é recusado, nos dois hosts', async () => {
+  it('recurso desconhecido é recusado na autorização (400), nos dois hosts', async () => {
     for (const base of [NISO, N360]) {
       const r = await emitir(base, 'https://outro.exemplo.com/mcp');
+      expect(r.erroAutorizar, base).toBe(400);
       expect(r.access_token, base).toBeUndefined();
     }
   });
 
-  it('recurso do outro host é recusado (n360 não emite token do niso)', async () => {
-    const r = await emitir(N360, `${NISO}/mcp`);
+  it('recurso do outro host é recusado: n360 pedindo niso e niso pedindo n360', async () => {
+    expect((await emitir(N360, `${NISO}/mcp`)).erroAutorizar).toBe(400);
+    expect((await emitir(NISO, `${N360}/mcp`)).erroAutorizar).toBe(400);
+  });
+
+  it('resource trocado na troca do código é recusado', async () => {
+    const r = await emitir(N360, `${N360}/mcp`, `${NISO}/mcp`);
     expect(r.access_token).toBeUndefined();
+    expect(r.error).toBeTruthy();
+  });
+
+  it('refresh cruzado entre hosts não vale', async () => {
+    for (const [base, g] of [[N360, legado], [NISO, novo]] as const) {
+      const res = await chamar(base, '/oauth/token', form({ grant_type: 'refresh_token', refresh_token: g.refresh_token, client_id: g.client_id, resource: `${base}/mcp` }));
+      expect(res.status, base).toBeGreaterThanOrEqual(400);
+    }
+  });
+
+  it('host com porta ou X-Forwarded-Host não escolhe o provider do n360', async () => {
+    // Host com porta não é o host do n360: cai no legado, onde o token do n360 não vale.
+    expect((await mcp('https://n360.ness.com.br:8443', novo.access_token)).status).toBe(401);
+    const r = await chamar(NISO, '/mcp', { method: 'POST', headers: { 'X-Forwarded-Host': 'n360.ness.com.br', Authorization: `Bearer ${novo.access_token}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body: '{}' });
+    expect(r.status).toBe(401);
+  });
+
+  it('nprivacy (host de módulo) não aceita token do n360 nem do niso', async () => {
+    for (const t of [novo.access_token, legado.access_token]) expect((await mcp('https://nprivacy.ness.com.br', t)).status).toBe(401);
+  });
+});
+
+describe('niso_contexto e o n.ot', () => {
+  it('não lista o n.ot como módulo do agente e avisa que ele não o alcança', () => {
+    for (const papel of ['consultor', 'auditor'] as const) {
+      const t = montarContexto({ id: 'p', client_name: 'C', modulos: ['iso', 'ot'] }, 'x', papel);
+      expect(t).toContain('Módulos deste projeto: n.iso\n');
+      expect(t).toContain('o agente não o alcança');
+    }
+    expect(montarContexto({ id: 'p', client_name: 'C', modulos: ['iso'] }, 'x')).not.toContain('n.ot');
   });
 });

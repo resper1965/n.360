@@ -651,11 +651,11 @@ const criarProvider = (resource: string) => new OAuthProvider({
  * da requisição: n360 anuncia e valida o recurso novo; qualquer outro host (niso, e os testes) fica no recurso legado,
  * exatamente como era, para os conectores já emitidos não quebrarem. Ver docs/agente/mcp-cobertura-e-migracao.md.
  */
-export const provider = criarProvider(RECURSO_MCP);
-export const providerLegado = criarProvider(RECURSO_MCP_LEGADO);
+const provider = criarProvider(RECURSO_MCP);
+const providerLegado = criarProvider(RECURSO_MCP_LEGADO);
 const HOST_RECURSO = new URL(RECURSO_MCP).hostname;
 /** Escolhe o provider pelo host. `env` é copiado: o provider grava `OAUTH_PROVIDER` nele e o helper é do recurso do provider que o criou. */
-export const providerDoHost = (host: string) => (host === HOST_RECURSO ? provider : providerLegado);
+const providerDoHost = (host: string) => (host === HOST_RECURSO ? provider : providerLegado);
 
 /**
  * Decodifica cada trecho `%XX` que for decodificável e deixa o resto como está
