@@ -6,17 +6,14 @@ Fonte do plano: `docs/superpowers/plans/2026-12-04-ux-execucao.md`. Este arquivo
 
 | Item | Valor |
 |---|---|
-| `main` | `82f706b` (#670 DS 2.5 e #672 plano, mergeados) |
-| PR-02 (estados) | branch `claude/ux-pr02-estados`, com a `main` em 82f706b mesclada; é o próximo: abrir o PR, gate, merge |
-| Workflow do gate | `.github/workflows/gate.yml` na `main`; roda quando existir a variável `GATE_NO_ACTIONS=true` |
-
-## Comando do dono (PowerShell, qualquer pasta)
-
-```powershell
-gh variable set GATE_NO_ACTIONS --body true --repo resper1965/n.360
-```
-
-Para o PR-02, depois do gate verde, grave `gate/local=success` no SHA da cabeça do PR (rito, passo 9).
+| `main` | `297f85e` (Etapa 2, n.ot, #680) |
+| P2 / PR-02 (estados) | mergeado (#673, `d0d4883`) |
+| Etapa 0 (gate no Actions) | mergeada (#675, #676) |
+| Etapa 0b | 0b.2 concluída (#675 e #678). 0b.1 parcial: `npm audit fix` feito (#678), Dependabot pendente. 0b.3 CodeQL aguarda o dono: `gh workflow enable codeql.yml --repo resper1965/n.360` |
+| Etapa 1 (Onda 1) | mergeada (#677, `b616982`) |
+| Etapa 2 (n.ot) | mergeada (#680, `297f85e`) |
+| Etapa 3 (n.privacy) | mergeada (#679, `d83014d`) |
+| Etapa 4 (n.iso e modal de decisão) | em PR, branch `claude/ux-etapa-4-iso` |
 
 ## Passos do agente, em ordem
 
@@ -26,11 +23,9 @@ Para o PR-02, depois do gate verde, grave `gate/local=success` no SHA da cabeça
    gh api repos/resper1965/n.360/commits/main --jq .sha
    curl -s https://n360.ness.com.br/health
    ```
-2. (feito) #672 e #670 mergeados; main em `82f706b`.
-3. (feito) conferir `/health` com o SHA da main.
-4. PR-02: a branch está pronta (merge e as duas tarefas do item P2 feitos); abrir o PR e seguir o rito.
-5. Etapa 0 do plano (PR de teste do Actions, depois o PR `claude/ci-gate-rapido`).
-6. Etapas 0b e 1 em paralelo, e as demais na ordem do painel (seção 1 do plano).
+2. Etapa 4: seguir o rito (revisão `opus`, Codex, gate, merge) no PR aberto.
+3. Etapa 6 em paralelo com a 4 e, depois, as demais na ordem do painel (seção 1 do plano): (4 ‖ 6) → (5a ‖ 7) → 5b.
+4. Pendências do dono: CodeQL (comando acima) e Dependabot (0b.1).
 
 ## Frase de retomada
 

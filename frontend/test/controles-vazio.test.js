@@ -33,7 +33,7 @@ describe('lista de controles', () => {
     S.controls = [{ id: 'x9f2k1', project_id: 'p1', title: 'A.5.1 — Políticas', status: 'Missing' }];
     const { c, h, a } = tela();
     window.renderControls(c, h, a);
-    expect(c.querySelector('.phase-num').textContent).toBe('A.5.1');
+    expect(c.querySelector('[data-action="openControlDetail"]').textContent).toBe('A.5.1');
   });
 
   it('carregarCatalogo com 27701 no projeto chama os dois seeds e recarrega', async () => {

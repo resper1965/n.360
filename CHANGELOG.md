@@ -12,6 +12,17 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: Etapa 4, n.iso e modal de decisão do cliente
+
+- **Modal único (UX-T15):** título e "Fechar" na mesma linha, fixos ao rolar (o título do conteúdo fica só para o leitor de tela, que continua nomeando o diálogo); o conteúdo rola por baixo; "Fechar" com alvo de 44 px; `.modal-rodape` prende as ações ao fim.
+- **Decisão do cliente (CL-ped-01/02, D-07):** o resumo vem primeiro e recebe o foco, uma rolagem só, "Recusar" e "Aprovar" no rodapé fixo (primeira tela a 1280×800 e a 375 px); nível e estratégia do risco em português. Senha e hash seguem como antes. A lista de pedidos passa a trazer `ref_id` (`GET /api/v1/pedidos`).
+- **Aprovações (4.6, D-07):** o item vira "Aprovações", com contagem do que espera a pessoa (menu e menu de conta); a ficha do documento e do risco mostram a faixa "Aguardando você" com "Abrir o pedido".
+- **Controles (ISO-CONTROLS-01/02):** busca por código ou nome ("A.8.2"), filtro de Estado, ordem natural do Anexo A (A.5.2 antes de A.5.10), selo como o da SoA e código sem repetição.
+- **Importação de políticas (ISO-DOCUMENTOS-01/02/04):** o resultado fica na tela com a lista de ignorados e o motivo (`ignorados` em `POST .../documentos/importar`) até a pessoa fechar; "Nova política" é o único primário ("Novo documento" vai para "Mais ações"); Dono e Aprovação somem quando só têm "—". Organizar políticas: o cliente ganha o caminho para Políticas e normas.
+- **Selos honestos (D-04):** a SoA diz "N% definidos como aplicáveis"; a régua do Painel diz que conta passos do plano; a lista de CAPA marca "Vencida" pela regra do Painel (concluída com prazo passado não é atraso); Governança mostra o bloqueio de assinatura num bloco de alerta; Contexto só liga "Salvar alterações" com mudança e mostra "Salvo às hh:mm"; textos de exemplo sem AWS; Novo risco com escala 1 a 5 nomeada e rodapé fixo; lista sem registro esconde busca e filtros.
+- **Levantamento a 375 px (ISO-ASSESSMENT-DETAIL-01):** só o bloco atual ("Bloco N de M"), formulário na largura toda.
+- Não entram (Baixa ou decisão futura): agrupar Organizar políticas por tema, exportar a lista de ignorados, aviso ao sair do Contexto com alteração, CL-ped-03 (conferir substituição ao listar), progresso por bloco do Levantamento.
+
 ### UX: Etapa 3, n.privacy
 
 - **V-09 conferida (sem mudança no servidor):** `somarPrazo` (`src/services/parametros-legais.ts`) conta `dias_uteis` pelo calendário de São Paulo, pula sábado, domingo e feriado nacional (inclui 20/11 e a Sexta-feira Santa) e a tela usa o mesmo espelho (`hoje.js`); `test/titular-registros.test.ts` já cobre os dois lados. Por isso a lista mostra a data-limite e "em N dias / há N dias" (dias corridos até a data que o servidor calculou em dias úteis). Ponto facultativo e feriado local seguem de fora até o jurídico confirmar.

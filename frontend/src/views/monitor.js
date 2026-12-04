@@ -337,7 +337,8 @@ import { montarLista, colunasDe } from '../lista.js';
             aut.direcao ? '' : 'Nenhum membro tem cargo de Direção (CEO, Diretor(a) ou Executivo): ninguém poderá assinar como Direção.',
             aut.lider ? '' : 'Nenhum membro tem cargo de Líder SGSI (Líder SGSI, CISO ou DPO): ninguém poderá assinar como Líder SGSI.',
         ].filter(Boolean);
-        const avisoHtml = avisos.map(t => `<p class="gov-empty-list" role="alert">${escapeHTML(t)}</p>`).join('');
+        // Bloqueio de assinatura em destaque (ISO-GOVERNANCE-01): bloco de alerta, não texto cinza; "Gerenciar governança" é o botão do cabeçalho.
+        const avisoHtml = avisos.length ? `<div class="gov-alerta" role="alert"><strong>Falta quem assine</strong>${avisos.map(t => `<p>${escapeHTML(t)}</p>`).join('')}</div>` : '';
 
         let branchesHtml = '';
         for (const key in categories) {
@@ -693,7 +694,9 @@ import { montarLista, colunasDe } from '../lista.js';
             return; 
         }
         
-        a.innerHTML = `<button data-action="saveContext" class="btn btn-primary">Salvar alterações</button>`;
+        // Salvar só liga quando um campo muda; depois de salvar, a hora (ISO-CONTEXT-01).
+        a.innerHTML = `<span id="ctx-salvo" class="t-sm t-dim" role="status"></span> <button id="ctx-salvar" data-action="saveContext" class="btn btn-primary" disabled>Salvar alterações</button>`;
+        c.oninput = () => { const b = document.getElementById('ctx-salvar'); if (b) b.disabled = false; };
         c.innerHTML = '<div class="p-8 t-center t-dim">Carregando análise de contexto...</div>';
         
         try {
@@ -827,7 +830,7 @@ import { montarLista, colunasDe } from '../lista.js';
                                         </label>
                                         ${window.renderStatusBadge(`${sCount} itens`, 'info')}
                                     </div>
-                                    <textarea id="ctx-strengths" class="form-input" style="width:100%; height:110px; resize:vertical; font-family:inherit; font-size:0.82rem; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 10px" placeholder="Ex: Criptografia AES-256 no S3, arquitetura isolada via VPC...">${escapeHTML(ctx.internal_strengths || '')}</textarea>
+                                    <textarea id="ctx-strengths" class="form-input" style="width:100%; height:110px; resize:vertical; font-family:inherit; font-size:0.82rem; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 10px" placeholder="Ex.: criptografia dos dados em repouso, rede isolada por ambiente...">${escapeHTML(ctx.internal_strengths || '')}</textarea>
                                 </div>
                                 
                                 <div style="background:rgba(254,202,87,0.03); border:1px solid rgba(254,202,87,0.2); padding:14px">
@@ -838,7 +841,7 @@ import { montarLista, colunasDe } from '../lista.js';
                                         </label>
                                         ${window.renderStatusBadge(`${wCount} itens`, 'warning')}
                                     </div>
-                                    <textarea id="ctx-weaknesses" class="form-input" style="width:100%; height:110px; resize:vertical; font-family:inherit; font-size:0.82rem; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 10px" placeholder="Ex: Ausência de GuardDuty, falta de testes de restore...">${escapeHTML(ctx.internal_weaknesses || '')}</textarea>
+                                    <textarea id="ctx-weaknesses" class="form-input" style="width:100%; height:110px; resize:vertical; font-family:inherit; font-size:0.82rem; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:8px 10px" placeholder="Ex.: falta de monitoramento de ameaças, backups sem teste de restauração...">${escapeHTML(ctx.internal_weaknesses || '')}</textarea>
                                 </div>
 
                                 <div style="background:rgba(52,199,89,0.03); border:1px solid rgba(52,199,89,0.2); padding:14px">
@@ -926,6 +929,10 @@ import { montarLista, colunasDe } from '../lista.js';
             };
             await api('PUT', `/api/v1/projects/${S.activeProject.id}/context`, body);
             showToast('Contexto e Charter de Escopo salvos com sucesso');
+            const salvar = document.getElementById('ctx-salvar');
+            if (salvar) salvar.disabled = true;
+            const salvo = document.getElementById('ctx-salvo');
+            if (salvo) salvo.textContent = `Salvo às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}`;
         } catch(e) {
             showToast('Erro ao salvar contexto: ' + e.message, 'danger');
         }

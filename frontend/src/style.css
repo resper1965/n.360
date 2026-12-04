@@ -475,17 +475,34 @@
         /* ——— MODALS ——————————————————————————————————————— */
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; display: none; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
         .modal-overlay.open { display: flex; opacity: 1; pointer-events: auto; }
-        .modal { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); max-width: 560px; width: 90%; max-height: 85vh; overflow-y: auto; padding: 2rem; animation: modalIn var(--slow) ease-out; }
+        /* Cabeçalho fixo (título + Fechar numa linha) e conteúdo que rola; `.modal-rodape` dentro do conteúdo prende as ações ao fim. */
+        .modal { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); max-width: 560px; width: 90%; max-height: 85vh; overflow: hidden; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); animation: modalIn var(--slow) ease-out; }
+        #modal-content { grid-column: 1 / -1; grid-row: 3; min-height: 0; overflow-y: auto; padding: 0 2rem 2rem; }
+        .modal-cab-titulo { grid-column: 1; grid-row: 1; align-self: center; padding: 12px 8px 12px 2rem; font: 600 17px/1.3 var(--font-head); color: var(--text); overflow-wrap: anywhere; }
+        .modal-rodape { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 12px 0; margin-top: 8px; background: var(--surface-2); border-top: 1px solid var(--border); }
         .modal-large { max-width: 900px; }
+        /* Modal de decisão do cliente (meus-pedidos.js): o resumo vem primeiro, sem rolagem própria; as ações ficam no .modal-rodape. */
+        .pd-resumo:focus { outline: none; }
+        .pd-meta { font-size: 12px; color: var(--text-dim); margin: 0 0 16px; }
+        .pd-conteudo { border: 1px solid var(--border); padding: 16px; margin-bottom: 12px; }
+        .pd-campo { margin-bottom: 12px; }
+        .pd-campo-rotulo { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); margin-bottom: 4px; }
+        .pd-campo-valor { font-size: 14px; color: var(--text); white-space: pre-wrap; }
+        .pd-hash { font-size: 11px; color: var(--text-dim); margin: 0 0 16px; word-break: break-all; }
+        .pd-hash .t-mono { font-family: var(--font-mono); }
+        .pd-resposta { font-size: 13px; color: var(--text); }
+        .docs-importacao { padding: 12px 16px; margin-bottom: 16px; background: var(--bg); border: 1px solid var(--border); font-size: 14px; }
+        /* Faixa "Aguardando você" na tela de origem do pedido (aprovacoes.js). */
+        .faixa-aguardando { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; margin-bottom: 16px; background: var(--bg); border: 1px solid var(--accent); font-size: 14px; color: var(--text); }
         .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
         .modal-title { font-family: 'Montserrat', sans-serif; font-size: 1.1rem; font-weight: 500; }
         /* Modal único (openModal em ui.js): o "Fechar" fica no topo, preso ao rolar; a pergunta de descarte mora na própria janela. */
         .modal { position: relative; }
-        .modal-fechar { position: sticky; top: 0; float: right; z-index: 3; margin: -1rem -1rem 0.5rem 1rem; padding: 6px 12px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 0; font: 500 12px/1.4 var(--font-body); cursor: pointer; }
+        .modal-fechar { grid-column: 2; grid-row: 1; align-self: center; margin: 8px 16px 8px 0; min-width: 44px; min-height: 44px; padding: 6px 12px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 0; font: 500 12px/1.4 var(--font-body); cursor: pointer; }
         .modal-fechar:hover { border-color: var(--text-dim); }
         /* O foco vai ao diálogo ao abrir (leitor de tela anuncia o título); o contêiner não é controle, então sem anel. */
         .modal:focus, .modal:focus-visible { outline: none; }
-        .modal-descartar { clear: both; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; margin-bottom: 16px; background: var(--surface-2); border: 1px solid var(--warning); }
+        .modal-descartar { grid-column: 1 / -1; grid-row: 2; margin: 0 2rem 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: var(--surface-2); border: 1px solid var(--warning); }
         .modal-descartar p { margin: 0; flex: 1; color: var(--text); font-size: 14px; }
         /* Saída animada (DS 2.5): só com ponteiro (<html data-entrada>, ui.js); teclado fecha na hora. display discreto mantém o overlay na tela durante o fade. */
         :root[data-entrada="ponteiro"] .modal-overlay { transition: opacity var(--dur-exit) var(--ease-out), display var(--dur-exit) allow-discrete; }
@@ -1223,6 +1240,8 @@
         .gov-member-title { font-size: 13px; color: var(--text-2); line-height: 1.3; }
         .gov-member-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
         .gov-member-email { font-size: 12px; color: var(--text-dim); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .gov-alerta { margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--warning); background: var(--bg); color: var(--text); font-size: 14px; }
+        .gov-alerta p { margin: 4px 0 0; }
         .gov-empty-list { font-size: 13px; color: var(--text-dim); padding: 12px 4px; }
         /* Agentes de IA com acesso ao projeto (MCP remoto): o cliente vê e revoga. */
         .gov-agentes { margin-top: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; }
@@ -2143,6 +2162,7 @@ button.roadmap-node { padding: 0; font-family: inherit; }
 .co-resumo-item .co-sub { grid-area: s; }
 .co-sub { display: block; font-size: var(--fs-sm); color: var(--text-dim); margin-top: 2px; }
 .co-nota { margin: 0 0 12px; color: var(--text-dim); font-size: var(--fs-md); max-width: 72ch; }
+.co-controles[hidden] { display: none; }
 .co-controles { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; margin: 0 0 12px; }
 .co-campo { display: flex; flex-direction: column; gap: 4px; min-width: 220px; }
 .co-campo:has(input[type="search"]) { flex: 1 1 320px; max-width: 420px; }
@@ -2368,6 +2388,13 @@ ul.at-ajuda { padding-left: 1.25em; }
 .tc-dica { color: var(--text-dim); font-size: 0.85rem; }
 .tc-leitura dt { font-weight: 600; margin-top: 8px; }
 .tc-leitura dd { margin: 0; }
+
+/* Levantamento no celular (ISO-ASSESSMENT-DETAIL-01): a lista de blocos (220 px) comia a largura; fica só o bloco atual ("Bloco N de M") e o formulário ocupa a tela; Anterior e Próximo trocam de bloco. */
+@media (max-width: 767px) {
+    .wizard-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; min-height: 0; }
+    .wizard-step:not(.active) { display: none; }
+    .wizard-step.active { padding-left: 0; font-size: var(--fs-md); }
+}
 
 /* cartões (Etapa 1, grupo A) */
 @media (max-width: 640px) {

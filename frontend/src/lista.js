@@ -59,6 +59,9 @@ function desenharCorpo(L) {
     if (contagem) contagem.textContent = !total ? '' : `${L.cfg.unidade || 'Registros'}: ${itens.length !== total ? `${itens.length} de ${total}` : total}`;
     const exportar = L.alvo.querySelector('[data-action="listaExportar"]');
     if (exportar) exportar.hidden = !total;
+    // Lista sem nenhum registro: busca e filtros não têm o que filtrar e empurravam o vazio para baixo (ISO-RISKS-03).
+    const controles = L.alvo.querySelector('.co-controles');
+    if (controles) controles.hidden = !total;
     const vazio = L.cfg.vazio || { titulo: 'Nenhum registro encontrado.' };
     // O `ctx` chega como 2º argumento de cada `render`: com busca ou filtro ativo, a tela pode desenhar a lista plana.
     const ctx = { filtrando };
