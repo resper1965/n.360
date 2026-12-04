@@ -20,6 +20,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - Skeleton legível dentro de modal e escondido na impressão; 403 sem "Tentar de novo" em todas as telas (inclui Titular, Configurações e Config comercial); tela sem view mostra erro; o foco vai ao conteúdo ao tentar de novo.
 - Propostas, Catálogo, Mapa de risco, Pedidos, Segurança do projeto, Organizações e SoA passam ao estado de erro único (antes: vazio mentiroso, texto cru do servidor ou código de requisição inventado).
 
+### UX: alinhamento ao NESS Design System 2.5
+
+- A app passa a seguir o DS 2.5 (plano em `docs/superpowers/plans/2026-12-03-ds-2-5-alinhamento.md`). `--accent-text-strong` no escuro: `#7fd6f6` (10,8:1 sobre o card). Novo `--dur-exit` (150 ms); `--slow` cai de 300 para 250 ms e nenhuma transição do produto passa disso.
+- Saída animada (opacidade em `--dur-exit`) no modal, na gaveta do celular (desliza) e no scrim, nos menus "Mais ações", de conta e de avisos; só com ponteiro: teclado e movimento reduzido fecham na hora.
+- Tabelas: número com ponto no milhar, valor ausente ou inválido como "—" (leitor de tela: "sem valor"), coluna `code` em mono sem quebra, cabeçalho em até duas linhas, vazio "Nenhum registro.".
+- 320 px: botão com rótulo longo quebra, título e ações do cabeçalho de página quebram sem se sobrepor, dica da trilha recolhida limitada a 240 px.
+
 ### UX: lote CSS e atributos do frontend
 
 - Tabelas: o contêiner rola na horizontal (dica de sombra, foco por teclado, `role="region"` e nome), a primeira coluna fica fixa acima de 640 px. A tabela rola dentro do contêiner (até 70vh de altura), e o cabeçalho sticky cola nele, não mais na página.
