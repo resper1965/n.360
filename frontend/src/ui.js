@@ -369,7 +369,7 @@ export function renderStatusBadge(arg1, arg2) {
  * houver) e a ação que o usuário pode tomar. Título e texto são texto (escapados); `acao` é HTML de
  * botão montado por quem chama. A aparência vive em `.empty-state` (style.css), nunca inline.
  */
-export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', itens = [], compacto = false } = {}) {
+export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', itens = [], compacto = false, nivel = 2 } = {}) {
     // `compacto`: o vazio de uma seção dentro de cartão, modal ou ficha (uma linha, sem moldura). Mesmo padrão: o que falta,
     // o que fazer (texto) e a ação.
     if (compacto) {
@@ -381,7 +381,7 @@ export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', 
         return `<li><span>${escapeHTML(t)}</span>${ac || ''}</li>`;
     }).join('')}</ul>` : '';
     return `<div class="empty-state fade-in"${id ? ` id="${escapeHTML(id)}"` : ''}>`
-        + (titulo ? `<h2>${escapeHTML(titulo)}</h2>` : '')
+        + (titulo ? `<h${nivel}>${escapeHTML(titulo)}</h${nivel}>` : '')
         + (texto ? `<p class="empty-hint">${escapeHTML(texto)}</p>` : '')
         + lista
         + (acao ? `<div class="empty-action">${acao}</div>` : '')
@@ -469,7 +469,7 @@ export function renderDataTable(columns, rows, options = {}) {
     const emptyMessage = options.emptyState || options.emptyMessage || 'Nenhum registro.';
     if (!rows || rows.length === 0) {
         // emptyHint é texto (a obrigação ou o próximo passo); emptyAction é HTML de botão montado por quem chama.
-        return renderEmptyState({ titulo: emptyMessage, texto: options.emptyHint, acao: options.emptyAction, itens: options.emptyItens });
+        return renderEmptyState({ titulo: emptyMessage, texto: options.emptyHint, acao: options.emptyAction, itens: options.emptyItens, nivel: options.emptyNivel });
     }
 
     // Normalize column headers. `numeric` liga tabular-nums; alinhar à direita
