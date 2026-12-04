@@ -19,19 +19,19 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 | # | Etapa | Estado | PR | Merge |
 |---|---|---|---|---|
 | P1 | Design system 2.5 (token, saída animada, tabelas, 320 px) | mergeado | #670 | `82f706b` |
-| P2 | PR-02: estados vazio, erro e carregando | em PR (branch `claude/ux-pr02-estados`) | | |
-| 0 | Gate automático no Actions | workflow na `main` (`.github/workflows/gate.yml`), aguarda os dois comandos da partida | | |
-| 0b | Segurança do CI: CodeQL, `npm audit` e Dependabot | a iniciar | | |
-| 1 | Fechar a Onda 1 e pendências de revisão | a iniciar | | |
-| 2 | n.ot | a iniciar | | |
-| 3 | n.privacy | a iniciar | | |
-| 4 | n.iso e modal de decisão do cliente | a iniciar | | |
+| P2 | PR-02: estados vazio, erro e carregando | mergeado | #673 | `d0d4883` |
+| 0 | Gate automático no Actions | mergeado | #675, #676 | `65602d6`, `c9d29e1` |
+| 0b | Segurança do CI: CodeQL, `npm audit` e Dependabot | 0b.1 parcial (`npm audit fix` feito em #678; Dependabot pendente); 0b.2 concluída (#675 e #678); 0b.3 CodeQL aguarda o dono rodar `gh workflow enable codeql.yml --repo resper1965/n.360` | #675, #678 | `65602d6`, `6ddca17` |
+| 1 | Fechar a Onda 1 e pendências de revisão | mergeado | #677 | `b616982` |
+| 2 | n.ot | mergeado | #680 | `297f85e` |
+| 3 | n.privacy | mergeado | #679 | `d83014d` |
+| 4 | n.iso e modal de decisão do cliente | em PR (branch `claude/ux-etapa-4-iso`) | | |
 | 5a | Menu por papel e "onde estou" | a iniciar | | |
 | 5b | Início e aterrissagem por papel | a iniciar | | |
-| 6 | Aceite da proposta e canal do titular | a iniciar | | |
+| 6 | Aceite da proposta e canal do titular | mergeado | #681 | `51272bd` |
 | 7 | Segurança: escrita do leitor e exportação | a iniciar | | |
 
-**Já na `main`** (`bba193fd366eb1edfc1aa21d8f3f1e504acaab42`, em produção): Onda 0 (#657), E-1 sessão e retorno (#659), PR-31 leitor somente leitura no front (#662), lote de públicas, relatórios e e-mails (#663), lote de CSS e menu do celular conforme o DS 2.5 (#667), workflow do gate (#668).
+**Já na `main`** (`297f85e`, Etapas 0 a 3 e P1/P2 mergeadas; o lote abaixo é o da `bba193f`): Onda 0 (#657), E-1 sessão e retorno (#659), PR-31 leitor somente leitura no front (#662), lote de públicas, relatórios e e-mails (#663), lote de CSS e menu do celular conforme o DS 2.5 (#667), workflow do gate (#668).
 
 **Ordem:** Etapa 0 → P1 → P2 → (0b ‖ Etapa 1) → (2 ‖ 3) → (4 ‖ 6) → (5a ‖ 7) → 5b.
 

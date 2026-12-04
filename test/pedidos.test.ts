@@ -159,6 +159,8 @@ describe('meus pedidos', () => {
     expect(lista.status).toBe(200);
     const { pedidos } = await lista.json<any>();
     expect(pedidos.map((p: any) => p.id)).toEqual([meu]);
+    // Etapa 4 (D-07): a lista diz de que registro é o pedido, para a faixa "Aguardando você" na tela de origem.
+    expect(pedidos[0]).toMatchObject({ tipo: 'dpia', ref_id: expect.any(String) });
     const um = await chamar(stDpo, 'GET', `/api/v1/pedidos/${meu}`);
     expect(um.status).toBe(200);
     const corpo = await um.json<any>();

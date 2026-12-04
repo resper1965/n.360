@@ -137,12 +137,13 @@ function regua(m, p, projectId, podeAbrir) {
     if (!p || !Array.isArray(p.etapas)) return '';
     const itens = p.etapas.map((et) => {
         const situacao = et.total > 0 && et.feitos >= et.total ? 'feita' : et.id === p.etapa ? 'atual' : 'futura';
-        return `<li class="pn-regua-etapa pn-regua-${situacao}"${et.id === p.etapa ? ' aria-current="step"' : ''} aria-label="${e(`${et.rotulo}: ${et.feitos} feitos de ${et.total}`)}"><span class="pn-regua-nome">${e(et.rotulo)}</span><span class="pn-meta">${e(`${et.feitos} de ${et.total}`)}</span></li>`;
+        return `<li class="pn-regua-etapa pn-regua-${situacao}"${et.id === p.etapa ? ' aria-current="step"' : ''} aria-label="${e(`${et.rotulo}: ${et.feitos} passos do plano feitos de ${et.total}`)}"><span class="pn-regua-nome">${e(et.rotulo)}</span><span class="pn-meta">${e(`${et.feitos} de ${et.total}`)}</span></li>`;
     }).join('');
     const x = p.proximo;
     const botao = x && podeAbrir && TELAS_DO_PAINEL.has(x.tela) ? ` <button type="button" class="btn btn-sm" data-action="painelAbrirProximo" data-args='${args(projectId, x.tela, x.aba || null, x.fase ?? null, x.passo || null, ...(x.site ? [x.site] : []))}' aria-label="${e(`Abrir próximo passo: ${x.texto} (${NOME[m]})`)}">Abrir</button>` : '';
     const prox = x ? `<p class="pn-regua-prox"><span class="pn-meta">Próximo:</span> ${e(x.texto)}${botao}</p>` : '';
-    return `<div class="pn-regua-bloco"><ol class="pn-regua" aria-label="${e(`Jornada do ${NOME[m]}`)}">${itens}</ol>${prox}</div>`;
+    // D-04 (ISO-DASH-02): a régua conta passos do plano de trabalho, não a conformidade; a legenda diz, para "Em operação" não contradizer "0 de 7".
+    return `<div class="pn-regua-bloco"><p class="pn-meta pn-regua-legenda">Passos do plano de trabalho, não a conformidade dos controles.</p><ol class="pn-regua" aria-label="${e(`Jornada do ${NOME[m]}`)}">${itens}</ol>${prox}</div>`;
 }
 
 const ROTULO_ETAPA_COMUM = { comecar: 'Começar', levantar: 'Levantar', avaliar: 'Avaliar', tratar: 'Tratar', operar: 'Operar' };
@@ -393,7 +394,7 @@ function quadroAprovacoes(pedidos) {
     const nomeDe = (id) => { const p = (S.projects || []).find((x) => x.id === id); return p ? p.client_name || p.project_name || '' : ''; };
     const itens = meus.slice(0, 3).map((p) => `<li><span class="pn-meta">${e(formatarData(p.criado_em))}</span><div><div class="pn-tx">${e(p.titulo)}</div>${nomeDe(p.project_id) ? `<div class="pn-cx">${e(nomeDe(p.project_id))}</div>` : ''}</div>
         <button type="button" class="btn btn-sm" data-action="abrirPedido" data-args='${args(p.id)}' aria-label="${e(`Abrir o pedido: ${p.titulo}`)}">Abrir</button></li>`).join('');
-    return quadro('pn-aprov', 'Minhas aprovações', `<ul class="pn-grupo">${itens}</ul>`,
+    return quadro('pn-aprov', 'Aprovações', `<ul class="pn-grupo">${itens}</ul>`,
         `<button type="button" class="btn btn-ghost btn-sm" data-action="navigate" data-args='["meus-pedidos"]'>Ver todas (${meus.length})</button>`);
 }
 

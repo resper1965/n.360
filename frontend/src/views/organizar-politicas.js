@@ -26,7 +26,7 @@ const opcoesTematicas = () => lista(S.organizar && S.organizar.tematicas).map((t
 async function renderOrganizarPoliticas(c, h, a) {
     h.textContent = 'Organizar políticas';
     a.innerHTML = '';
-    if (!equipe()) { c.innerHTML = renderEmptyState({ titulo: 'Só a equipe da consultoria organiza políticas.' }); return; }
+    if (!equipe()) { c.innerHTML = renderEmptyState({ titulo: 'Só a equipe da consultoria organiza políticas.', texto: 'As políticas do projeto estão em Políticas e normas.', acao: '<button type="button" class="btn btn-primary" data-action="navigate" data-args=\'["documentos"]\'>Abrir Políticas e normas</button>' }); return; }
     const pid = projetoId();
     if (!pid) { c.innerHTML = window.renderSemProjeto(); return; }
     let org;

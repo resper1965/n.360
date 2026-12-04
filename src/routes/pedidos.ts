@@ -210,7 +210,7 @@ pedidosApp.get('/', async (c) => {
       ? { sql: 'SELECT ?', bind: user.client_project_id ?? '' }
       : projetosVisiveis(user);
     const { results } = await c.env.DB.prepare(
-      `SELECT p.id, p.project_id, p.tipo, p.titulo, p.papel_exigido, p.status, p.hash, p.criado_em,
+      `SELECT p.id, p.project_id, p.tipo, p.ref_id, p.titulo, p.papel_exigido, p.status, p.hash, p.criado_em,
               d.status AS meu_status, d.decidido_em
          FROM pedidos p JOIN pedido_destinatarios d ON d.pedido_id = p.id
         WHERE (d.user_id = ? OR (d.user_id IS NULL AND d.email = lower(?)))

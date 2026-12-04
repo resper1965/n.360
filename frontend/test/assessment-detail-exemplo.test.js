@@ -37,7 +37,7 @@ describe('assessment-detail: a tela abre com o levantamento', () => {
         await window.renderAssessmentDetail(c, h, a);
 
         expect(h.textContent).toBe('Cliente Exemplo — Bloco 1');
-        expect(c.textContent).toContain('Bloco 1: Qualificação e Perfil');
+        expect(c.textContent).toContain('Bloco 1 de 10: Qualificação e Perfil');
         expect(c.querySelectorAll('.wizard-step').length).toBeGreaterThan(1);
     });
 });
