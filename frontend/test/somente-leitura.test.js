@@ -150,11 +150,11 @@ describe('CL-glob-03: justificativa da SoA', () => {
         el.value = 'b';
         servidor({});
         await window.__saveSoAJustification('c1', false, el);
-        expect(el.defaultValue).toBe('a');
+        expect(el.dataset.gravado).toBeUndefined();
         const reqs = servidor({ 'PUT /api/v1/controls/c1': { ok: true } });
         await window.__saveSoAJustification('c1', false, el);
         expect(reqs).toEqual(['PUT /api/v1/controls/c1']);
-        expect(el.defaultValue).toBe('b');
+        expect(el.dataset.gravado).toBe('b');
     });
 
     it('o leitor nunca grava justificativa (nenhum PUT)', async () => {

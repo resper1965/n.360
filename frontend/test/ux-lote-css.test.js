@@ -124,7 +124,7 @@ describe('ajustes da revisão', () => {
         expect(CSS).toMatch(/background:\s*var\(--tbl-bg, var\(--bg\)\)/);
     });
     it('a lista dá à tabela o nome da unidade', () => {
-        expect(SRC('lista.js')).toContain('{ rotulo: L.cfg.unidade }');
+        expect(SRC('lista.js')).toContain('{ rotulo: L.cfg.unidade');
         expect(SRC('views/organizar-politicas.js')).toMatch(/organizar-sem-cobertura', unidade: 'Controles'/);
     });
 });

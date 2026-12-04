@@ -502,6 +502,7 @@ test('375px: desvios em cartões, com "Tratar" e a situação dentro da largura 
   });
   await entrar(page);
   await abrirOt(page);
+  await page.locator('#abrir-menu').click(); // a 375 px o menu é a gaveta
   await noSite(page, 'operacao', 'Desvios');
   const cartao = page.locator('#content .cartoes tbody tr').first();
   await expect(cartao).toBeVisible();
@@ -640,7 +641,8 @@ test('375px: sem trilha; "Abrir menu" abre a gaveta sobre o conteúdo e Esc, scr
   await page.keyboard.press('Shift+Tab');
   expect(await page.evaluate(() => !!document.activeElement.closest('#sidebar'))).toBe(false);
   await expect(page.locator('#sidebar')).toHaveAttribute('inert', '');
-  await abrir.click();
+  await abrir.focus(); // o Shift+Tab deixou o foco no link "Pular para o conteúdo", que se mostra sobre o botão: abre pelo teclado
+  await page.keyboard.press('Enter');
   await expect(page.locator('#sidebar')).not.toHaveAttribute('inert', '');
 });
 
