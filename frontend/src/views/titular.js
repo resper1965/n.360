@@ -130,7 +130,7 @@ async function renderTitular(c, h, a) {
         // Filtros de tipo e status (spec 2026-10-19): na tela, sobre a lista já carregada.
         corpo = '<div id="pt-lista"></div>';
         montar = () => montarLista(el('pt-lista'), {
-            id: 'pt', unidade: 'Pedidos',
+            id: 'pt', unidade: 'Pedidos', cartoes: { acao: 9, prazo: 5 },
             linhas: pedidos,
             filtroPainel,
             colunas: colunasDe(['Protocolo', 'Titular', 'Tipo', 'Canal', 'Recebido em', 'Prazo', 'Respondido em', 'Situação', 'Status', 'Ações'], (p) => [
@@ -154,7 +154,7 @@ async function renderTitular(c, h, a) {
     } else if (aba === 'incidentes') {
         corpo = '<div id="in-lista"></div>';
         montar = () => montarLista(el('in-lista'), {
-            id: 'in', unidade: 'Incidentes',
+            id: 'in', unidade: 'Incidentes', cartoes: { acao: 7, prazo: 4 },
             linhas: incidentes,
             filtroPainel,
             colunas: colunasDe(['Protocolo', 'Incidente', 'Ciência', 'Risco', 'ANPD', 'Titular', 'Status', 'Ações'], (i) => [

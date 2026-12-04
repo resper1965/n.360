@@ -283,6 +283,14 @@ describe('incidentes', () => {
         expect(t).toContain('Atrasado');
         expect(el('c').querySelector('b')).toBeNull();
     });
+    it('em ≤640 px a linha é cartão com o prazo da ANPD e a ação Abrir marcados', async () => {
+        await abrir('incidentes');
+        const tr = el('c').querySelector('tbody tr');
+        expect(el('c').querySelector('.table-container.cartoes')).not.toBeNull();
+        expect(tr.querySelector('td.cartao-prazo').dataset.rotulo).toBe('ANPD');
+        expect(tr.querySelector('td.cartao-prazo').textContent).toContain('Atrasado');
+        expect(tr.querySelector('td.cartao-acao [data-action="abrirIncidente"]')).not.toBeNull();
+    });
     it('registrar exige título e ciência (sem eles não chama a API), mostra o protocolo e abre o incidente criado', async () => {
         const f = await abrir('incidentes', {
             [`POST ${B}/incidentes`]: { ok: true, id: 'n', protocolo: 'IN-2026-0002', prazo_anpd_em: null, prazo_titular_em: null },
