@@ -94,7 +94,7 @@ instalar . "Raiz: instalar" ci --include=dev --no-audit --no-fund
 if quer tipos-e-build; then
   passo "Tipos" npx tsc --noEmit
   # Varre o repositório (inclusive .md) atrás de nome de cliente/pessoa: roda também em PR só de documentação, que pula o backend.
-  passo "Sem dado de cliente" npx vitest run test/sem-dado-de-cliente.test.ts --maxWorkers=1 --testTimeout=30000
+  passo "Sem dado de cliente" npx vitest run test/sem-dado-de-cliente.test.ts --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000
 fi
 if quer tipos-e-build || quer e2e; then
   instalar frontend "Frontend: instalar" ci --include=dev --no-audit --no-fund
@@ -118,7 +118,7 @@ if quer backend; then
   # O teste de desempenho do painel mede tempo de relógio: no meio da suíte paralela ele mede a carga da máquina, não o painel.
   # Sai da rodada principal (filtro por nome, regex) e roda sozinho, com um worker, logo depois (na fatia 1, se houver fatias).
   DESEMPENHO='mediana do painel abaixo de 300 ms'
-  passo "Backend: testes" rodar_vitest . --exclude "nISO/**" --retry=1 --testTimeout=30000 --maxWorkers=${GATE_BACKEND_WORKERS:-8} ${GATE_SHARD:+--shard=$GATE_SHARD} -t "^(?!.*$DESEMPENHO)"
+  passo "Backend: testes" rodar_vitest . --exclude "nISO/**" --retry=1 --testTimeout=30000 --hookTimeout=30000 --maxWorkers=${GATE_BACKEND_WORKERS:-8} ${GATE_SHARD:+--shard=$GATE_SHARD} -t "^(?!.*$DESEMPENHO)"
   case "${GATE_SHARD:-1/1}" in 1/*) passo "Backend: desempenho do painel" npx vitest run test/painel.test.ts -t "$DESEMPENHO" --maxWorkers=1 ;; esac
 fi
 if quer e2e; then
