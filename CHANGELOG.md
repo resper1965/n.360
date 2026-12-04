@@ -12,6 +12,15 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: Etapa 2, n.ot
+
+- Desvios: um botão visível por linha ("Tratar") e "Mais ações" com uma linha de consequência por verbo (Criar ação corretiva, Aceitar temporariamente, Regularizar ou Registrar achado, Ver achado); desvio de ativo diz "Ativo fora do inventário", fabricante, zona e portas, sem IP nem MAC (V-13 conferida: `GET /ot/desvios` já devolvia tipo, fabricante e portas ao técnico, agora com teste de contrato); filtrar mantém o foco no select.
+- Base: o modal de aprovar mostra "Resumo: N zonas, N ativos, N não verificados" antes do sim; o consultor lê o nome do Gestor ARCiber ("Aguardando A. Usuário aprovar a base"; `gestor_nome` em `GET /ot/sites/:id/situacao`, só com a base em aprovação).
+- Sites: a lista ganha a coluna Situação (área e etapa, preenchida sem bloquear a lista); sem site atribuído, "Nenhum site foi atribuído a você. Peça ao administrador"; prazo da ONS só diz "Vencido há N dias" (singular e plural certos) depois que o projeto começou (site, zona ou ativo cadastrado), antes diz "Conta a partir do início do projeto"; revogar sonda pede o nome digitado.
+- Painel: "Em dia" só sem pendência aberta (desvios abertos e itens exigidos do assessment, contados mesmo para quem não os vê); o papel sem sondas lê "A saúde das sondas não é visível para o seu papel".
+- Relatório de conformidade impresso: A4 paisagem, `colgroup` nas 9 colunas (Justificativa com a maior fatia) e cabeçalho repetido em cada página.
+- Decisões (menor mudança, D-20 a D-22): "pendência exigida" = desvios abertos + itens do assessment sem preencher ou a confirmar; "projeto iniciado" = ao menos um site, zona ou ativo (não há data de início no cadastro); "Sites em implantação" continua na tela Implantação (a lista única é a de Sites, com a Situação); a identidade do ativo no desvio não traz zona quando o ativo ainda não está no inventário.
+
 ### UX: Etapa 1, fechar a Onda 1
 
 - Tabelas viram cartões no celular (≤640 px) em Evidências, Propostas, Incidentes, Pedidos do titular, Desvios, Assessment e Sites do n.ot: a ação principal e o prazo aparecem sem rolar (`renderCartoes`); acima de 640 px nada muda.
