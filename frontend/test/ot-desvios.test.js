@@ -72,8 +72,8 @@ describe('aba Desvios', () => {
 
     it('uma ação principal por tela e ações por papel: consultor trata, só o Gestor aceita', async () => {
         await abrir('desvios');
-        expect(document.querySelectorAll('#c .btn-primary')).toHaveLength(0);
-        expect(el('c').querySelector('[data-action="otTratarDesvio"]')).not.toBeNull();
+        expect(el('c').querySelector('[data-action="otTratarDesvio"]').classList.contains('btn-primary')).toBe(true); // Tratar é a principal; "Mais ações" fica em contorno
+        expect(el('c').querySelector('.mais-acoes-botao').classList.contains('btn-primary')).toBe(false);
         expect(el('c').querySelector('[data-action="otAceitarDesvio"]')).toBeNull();
         expect(el('c').querySelectorAll('[data-action="otVerAchadoDesvio"]')).toHaveLength(1);
         S.user.role = 'org_admin';

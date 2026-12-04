@@ -11,10 +11,10 @@ const dia = (v) => escapeHTML(formatarData(v));
 const instante = (v) => escapeHTML(formatarData(dataDoSqlite(v), { hora: true }));
 const IMPRESSAO = `<style>@media print { body * { visibility: hidden; } #ot-relatorio, #ot-relatorio * { visibility: visible; }
     #ot-relatorio { position: absolute; left: 0; top: 0; width: 100%; } .ot-rel-acoes { display: none !important; }
-    @page { size: A4 landscape; margin: 12mm; } #ot-relatorio table { table-layout: fixed; width: 100%; } #ot-relatorio td, #ot-relatorio th { overflow-wrap: anywhere; }
+    @page { size: A4 landscape; margin: 12mm; } #ot-relatorio table { table-layout: fixed; width: 100%; } #ot-relatorio td, #ot-relatorio th { overflow-wrap: break-word; } #ot-relatorio th { white-space: normal; letter-spacing: 0 !important; } #ot-relatorio td, #ot-relatorio th { padding: 6px 4px !important; }
     #ot-relatorio thead { display: table-header-group; } #ot-relatorio tr { break-inside: avoid; } }</style>`;
 // larguras (%) das 9 colunas dos itens; Justificativa ou inventário leva a maior fatia
-const LARGURAS = [6, 14, 9, 8, 25, 14, 8, 10, 6];
+const LARGURAS = [5, 14, 9, 9, 25, 8, 11, 10, 9];
 const colgroup = `<colgroup>${LARGURAS.map((w) => `<col width="${w}%">`).join('')}</colgroup>`;
 
 function detalhe(i) {

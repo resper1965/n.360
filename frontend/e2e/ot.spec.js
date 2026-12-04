@@ -513,6 +513,10 @@ test('375px: desvios em cartões, com "Tratar" e a situação dentro da largura 
     expect(caixa.x).toBeGreaterThanOrEqual(0);
     expect(caixa.x + caixa.width).toBeLessThanOrEqual(375);
   }
+  await cartao.getByRole('button', { name: /Mais ações/ }).click(); // a lista não sai cortada pela esquerda
+  const lista = await cartao.locator('.mais-acoes-lista').boundingBox();
+  expect(lista.x).toBeGreaterThanOrEqual(0);
+  expect(lista.x + lista.width).toBeLessThanOrEqual(375);
 });
 
 // Desvios (spec n-ot-desvio §5): listar, tratar (nota obrigatória) e aceitar (só o Gestor ARCiber). API mockada com estado.

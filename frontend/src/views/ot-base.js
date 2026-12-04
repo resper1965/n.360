@@ -80,7 +80,7 @@ window.otPedirBase = async (site) => {
 /** Uma linha com o que o Gestor está aprovando; '' se a leitura falhar (a declaração segue valendo). Pura sobre as listas lidas. */
 export const resumoDaBase = (zonas, ativos) => {
     const nv = ativos.filter((a) => !a.ultima_verificacao_em || !a.verificado_por).length;
-    return `Resumo: ${plural(zonas.length, 'zona', 'zonas')}, ${plural(ativos.length, 'ativo', 'ativos')}, ${plural(nv, 'não verificado', 'não verificados')}. `;
+    return `Resumo: ${plural(zonas.length, 'zona', 'zonas')}, ${plural(ativos.length, 'ativo', 'ativos')}, ${plural(nv, 'não verificado', 'não verificados')}.\n\n`;
 };
 window.otAprovarBase = async (site) => {
     const q = `?site_id=${encodeURIComponent(site)}`;

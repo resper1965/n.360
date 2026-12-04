@@ -57,9 +57,9 @@ function linha(d) {
         aberto && podeEditarOt() && (d.achado_id ? { rotulo: 'Regularizar', sub: 'Envia o achado para aprovação; ao aprovar, o desvio fecha.', action: 'otRegularizarDesvio', args: [d.site_id, d.achado_id] }
             : { rotulo: 'Registrar achado', sub: 'Registre num levantamento pontual para poder regularizar.', action: 'otTela', args: ['site', d.site_id, 'levantar'] }),
         d.achado_id && { rotulo: 'Ver achado', sub: 'Abre o levantamento em que ele está.', action: 'otVerAchadoDesvio', args: [d.achado_levantamento_id, d.site_id] }];
-    const tratar = aberto && podeEditarOt() ? `<button class="btn btn-sm" data-action="otTratarDesvio" data-args='${args(d.id)}' aria-label="${escapeHTML(`Tratar ${nome}`)}">Tratar</button>` : '';
+    const tratar = aberto && podeEditarOt() ? `<button class="btn btn-primary btn-sm" data-action="otTratarDesvio" data-args='${args(d.id)}' aria-label="${escapeHTML(`Tratar ${nome}`)}">Tratar</button>` : '';
     const menu = renderMaisAcoes(mais, { nome });
-    const identidade = ativo ? `<strong>Ativo fora do inventário</strong><div class="org-dica">${escapeHTML([d.fabricante || 'Fabricante não identificado', d.origem?.zona].filter(Boolean).join(' · '))}</div>`
+    const identidade = ativo ? `<strong>Ativo fora do inventário</strong><div class="org-dica">${escapeHTML([d.ip, d.fabricante || 'Fabricante não identificado', d.origem?.zona].filter(Boolean).join(' · '))}</div>`
         + (d.protocolos_portas?.length ? `<div class="org-dica f-mono">${escapeHTML(d.protocolos_portas.map((x) => (x.porta == null ? x.protocolo : `${x.protocolo}:${x.porta}`)).join(', '))}</div>` : '') : ponta(d.origem);
     return [escapeHTML(TIPO[d.tipo] || d.tipo), escapeHTML(d.site_nome),
         identidade,

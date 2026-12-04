@@ -103,7 +103,8 @@ export async function situacaoDoSite(db: D1Database, projectId: string, siteId: 
   const revalidar_em = rev?.em ?? null;
   // quem decide a base: o consultor que pediu lê o nome em vez de "o Gestor"
   const gestor_nome = row.fase === 'base_em_aprovacao'
-    ? (await db.prepare(`SELECT name FROM project_governance WHERE project_id = ? AND ${CARGO_GESTOR_ARCIBER} ORDER BY is_primary DESC LIMIT 1`).bind(projectId).first<{ name: string }>())?.name ?? null : null;
+    ? (await db.prepare(`SELECT name FROM project_governance WHERE project_id = ? AND ${CARGO_GESTOR_ARCIBER} AND coalesce(trim(email), '') <> ''
+      AND lower(trim(email)) NOT IN (SELECT lower(trim(email)) FROM users WHERE id = ? AND email IS NOT NULL) ORDER BY is_primary DESC LIMIT 1`).bind(projectId, row.base_pedida_por ?? '').first<{ name: string }>())?.name ?? null : null;
   const zonas_4_1_1 = !!zonas;
   const ativos = conteudo?.ativos ?? 0;
   const tem_conteudo = !!conteudo?.lev || ativos > 0;

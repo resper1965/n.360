@@ -2444,7 +2444,7 @@ ul.at-ajuda { padding-left: 1.25em; }
 
 /* Tela de toque (dedo, luva): alvo de 44 px (WCAG 2.5.5). Vale para qualquer largura, não só o celular em pé. */
 @media (pointer: coarse) {
-    .btn, .sidebar-nav, .sidebar-label, .form-input, .form-select, .aba, .sidebar-crosslink, .sidebar-user-card { min-height: 44px; }
+    .btn, .btn-primary, .mais-acoes-botao, .sidebar-nav, .sidebar-label, .form-input, .form-select, .aba, .sidebar-crosslink, .sidebar-user-card { min-height: 44px; }
     label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 }
 
