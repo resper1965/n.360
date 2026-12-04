@@ -18,9 +18,9 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 
 | # | Etapa | Estado | PR | Merge |
 |---|---|---|---|---|
-| P1 | Design system 2.5 (token, saída animada, tabelas, 320 px) | aprovado, gate verde em `150809031b1154117fee5728b108d945d556b927`, aguarda `gate/local` | #670 | |
+| P1 | Design system 2.5 (token, saída animada, tabelas, 320 px) | aprovado, gate verde em `150809031b1154117fee5728b108d945d556b927`, aguarda o comando da partida | #670 | |
 | P2 | PR-02: estados vazio, erro e carregando | aprovado, branch `claude/ux-pr02-estados`; abre PR após o merge do P1 | | |
-| 0 | Gate automático no Actions | workflow na `main` (`.github/workflows/gate.yml`), aguarda a variável `GATE_NO_ACTIONS` | | |
+| 0 | Gate automático no Actions | workflow na `main` (`.github/workflows/gate.yml`), aguarda os dois comandos da partida | | |
 | 1 | Fechar a Onda 1 e pendências de revisão | a iniciar | | |
 | 2 | n.ot | a iniciar | | |
 | 3 | n.privacy | a iniciar | | |
@@ -32,7 +32,7 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 
 **Já na `main`** (`bba193fd366eb1edfc1aa21d8f3f1e504acaab42`, em produção): Onda 0 (#657), E-1 sessão e retorno (#659), PR-31 leitor somente leitura no front (#662), lote de públicas, relatórios e e-mails (#663), lote de CSS e menu do celular conforme o DS 2.5 (#667), workflow do gate (#668).
 
-**Ordem:** P1 → P2 → Etapa 0 → Etapa 1 → (2 ‖ 3) → (4 ‖ 6) → (5a ‖ 7) → 5b.
+**Ordem:** Etapa 0 → P1 → P2 → Etapa 1 → (2 ‖ 3) → (4 ‖ 6) → (5a ‖ 7) → 5b.
 
 **Reserva** (entra quando houver pedido): seção 6 do `PLANO-UX-UI.md`, linhas PR-18, PR-28, PR-29, PR-30 e os itens de severidade baixa.
 
@@ -40,11 +40,33 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 
 | Quem | Faz |
 |---|---|
-| Dono | Cria a variável `GATE_NO_ACTIONS` (Etapa 0); grava `gate/local` enquanto o Actions estiver desligado; decide os padrões marcados "dono confirma"; segura os merges de outras frentes na `main` enquanto houver PR de UX em gate |
-| Agente coordenador | Despacha implementador e revisor, roda o gate local quando o Actions estiver desligado, abre o PR, responde ao Codex, faz o squash-merge e confere o deploy |
+| Dono | Duas ações únicas na partida (seção 2.1) e a aprovação da Etapa 7; recebe um resumo a cada merge |
+| Agente coordenador | Conduz tudo de ponta a ponta: despacha planejador, implementadores e revisor, integra, abre o PR, responde ao Codex, acompanha o gate do Actions, faz o squash-merge, confere o deploy e atualiza o painel |
 | Planejador da etapa (subagente `sonnet`) | Confere cada `arquivo:linha` no código atual e escreve o plano da etapa com os grupos paralelos |
 | Implementadores (subagentes `sonnet` e `haiku`, em paralelo) | Cada um implementa um grupo de tarefas em worktree própria, com TDD e um commit por tarefa |
 | Revisor (subagente `opus`, um por etapa) | Lê o diff da etapa inteira, prova no Chrome o que é visual, avalia usabilidade e clareza de operação, roda a suíte e responde "aprovado" ou "bloqueado" |
+
+## 2.1 Autonomia
+
+A execução é autônoma do primeiro PR ao último. O dono age em três momentos:
+
+| Momento | Ação do dono | Quantas vezes |
+|---|---|---|
+| Partida | `gh variable set GATE_NO_ACTIONS --body true --repo resper1965/n.360` | 1 |
+| Partida | `gh api -X POST repos/resper1965/n.360/statuses/150809031b1154117fee5728b108d945d556b927 -f state=success -f context=gate/local -f description="gate de nuvem verde"` (libera o #670, cujo gate rodou antes do Actions) | 1 |
+| Etapa 7 | Aprovar o PR de segurança depois de ler o resumo da revisão | 1 |
+
+O coordenador decide sozinho com estas regras:
+
+- **Decisões de produto:** valem as recomendações já aprovadas (D-01 a D-32, seções 10.1 e 10.2 da auditoria) e os padrões adotados em cada etapa. Uma dúvida nova é resolvida pela opção que o NESS Design System 2.5 indica; na falta dela, pela de menor mudança para o usuário, registrada no PR.
+- **Merge automático** quando as quatro condições valem no SHA da cabeça: revisor `opus` respondeu "aprovado"; todos os achados do Codex foram corrigidos e respondidos; `gate/local=success` gravado pelo Actions; `mergeable_state=clean`.
+- **A `main` andou:** o coordenador mescla a `main` na branch e empurra; o Actions roda o gate sozinho no SHA novo.
+- **Gate vermelho:** o coordenador lê o log, corrige a causa na branch e empurra. Falha de carga ou de rede no runner ganha uma reexecução.
+- **Revisão bloqueada:** as correções voltam ao grupo que escreveu o código e a revisão é repetida.
+- **Acompanhamento sem espera ativa:** depois de cada push, o coordenador agenda um retorno em 30 minutos (`send_later`) para ler o status do gate e seguir o rito; os eventos do PR (`subscribe_pr_activity`) acordam a sessão para o Codex e para o merge.
+- **Visibilidade:** a cada merge, uma mensagem curta ao dono com o que entrou, o SHA em produção e a próxima etapa; o painel da seção 1 é a fonte do estado.
+
+O dono é chamado fora desses momentos em três situações: a mesma etapa foi bloqueada pela revisão duas vezes pelo mesmo motivo; o gate falhou duas vezes pela mesma causa depois da correção; um PR toca `.github/` ou `scripts/ci/` (esse tipo de PR espera a aprovação dele).
 
 ## 3. Rito de cada etapa
 
@@ -56,10 +78,8 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 6. **Revisão independente** (subagente `opus`, só leitura): diff contra `origin/main`, conformidade com o DS 2.5, usabilidade e clareza de operação de cada tela tocada, Chrome real para menu, modal, foco, 320 e 375 px (servir `frontend/dist` numa porta diferente da 8787), suíte inteira, primeira linha "aprovado" ou "bloqueado".
 7. **Um push de correções** com os achados do revisor e do Codex (responder em cada thread do Codex com o SHA da correção e o rodapé `_Generated by [Claude Code](https://claude.ai/code)_`). Re-revisão quando houve bloqueio.
 8. **Atualizar com a `main`.** `git fetch origin main && git merge origin/main`; no conflito de `CHANGELOG.md`, manter os dois lados.
-9. **Gate.**
-   - Actions ligado: o workflow roda sozinho no push e grava `gate/local` no SHA da cabeça; conferir com `gh api repos/resper1965/n.360/commits/<sha>/status --jq .state`.
-   - Actions desligado: em `/home/user/n.360`, `git checkout --detach <sha>`, `rmdir /tmp/gate.lock` se sobrou de um gate anterior, e `setsid nohup bash -c 'bash scripts/ci/gate.sh > <scratchpad>/gate-<n>.txt 2>&1; echo EXIT=$? >> <scratchpad>/gate-<n>.txt' &`; acompanhar com Monitor (`until grep -q '^EXIT=' ...`) mantendo a vez ativa até o `EXIT=`. Um gate por vez na máquina. Encerrar um gate pelo grupo de processos do próprio PID (`kill -- -<pgid>`). Com `EXIT=0`, passar ao dono o comando: `gh api -X POST repos/resper1965/n.360/statuses/<sha completo copiado de git rev-parse> -f state=success -f context=gate/local -f description="gate de nuvem verde"`.
-10. **Merge.** Conferir `gate/local=success` e `mergeable_state=clean`; `gh api -X PUT repos/resper1965/n.360/pulls/<n>/merge -f merge_method=squash -f sha=<sha>`; conferir `curl -s https://n360.ness.com.br/health` com o SHA do merge.
+9. **Gate.** O push dispara o workflow `gate.yml`, que grava `gate/local` no SHA da cabeça. Conferir com `gh api repos/resper1965/n.360/commits/<sha>/status --jq .state` no retorno agendado. Contingência com o Actions indisponível: em `/home/user/n.360`, `git checkout --detach <sha>` e `setsid nohup bash -c 'bash scripts/ci/gate.sh > <scratchpad>/gate-<n>.txt 2>&1; echo EXIT=$? >> <scratchpad>/gate-<n>.txt' &`, acompanhado por Monitor até o `EXIT=`, e o comando de `gate/local` vai ao dono com o SHA copiado de `git rev-parse`.
+10. **Merge automático** com as quatro condições da seção 2.1: `gh api -X PUT repos/resper1965/n.360/pulls/<n>/merge -f merge_method=squash -f sha=<sha>`; conferir `curl -s https://n360.ness.com.br/health` com o SHA do merge; enviar o resumo ao dono.
 11. **Painel.** Atualizar a seção 1 deste arquivo no PR da etapa seguinte.
 
 Se a `main` andar com o gate em curso, repetir os passos 8 e 9 no SHA novo.
@@ -111,18 +131,18 @@ Grupos paralelos por etapa (tarefas da seção 5):
 
 ### P1 e P2 — Fila de partida
 
-- [ ] P1: dono grava `gate/local` em `150809031b1154117fee5728b108d945d556b927`; coordenador faz o squash-merge do #670 e confere o `/health`.
+- [ ] P1: com o `gate/local` do #670 gravado na partida, o coordenador faz o squash-merge e confere o `/health`.
 - [ ] P2: em `/home/user/wt-pr02` (branch `claude/ux-pr02-estados`): `git merge origin/main` (CHANGELOG com os dois lados); acrescentar o texto "Carregando…" aos três `.loading` de modal (`frontend/src/views/security.js:39`, `bancada.js:529`, `compliance.js:85`) e uma rota própria para `sem-acesso-produto` que chama `semAcesso(c)` (`frontend/src/globals.js:~1732`, `router.js`), cada um com teste; abrir o PR; gate; merge.
 
 ### Etapa 0 — Gate automático no Actions
 
 **Entrega:** o `gate/local` passa a ser gravado pelo workflow em cada PR.
 
-- [ ] Dono: `gh variable set GATE_NO_ACTIONS --body true --repo resper1965/n.360`.
+- [ ] Dono: os dois comandos da partida (seção 2.1).
 - [ ] Coordenador: PR de teste com uma linha em `docs/runbook-publicacao.md`; conferir em `gh api repos/resper1965/n.360/commits/<sha>/statuses` a sequência `pending` → `success` gravada pelo Actions; medir a duração no runner.
 - [ ] Coordenador: segundo commit no mesmo PR com um teste que falha de propósito; conferir `failure`; reverter o commit e conferir `success`; merge do PR de teste.
-- [ ] Atualizar `AGENTS.md` (~linha 1159, "gravado pelo gate.sh") e `docs/runbook-publicacao.md` com o fluxo novo; registrar a duração medida.
-- [ ] Padrão adotado para o risco de um PR editar o próprio workflow: o dono revisa todo diff em `.github/` e `scripts/ci/` (dono confirma).
+- [ ] Atualizar `AGENTS.md` (~linha 1159, "gravado pelo gate.sh") e `docs/runbook-publicacao.md` com o fluxo novo e a duração medida.
+- [ ] Regra para o CI: todo PR que toca `.github/` ou `scripts/ci/` espera a aprovação do dono; o revisor `opus` aponta esses arquivos no topo do parecer.
 
 **Aceite:** dois PRs seguidos entram com `gate/local` gravado pelo Actions.
 
@@ -192,7 +212,7 @@ Grupos paralelos por etapa (tarefas da seção 5):
 
 ### Etapa 5b — Início e aterrissagem por papel
 
-**Branch:** `claude/ux-etapa-5b-inicio`. **Itens:** PR-19, E-2, E-4 a e b (`N360-inicio-*`, ENT-01, ENT-06, ENT-07, ENT-09, ENT-11). **Decisões:** D-03, D-29. **Padrões adotados (dono confirma):** aterrissa no último módulo e projeto usados; com um projeto e um módulo vai direto ao módulo; os três módulos são frentes de uma casca só; MFA segue opcional; teto de 24 h com reautenticação no lugar; nome "Projeto"; link de e-mail para outro projeto pergunta antes de trocar; comercial com seção própria no hub.
+**Branch:** `claude/ux-etapa-5b-inicio`. **Itens:** PR-19, E-2, E-4 a e b (`N360-inicio-*`, ENT-01, ENT-06, ENT-07, ENT-09, ENT-11). **Decisões:** D-03, D-29. **Padrões adotados:** aterrissa no último módulo e projeto usados; com um projeto e um módulo vai direto ao módulo; os três módulos são frentes de uma casca só; MFA segue opcional; teto de 24 h com reautenticação no lugar; nome "Projeto"; link de e-mail para outro projeto pergunta antes de trocar; comercial com seção própria no hub.
 
 | Tarefa | Arquivos | Teste | Aceite |
 |---|---|---|---|
@@ -216,7 +236,7 @@ Grupos paralelos por etapa (tarefas da seção 5):
 
 ### Etapa 7 — Segurança: escrita do leitor e exportação
 
-**Branch:** `claude/ux-etapa-7-seguranca`. **Decisões:** D-30, D-31. Revisão de segurança dedicada, com um teste de servidor por rota e por papel.
+**Branch:** `claude/ux-etapa-7-seguranca`. **Decisões:** D-30, D-31. Revisão de segurança dedicada, com um teste de servidor por rota e por papel; o merge acontece com a aprovação do dono.
 
 | Tarefa | Arquivos | Teste | Aceite |
 |---|---|---|---|
