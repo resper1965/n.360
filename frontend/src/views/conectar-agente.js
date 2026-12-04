@@ -1,5 +1,5 @@
 import { S } from '../state.js';
-import { escapeHTML, renderEmptyState } from '../ui.js';
+import { escapeHTML, renderEmptyState, tituloDaTela } from '../ui.js';
 
 const URL_MCP = 'https://niso.ness.com.br/mcp';
 
@@ -90,7 +90,7 @@ const selo = (aConfirmar) => aConfirmar
 
 function desenhar() {
     const { h, a } = ultimo;
-    h.textContent = 'Agentes';
+    h.textContent = tituloDaTela('nav-conectar-agente', 'Agentes');
     a.innerHTML = '';
     const corpo = document.getElementById('agentes-corpo');
     const atual = CLIENTES.find(cl => cl.id === selecionado) || CLIENTES[0];

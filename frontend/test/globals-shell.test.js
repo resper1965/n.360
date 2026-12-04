@@ -112,11 +112,12 @@ describe('seletor de tenant', () => {
 });
 
 describe('"Selecionar projeto" do vazio', () => {
-  it('sem projeto ativo, leva ao seletor da barra lateral (o lugar canônico), em vez de um aviso', () => {
+  it('sem projeto ativo, leva ao seletor da barra lateral (o lugar canônico), em vez de um aviso', async () => {
     S.activeProject = null;
     document.getElementById('sidebar').classList.add('collapsed');
     window.openActiveProjectModal();
     expect(document.getElementById('sidebar').classList.contains('collapsed')).toBe(false);
+    await new Promise((r) => setTimeout(r, 0)); // o foco vem depois do clique (a gaveta do celular ainda está inert nele)
     expect(document.activeElement).toBe(document.getElementById('sidebar-project-select'));
   });
 });

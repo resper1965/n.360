@@ -1,6 +1,6 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
-import { escapeHTML, showToast } from '../ui.js';
+import { escapeHTML, showToast, tituloDaTela } from '../ui.js';
 import { abrirPrevia } from '../questionario-previa.js';
 import { montarQuestionario, contagem, abrirEditor } from '../questionario-editor.js';
 
@@ -53,7 +53,7 @@ async function carregar() {
 }
 
 window.renderModelosFornecedor = async function (c, h, a) {
-    h.textContent = 'Modelos de avaliação de fornecedor';
+    h.textContent = tituloDaTela('nav-modelos-fornecedor', 'Modelos de avaliação de fornecedor');
     a.innerHTML = '';
     try { await carregar(); } catch (e) { window.falhaDeCarga(c, a, 'Não foi possível carregar os modelos de fornecedor.', e); return; }
     desenhar(c);

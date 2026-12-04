@@ -5,6 +5,7 @@
 // cor), que vão também nos documentos Word do projeto. Numeração, preço e textos são da proposta e ficam de fora.
 import { S } from '../state.js';
 import { api, API_BASE, cabecalhosAuth } from '../api.js';
+import { nomeDoMenu } from '../rotulos.js';
 import { escapeHTML } from '../ui.js';
 
 const FAIXAS = { 1: 'Foundation', 2: 'Standard', 3: 'Enterprise' };
@@ -21,7 +22,7 @@ let logoAtualUrl = null;     // Blob URL do logo gravado
 let logoNovoUrl = null;      // Blob URL da pré-visualização do arquivo escolhido
 let logoArquivo = null;
 const soIdentidade = () => S.view === 'identidade-org';
-const tituloDaTela = () => (soIdentidade() ? (S.user?.org_tipo === 'direta' ? 'Identidade da organização' : 'Identidade da consultoria') : 'Configuração comercial');
+const tituloDaTela = () => (soIdentidade() ? nomeDoMenu('nav-identidade', S.user) : 'Configuração comercial');
 
 const LOGO_TIPOS = ['image/png', 'image/jpeg'];
 const LOGO_MAX = 200 * 1024;   // o mesmo LOGO_MAX_BYTES do servidor

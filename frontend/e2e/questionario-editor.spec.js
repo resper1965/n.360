@@ -39,7 +39,7 @@ test('filtrar, editar pela janela, mover e ver como o fornecedor', async ({ page
   await page.fill('#login-email', USER.email);
   await page.fill('#login-password', 'senha-e2e');
   await page.click('#login-submit');
-  await expect(page.locator('#header-title')).toHaveText('Modelos de avaliação de fornecedor');
+  await expect(page.locator('#header-title')).toHaveText('Modelos de fornecedor');
 
   await page.selectOption('#mf-lista-f-tema', 'Seguro');
   await expect(page.locator('#mf-lista-corpo tbody tr')).toHaveCount(1);

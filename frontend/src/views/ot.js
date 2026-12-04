@@ -13,6 +13,7 @@ import { montarFornecedoresOt } from './ot-fornecedores.js';
 import { montarSites, montarSite, resolverDesvio } from './ot-site.js';
 import { itemVisivel, enderecoDoProduto, modulosVisiveis, atualizarItemOt } from '../produto.js';
 import { lerEndereco, escreverEndereco } from '../ot-navegacao.js';
+import { nomeDoMenu } from '../rotulos.js';
 import { renderPainel } from './painel.js';
 
 // n.ot (spec 2026-10-30-n-ot-modulo-n360-design): a casca /ot em abas. Catálogo RO-CB.BR.01 (N1), inventário, fluxos e acesso por
@@ -426,7 +427,7 @@ window.otNovoAcesso = () => {
     openModal(`<div class="modal-header"><span class="modal-title">Conceder acesso a um site</span></div>
         <div class="form-group"><label class="form-label" for="ot-ac-site">Site</label><select class="form-input" id="ot-ac-site">${opcoes(D.sites.map((s) => [s.id, s.nome]), '')}</select></div>
         ${tecnicos.length ? `<div class="form-group"><label class="form-label" for="ot-ac-user">Técnico</label><select class="form-input" id="ot-ac-user">${opcoes(tecnicos.map((u) => [u.id, u.email]), '')}</select></div>`
-        : renderEmptyState({ titulo: 'Nenhum técnico neste projeto.', texto: 'Crie a conta de usuário do cliente na tela Usuários e dê a ela o módulo n.ot.', compacto: true })}${itemVisivel(document, 'nav-users') ? `<p><a class="btn" href="${enderecoDoProduto('n360')}?tela=users">Abrir Usuários (n.360)</a></p>` : ''}
+        : renderEmptyState({ titulo: 'Nenhum técnico neste projeto.', texto: `Crie a conta de usuário do cliente na tela ${nomeDoMenu('nav-users', S.user)} e dê a ela o módulo n.ot.`, compacto: true })}${itemVisivel(document, 'nav-users') ? `<p><a class="btn" href="${enderecoDoProduto('n360')}?tela=users">Abrir Usuários (n.360)</a></p>` : ''}
         <div class="acoes-rodape"><button class="btn" data-action="closeModal">Cancelar</button>${tecnicos.length ? '<button class="btn btn-primary" data-action="otSalvarAcesso">Conceder</button>' : ''}</div>`);
 };
 window.otSalvarAcesso = async () => {

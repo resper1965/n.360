@@ -225,7 +225,7 @@ export function pedidoDoHub(loc = window.location) {
     const q = new URLSearchParams(loc.search || '');
     if (!q.has('tela')) return null;
     const tela = q.get('tela');
-    const aba = q.get('aba') === 'incidentes' && tela === 'titular' ? 'incidentes' : null;
+    const aba = tela === 'titular' && ['incidentes', 'consentimentos'].includes(q.get('aba')) ? q.get('aba') : null;
     // A ficha do fornecedor (?tela=terceiro&parte=&aba=) e a do RIPD (?tela=ripd-ficha&dpia=&aba=) vivem no endereço: recarregar volta a ela, na mesma aba.
     if (!FICHAS_NO_ENDERECO.includes(tela)) { q.delete('tela'); q.delete('aba'); }
     const resto = q.toString();
@@ -479,32 +479,40 @@ export function atualizarItemOt(doc = document) {
 }
 
 /**
- * No Painel de um módulo, ao lado do título do cabeçalho: um link por módulo que a pessoa vê no projeto ativo, o atual marcado.
- * Só no Painel (decisão do dono, 19/10/2026: em toda tela confundia); nas outras, a troca é pelo link do rodapé do menu. Com um
- * módulo só, ou no início do n.360 (que já tem uma linha por módulo), fica escondido.
+ * Na barra lateral, logo abaixo do projeto, em toda tela de módulo (D-02 fase 1, E-3): um link por módulo que a pessoa tem em
+ * algum projeto dela, o atual marcado. Com um módulo só, ou no n.360 (o Início já tem uma linha por módulo), fica escondido.
  */
 export function atualizarSeletorDeModulo(doc = document) {
-    const caixa = doc.querySelector('.header-left');
-    if (!caixa) return;
+    const ancora = doc.getElementById('sidebar-project-selector-container');
+    if (!ancora) return;
     let nav = doc.getElementById('modulo-seletor');
     if (!nav) {
         nav = doc.createElement('nav');
         nav.id = 'modulo-seletor';
         nav.className = 'modulo-seletor';
         nav.setAttribute('aria-label', 'Módulo');
-        caixa.appendChild(nav);
+        ancora.after(nav);
     }
     const produto = produtoAtual();
-    const mods = S.activeProject ? MODULOS.filter((m) => modulosVisiveis(S.activeProject).includes(m)) : [];
-    nav.hidden = produto === 'n360' || mods.length < 2 || S.view !== PRODUTOS[produto].inicio;
+    const projetos = [...(S.todosProjetos || []), ...(S.projects || []), ...(S.activeProject ? [S.activeProject] : [])];
+    const mods = MODULOS.filter((m) => projetos.some((p) => modulosVisiveis(p).includes(m)));
+    nav.hidden = produto === 'n360' || mods.length < 2;
     nav.replaceChildren(...(nav.hidden ? [] : mods.map((m) => {
         const a = doc.createElement('a');
         a.href = enderecoDoProduto(m);
         a.textContent = `n.${m}`;
         if (m === produto) a.setAttribute('aria-current', 'page');
+        // Sem o módulo no projeto ativo, o módulo abre em outro projeto da pessoa: avisa antes do clique.
+        else if (S.activeProject && !modulosVisiveis(S.activeProject).includes(m)) a.title = `O projeto escolhido não tem o n.${m}; abre outro projeto seu.`;
         return a;
     })));
 }
+
+/**
+ * O projeto da entrada de um módulo: o ativo; sem ele, o único da lista. Com vários e nenhum ativo, null: a tela pergunta qual
+ * (renderSemProjeto), em vez de abrir o primeiro sem aviso (E-3, 5a.4).
+ */
+export const projetoDaEntrada = (ativo, lista) => ativo || (Array.isArray(lista) && lista.length === 1 ? lista[0] : null);
 
 /**
  * O `?tela=` com que o rodapé de um módulo abre o n.360, lido uma vez no boot. Só no n.360; sai do endereço (o resto da
@@ -521,7 +529,8 @@ export function telaPedida(loc = window.location, doc = document) {
     history.replaceState(history.state, '', `${loc.pathname}${resto ? `?${resto}` : ''}${loc.hash || ''}`);
     // "Minhas aprovações" é de todo papel logado: é o destino do e-mail de pedido de aprovação.
     if (tela === 'meus-pedidos') return tela;
-    return Object.hasOwn(TELAS_DA_CONTA, tela) && itemVisivel(doc, TELAS_DA_CONTA[tela]) ? tela : null;
+    const itens = { ...TELAS_DA_CONTA, 'seguranca-projeto': 'nav-seguranca-projeto', 'audit-trail': 'nav-audit-trail' };
+    return Object.hasOwn(itens, tela) && itemVisivel(doc, itens[tela]) ? tela : null;
 }
 
 // ─── Produtos do projeto (habilitar e desligar) ─────────────────────────────────────────────────────────
@@ -563,3 +572,19 @@ window.alternarProdutoDoProjeto = async function (projectId, modulo, habilitar) 
 window.temProduto = temProduto;
 window.produtoAtual = produtoAtual;
 window.projetosDoProduto = projetosDoProduto;
+
+/** Telas de módulo que não leem projeto: lista de projetos, aprovações, área comercial e conta. */
+const SEM_PROJETO = ['projects', 'meus-pedidos', 'sem-acesso-produto', 'comercial', 'leads', 'assessments', 'assessment-detail', 'proposals', 'catalogo', 'config-comercial',
+    'identidade-org', 'settings', 'users', 'organizacoes', 'api-keys', 'conectar-agente', 'modelos-fornecedor', 'inicio'];
+/**
+ * A tela precisa de um projeto que a pessoa ainda não escolheu (o cabeçalho diz "Nenhum projeto escolhido"). Vale para todas as
+ * telas de uma vez: várias delas caíam em `S.projects[0]` em silêncio e liam (ou gravavam) num projeto que ninguém escolheu.
+ * No módulo só com vários projetos (com um só, a entrada já o escolhe); no n.360, nas telas de projeto da Conta e acessos.
+ */
+export function projetoPendente(view = S.view, produto = produtoAtual()) {
+    if (S.activeProject) return false;
+    // O cliente tem um projeto só (`client_project_id`, que a entrada já ativa): nunca há o que escolher.
+    if (S.user && ['org_admin', 'org_user', 'client'].includes(S.user.role)) return false;
+    if (produto === 'n360') return ['seguranca-projeto', 'audit-trail'].includes(view) && !projetoDaEntrada(null, S.projects);
+    return Array.isArray(S.projects) && S.projects.length > 1 && !SEM_PROJETO.includes(view);
+}

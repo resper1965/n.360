@@ -53,6 +53,13 @@ function makeDispatcher(attr) {
     // Filtro de tecla (keydown): só age na tecla declarada.
     const key = el.getAttribute('data-key');
     if (key && e.key !== key) return;
+    // Item do menu é `<a href>` (abre em nova aba com Ctrl/Cmd): o clique simples navega pela interface, sem recarregar a página.
+    if (attr === 'data-action' && el.matches('a.sidebar-nav')) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+      e.preventDefault();
+      // Item de projeto sem projeto escolhido: leva ao seletor de projeto em vez de abrir uma tela vazia.
+      if (el.getAttribute('aria-disabled') === 'true') { if (typeof window.openActiveProjectModal === 'function') window.openActiveProjectModal(); return; }
+    }
     if (el.hasAttribute('data-stop')) e.stopPropagation();
     if (el.hasAttribute('data-prevent')) e.preventDefault();
     const fnName = el.getAttribute(attr);

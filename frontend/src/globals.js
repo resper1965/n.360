@@ -1,4 +1,5 @@
-import { PRODUTOS, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada } from './produto.js';
+import { PRODUTOS, atualizarItemOt, produtoAtual, projetosDoProduto, semAcesso, atualizarLinkCruzado, atualizarSeletorDeModulo, destinoDoAviso, destinoLegado, irPara, modulosVisiveis, enderecoNoModulo, telaPedida, pedidoDoHub, alvoDaBancada, projetoDaEntrada } from './produto.js';
+import { nomeDoMenu } from './rotulos.js';
 import { S } from './state.js';
 import { atualizarSelos } from './selos-menu.js';
 import { carregarAprovacoes, PAPEIS_QUE_DECIDEM } from './aprovacoes.js';
@@ -147,8 +148,8 @@ function mostrarEntrada(visivel) {
 }
 window.mostrarEntrada = mostrarEntrada;
 
-// Barra lateral pelo teclado: item (role=link) e rótulo de grupo (role=button) são div com tabindex; Enter e Espaço
-// viram o clique, que a delegação despacha.
+// Barra lateral pelo teclado: o item é um link real (Enter nativo); o rótulo de grupo (role=button) é div com tabindex, e Enter e
+// Espaço viram o clique, que a delegação despacha.
 document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const alvo = e.target && e.target.closest ? e.target.closest('.sidebar-nav[tabindex], .sidebar-label[tabindex]') : null;
@@ -766,6 +767,14 @@ window.updateActiveProjectWidget = function updateActiveProjectWidget() {
         if (typeof updateSidebarProjectSelector === 'function') {
             updateSidebarProjectSelector();
         }
+        // Item que precisa de projeto fica desabilitado, com a explicação, enquanto não há um escolhido (UX-T09).
+        // No n.360 os itens ficam ativos: a tela pergunta qual projeto (router, `projetoPendente`).
+        ['nav-seguranca-projeto', 'nav-audit-trail'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const desabilitar = !S.activeProject && produtoAtual() !== 'n360';
+            if (desabilitar) { el.setAttribute('aria-disabled', 'true'); el.title = 'Escolha um projeto para abrir esta tela.'; } else { el.removeAttribute('aria-disabled'); el.removeAttribute('title'); }
+        });
         atualizarLinkCruzado();
         atualizarSeletorDeModulo();
         atualizarItemOt();
@@ -788,6 +797,9 @@ window.updateSidebarProjectSelector = function updateSidebarProjectSelector() {
         });
         selectEl.innerHTML = optionsHtml.join('');
         selectEl.value = S.activeProject ? S.activeProject.id : '';
+        // No Início do n.360 cada projeto tem a sua linha ("Abrir"): o seletor repetiria a escolha (E-3, 5a.4).
+        const caixa = document.getElementById('sidebar-project-selector-container');
+        if (caixa) caixa.hidden = produtoAtual() === 'n360' && S.view === 'inicio';
         updateTenantFace();
     }
 
@@ -968,6 +980,14 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+            // O painel de avisos fecha com Esc e devolve o foco ao sino (aberto por teclado, o foco não pode ficar solto).
+            const avisos = document.getElementById('notif-dropdown');
+            if (avisos && avisos.classList.contains('open')) {
+                window.toggleNotifications();
+                document.getElementById('notif-badge')?.focus();
+                e.stopImmediatePropagation();
+                return;
+            }
             const box = document.getElementById('account-menu');
             if (box && !box.hidden) {
                 closeAccountMenu();
@@ -1039,6 +1059,10 @@ window.updateHeaderUser = function updateHeaderUser() {
             const el = document.getElementById(id);
             if (el) el.style.display = comercial ? '' : 'none';
         });
+        // "Dados de titular" abre o catálogo de categorias de dados do projeto (GET /catalogos/dados, de quem lê o projeto), não a rota
+        // /data-subject (que consulta dados de um titular e fica na tela Titular e pedidos): o item vale para todos os papéis.
+        // Um nome por item: o da tela é o do menu (rotulos.js, nomeDoMenu).
+        document.querySelectorAll('.sidebar-nav[id^="nav-"] .sidebar-nav-text').forEach((t) => { const n = nomeDoMenu(t.parentElement.id, S.user); if (n) t.textContent = n; });
         const navLevantamentos = document.getElementById('nav-assessments');
         if (navLevantamentos) navLevantamentos.style.display = window.comercialAtivo() && S.user?.org_tipo !== 'direta' ? '' : 'none';
 
@@ -1060,8 +1084,6 @@ window.updateHeaderUser = function updateHeaderUser() {
             if (groupSystem) groupSystem.style.display = 'none';
             if (navUsers) {
                 navUsers.style.display = S.user.role === 'org_admin' ? '' : 'none';
-                const navUsersText = navUsers.querySelector('.sidebar-nav-text');
-                if (navUsersText && S.user.role === 'org_admin') navUsersText.textContent = 'Gestão de Equipe';
             }
         } else {
             if (labelSystem) labelSystem.style.display = '';
@@ -1098,8 +1120,6 @@ window.updateHeaderUser = function updateHeaderUser() {
             if (navUsers) {
                 const canSeeUsers = S.user && ['platform_admin', 'admin', 'consultor', 'consultant', 'consultoria_admin'].includes(S.user.role);
                 navUsers.style.display = canSeeUsers ? '' : 'none';
-                const navUsersText = navUsers.querySelector('.sidebar-nav-text');
-                if (navUsersText) navUsersText.textContent = 'Usuários';
             }
         }
 
@@ -1178,10 +1198,12 @@ window.updateNotifBadge = function updateNotifBadge() {
         }
     }
 
+/** Abre ou fecha o painel de avisos e mantém o `aria-expanded` do sino em dia (o gaveta.js também o fecha, por classe). */
 window.toggleNotifications = function toggleNotifications() {
         const dd = document.getElementById('notif-dropdown');
-        dd.classList.toggle('open');
-        if (dd.classList.contains('open')) renderNotifDropdown();
+        const aberto = dd.classList.toggle('open');
+        document.getElementById('notif-badge')?.setAttribute('aria-expanded', String(aberto));
+        if (aberto) renderNotifDropdown();
     }
 
 window.renderNotifDropdown = function renderNotifDropdown() {
@@ -1221,6 +1243,7 @@ window.handleNotificationClick = async function handleNotificationClick(id) {
         // Close dropdown
         const dd = document.getElementById('notif-dropdown');
         if (dd) dd.classList.remove('open');
+        document.getElementById('notif-badge')?.setAttribute('aria-expanded', 'false');
 
         if (!n) return;
         // No n.360 a tela do aviso é de um módulo: o router leva a ele e guarda o aviso (enderecoNoModulo), que o módulo reabre no
@@ -1236,7 +1259,7 @@ window.abrirAviso = async function abrirAviso(n) {
         if (n.action_type && n.target_id) {
             const actionType = n.action_type;
             const targetId = n.target_id;
-            const projectId = S.activeProject ? S.activeProject.id : (S.projects && S.projects[0] ? S.projects[0].id : '');
+            const projectId = S.activeProject ? S.activeProject.id : '';
 
             if (actionType === 'open_finding') {
                 navigate('capa');
@@ -1404,8 +1427,11 @@ window.openActiveProjectModal = function openActiveProjectModal() {
             // Sem projeto, "Selecionar projeto" leva ao único lugar onde se escolhe: o seletor da barra lateral.
             const sb = document.getElementById('sidebar');
             if (sb && sb.classList.contains('collapsed') && typeof window.toggleSidebar === 'function') window.toggleSidebar();
-            const sel = document.getElementById('sidebar-project-select');
-            if (sel) { sel.focus(); try { sel.showPicker && sel.showPicker(); } catch (e) { /* sem gesto do usuário: o foco basta */ } }
+            // Depois do clique: a gaveta do celular acabou de abrir e ainda está inert neste instante.
+            setTimeout(() => {
+                const sel = document.getElementById('sidebar-project-select');
+                if (sel) { sel.focus(); try { sel.showPicker && sel.showPicker(); } catch (e) { /* sem gesto do usuário: o foco basta */ } }
+            }, 0);
             return;
         }
         navigate('project-detail', { currentProject: p });
@@ -1434,6 +1460,7 @@ window.loadProjects = async function loadProjects() {
         // Só os projetos que têm o módulo do caminho (n.iso ou n.privacy); no início do n.360, todos. O servidor trava de qualquer jeito.
         const todos = await api('GET', '/api/v1/projects');
         S.projects = projetosDoProduto(todos);
+        S.todosProjetos = Array.isArray(todos) ? todos : []; // o seletor de módulo olha todos; o de projeto, só os do módulo
         S.totalProjetos = Array.isArray(todos) ? todos.length : undefined; // zero de verdade: a entrada guiada do semAcesso
         // O projeto ativo guardado sai se é de OUTRO módulo ou não está na lista (falha da lista não apaga a escolha).
         // Também sai o que não está na lista: o lembrado de outra pessoa que usou este navegador.
@@ -1747,7 +1774,7 @@ window.initApp = async function initApp() {
             S.view = 'sem-acesso-produto';
             semAcesso(document.getElementById('content'));
         } else if (doHub) {
-            if (!S.activeProject && (S.projects || []).length) { S.activeProject = S.projects[0]; S.currentProject = S.projects[0]; updateActiveProjectWidget(); }
+            { const unico = projetoDaEntrada(S.activeProject, S.projects); if (unico && !S.activeProject) { S.activeProject = unico; S.currentProject = unico; updateActiveProjectWidget(); } }
             if (doHub.aviso) await window.abrirAviso(doHub.aviso);
             else {
                 if (doHub.aba) S.titularAba = doHub.aba;
@@ -1755,10 +1782,11 @@ window.initApp = async function initApp() {
                 if (doHub.filtro) navigate(doHub.tela, { filtroPainel: doHub.filtro }); else navigate(doHub.tela);
             }
         } else if (S.bancadaAlvo) {
-            if (!S.activeProject && (S.projects || []).length) { S.activeProject = S.projects[0]; S.currentProject = S.projects[0]; updateActiveProjectWidget(); }
+            { const unico = projetoDaEntrada(S.activeProject, S.projects); if (unico && !S.activeProject) { S.activeProject = unico; S.currentProject = unico; updateActiveProjectWidget(); } }
             navigate('project-detail');
         } else if (produto === 'privacy' || produto === 'ot') {
-            if (!S.activeProject) { S.activeProject = S.projects[0]; S.currentProject = S.projects[0]; updateActiveProjectWidget(); }
+            const entrada = projetoDaEntrada(S.activeProject, S.projects);
+            if (entrada && !S.activeProject) { S.activeProject = entrada; S.currentProject = entrada; updateActiveProjectWidget(); }
             navigate(PRODUTOS[produto].inicio);
         } else {
             navigate('dashboard');
