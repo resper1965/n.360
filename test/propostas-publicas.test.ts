@@ -160,6 +160,8 @@ describe('rotas públicas da proposta', () => {
     expect(corpos[0].subject).toContain(p.numero);
     for (const t of [p.numero, 'hash-doc', 'Maria Cliente']) expect(corpos[0].html, t).toContain(t);
     expect(corpos[0].html).not.toContain(p.token);
+    expect(corpos[0].html).toContain('(Brasília)');
+    expect(corpos[0].html).not.toContain('..');
     ok = false;
     const q = await proposta();
     const r2 = await app.fetch(new Request('http://localhost/api/v1/public/propostas/aceitar', {

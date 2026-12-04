@@ -76,7 +76,7 @@
         $('pp-ir').hidden = true;
         $('pp-aceita').hidden = false;
         $('pp-aceita-titulo').textContent = `Proposta aceita em ${data(v.aceitaEm)} por ${v.aceitaPor || ''}`.trim();
-        $('pp-aceita-texto').textContent = [aviso, 'O aceite está registrado e enviamos o comprovante ao e-mail informado. O comercial vai entrar em contato para os próximos passos.'].filter(Boolean).join(' ');
+        $('pp-aceita-texto').textContent = [aviso, 'O aceite está registrado. O comprovante vai para o e-mail informado no aceite; se não chegar, fale com quem enviou a proposta. O comercial vai entrar em contato para os próximos passos.'].filter(Boolean).join(' ');
         $('pp-aceita-titulo').focus();
     }
 

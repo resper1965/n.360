@@ -4,7 +4,7 @@
  * `avisos-prazo.ts`, que precisa dos rótulos de lá). `scripts/emails-amostra.mjs` gera as amostras
  * de revisão visual a partir destas mesmas funções.
  */
-import { montarEmail, dataBr, type EmailMontado, type Pessoa } from './email-layout';
+import { montarEmail, dataBr, dataHoraBr, type EmailMontado, type Pessoa } from './email-layout';
 
 export type EmailComAssunto = EmailMontado & { assunto: string };
 const com = (assunto: string, m: Omit<Parameters<typeof montarEmail>[0], 'assunto'>): EmailComAssunto =>
@@ -219,15 +219,16 @@ export function emailProposta(d: { organizacao: string; numero: string; revisao:
 
 /** Comprovante do aceite pelo link, ao signatário: número, hash do documento e data (D-06). */
 export function emailComprovanteAceite(d: { organizacao: string; numero: string; revisao: number | string; nome: string; cargo: string; hash: string | null; aceitaEm: string }): EmailComAssunto {
+  const org = d.organizacao.endsWith('.') ? d.organizacao : `${d.organizacao}.`; // "ness." já fecha a frase
   return com(`Comprovante de aceite: proposta ${d.numero} - ${d.organizacao}`, {
-    previa: `Registramos o aceite da proposta ${d.numero} de ${d.organizacao}.`,
+    previa: `Registramos o aceite da proposta ${d.numero} de ${org}`,
     titulo: `Aceite registrado: proposta ${d.numero}`,
     saudacao: ola(d.nome),
-    paragrafos: [`Registramos o aceite da proposta ${d.numero} (revisão ${d.revisao}) de ${d.organizacao}. Guarde este e-mail como comprovante.`],
-    dados: [['Proposta', `${d.numero} rev. ${d.revisao}`], ['Aceite por', `${d.nome}, ${d.cargo}`], ['Data do aceite', dataBr(d.aceitaEm)],
+    paragrafos: [`Registramos o aceite da proposta ${d.numero} (revisão ${d.revisao}) de ${org} Guarde este e-mail como comprovante.`],
+    dados: [['Proposta', `${d.numero} rev. ${d.revisao}`], ['Aceite por', `${d.nome}, ${d.cargo}`], ['Data do aceite', dataHoraBr(new Date(d.aceitaEm))],
       ...(d.hash ? [['Hash do documento (SHA-256)', d.hash] as [string, string]] : [])],
-    notas: ['O hash identifica o documento exato que você leu. Se não foi você quem aceitou, responda a quem enviou a proposta.'],
-    motivo: `este endereço foi informado no aceite de uma proposta comercial de ${d.organizacao}.`,
+    notas: ['O hash identifica o documento exato que você leu. Se não foi você quem aceitou, fale com quem enviou a proposta.'],
+    motivo: `este endereço foi informado no aceite de uma proposta comercial de ${org}`,
   });
 }
 

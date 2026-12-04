@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { env } from 'cloudflare:test';
 import app from '../src/index';
 import { applySchema, sessionFor, workerEnv, habilitarPrivacy, concederModulos } from './helpers/d1';
@@ -94,6 +94,27 @@ describe('link público do portal', () => {
     expect(b.prazoPrevisto === null || /^\d{4}-\d{2}-\d{2}$/.test(b.prazoPrevisto)).toBe(true);
     expect(Object.keys(b).sort()).toEqual(['controlador', 'encarregado', 'prazoPrevisto']);
     expect((await portal('nao-existe-token-aqui')).status).toBe(404);
+
+    // o e-mail do canal do titular manda sobre o da parte do encarregado
+    await env.DB.prepare(`INSERT INTO titular_canal (id, project_id, email) VALUES ('tc-1', ?, 'privacidade@cliente.teste')`).bind(P).run();
+    expect((await (await portal(token)).json<any>()).encarregado).toEqual({ nome: 'A. Usuário', email: 'privacidade@cliente.teste' });
+
+    // 22h de Brasília de 04/12 já é 05/12 em UTC: a previsão conta do dia de São Paulo, como o pedido
+    await env.DB.prepare(`INSERT OR REPLACE INTO parametros_legais (chave, valor, unidade, fonte, revisado_em, revisado_por) VALUES ('titular.resposta', 15, 'dias_corridos', 'F', '2026-10-01', 'X')`).run();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-05T01:00:00Z'));
+      expect((await (await portal(token)).json<any>()).prazoPrevisto).toBe('2026-12-19');
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('portal desligado: /portal dá o mesmo 404 do /abrir', async () => {
+    await env.DB.prepare('UPDATE titular_portais SET ativo = 0 WHERE project_id = ?').bind(P).run();
+    const r = await app.fetch(new Request('http://localhost/api/v1/public/titular-pedidos/portal', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }),
+    }), workerEnv());
+    expect([r.status, await r.json()]).toEqual([404, { error: 'Link inválido ou indisponível' }]);
+    await env.DB.prepare('UPDATE titular_portais SET ativo = 1 WHERE project_id = ?').bind(P).run();
   });
 
   it('desativar o portal derruba o link: a recepção passa a dar o mesmo 404', async () => {

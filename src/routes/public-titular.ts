@@ -9,6 +9,8 @@ import { validateBody, portalAbrirSchema, portalConsultarSchema, portalTokenSche
 import { portalDoToken, abrirPedidoPortal, consultarPedidoPortal } from '../services/titular-pedidos';
 import { lerEmpresa } from '../services/empresas';
 import { prazoDe } from '../services/parametros-legais';
+import { hojeEmSaoPaulo } from '../services/hoje';
+import { encarregadoDoProjeto } from '../services/encarregado';
 import { emailProtocoloTitular } from '../services/emails';
 import { remetente } from '../services/email-layout';
 import { log } from '../observability';
@@ -40,15 +42,15 @@ publicTitularApp.post('/portal', async (c) => {
     const portal = await portalDoToken(c.env.DB, v.data.token);
     if (!portal) return c.json(INVALIDO, 404);
     const db = c.env.DB;
-    const [e, proj, dpo, prazo] = await Promise.all([
+    // o mesmo dia de São Paulo que `criarPedido` usa como recebimento: a previsão bate com o prazo que o pedido terá
+    const [e, proj, dpo, canal, prazo] = await Promise.all([
       lerEmpresa(db, portal.project_id),
       db.prepare('SELECT client_name FROM projects WHERE id = ?').bind(portal.project_id).first<{ client_name: string }>(),
-      db.prepare(`SELECT p.nome, p.email FROM parte_vinculos v JOIN partes p ON p.id = v.parte_id
-        WHERE v.project_id = ? AND v.papel = 'encarregado' AND v.alvo_tipo = 'projeto' AND p.status = 'ativa' ORDER BY v.created_at LIMIT 1`)
-        .bind(portal.project_id).first<{ nome: string; email: string | null }>(),
-      prazoDe(db, 'titular.resposta', new Date().toISOString()),
+      encarregadoDoProjeto(db, portal.project_id),
+      db.prepare('SELECT email FROM titular_canal WHERE project_id = ?').bind(portal.project_id).first<{ email: string | null }>(),
+      prazoDe(db, 'titular.resposta', hojeEmSaoPaulo()),
     ]);
-    return c.json({ controlador: e?.razao_social || proj?.client_name || '', encarregado: dpo ?? null, prazoPrevisto: prazo ? prazo.slice(0, 10) : null });
+    return c.json({ controlador: e?.razao_social || proj?.client_name || '', encarregado: dpo ? { nome: dpo.nome, email: canal?.email || dpo.email } : null, prazoPrevisto: prazo ? prazo.slice(0, 10) : null });
   } catch (e) { return erro500(c, 'Falha ao abrir o canal do titular', e); }
 });
 

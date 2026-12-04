@@ -139,9 +139,13 @@ describe('retrato, resumo e exportação da SoA (D-26)', () => {
         expect($('pa-retrato').textContent).toContain('04/12/2026 às 13:30 (Brasília)');
         expect($('pa-resumo').textContent).toContain('4 controles');
         expect($('pa-resumo').textContent).toContain('1 pendente');
+        expect($('pa-resumo').textContent).not.toContain('pendentes');
         expect($('pa-ancoras').hidden).toBe(false);
         expect([...$('pa-ancoras').querySelectorAll('a')].map((a) => a.textContent)).toEqual(['ISO 27001:2022', 'ISO 27701:2025']);
-        expect(document.getElementById($('pa-ancoras').querySelector('a').dataset.ancora)).not.toBeNull();
+        const alvo = document.getElementById($('pa-ancoras').querySelector('a').dataset.ancora);
+        expect(alvo).not.toBeNull();
+        $('pa-ancoras').querySelector('a').click();
+        expect(document.activeElement).toBe(alvo);
     });
 
     it('exporta a SoA em CSV, com o retrato em cada linha, na ordem do Anexo A e sem fórmula solta', async () => {
@@ -155,7 +159,7 @@ describe('retrato, resumo e exportação da SoA (D-26)', () => {
         await abre();
         $('pa-csv').click();
         const linhas = partes[0].replace('\ufeff', '').split('\r\n');
-        expect(nomes).toEqual(['soa.csv']);
+        expect(nomes).toEqual(['soa-sgsi-alfa-2026-12-04.csv']);
         expect(linhas).toHaveLength(5);
         expect(linhas[0]).toContain('"Retrato em"');
         expect(linhas.slice(1).every((l) => l.startsWith('"04/12/2026 às 13:30 (Brasília)"'))).toBe(true);

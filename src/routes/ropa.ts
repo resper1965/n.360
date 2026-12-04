@@ -697,16 +697,23 @@ projectRopaApp.get('/report', async (c) => {
       c.env.DB.prepare(`SELECT b.ropa_id, b.requisito_id, q.referencia, q.titulo, b.observacao FROM tratamento_bases b JOIN requisitos q ON q.id = b.requisito_id WHERE b.project_id = ? ORDER BY q.id`).bind(projectId),
       c.env.DB.prepare(`SELECT t.ropa_id, t.etapa, t.situacao, t.item_id, i.nome AS item_nome, t.descricao FROM tratamento_ciclo t LEFT JOIN itens i ON i.id = t.item_id WHERE t.project_id = ?`).bind(projectId),
     ]);
+    // aprovação por pedido (a mesma da listagem de atividades); as colunas legadas continuam valendo
+    const porPedido = await aprovacoesDoProjeto(c.env.DB, projectId!, undefined, 'tratamento');
     const doRegistro = <T extends { ropa_id: string }>(linhas: T[], id: string) => linhas.filter((l) => l.ropa_id === id);
 
     let rowsHtml = '';
+    let semAssinatura = 0;
     for (const r of (records || [])) {
       const outrasBases = basesEmTexto({ adicionais: doRegistro(basesDoProjeto.results as (BaseLida & { ropa_id: string })[], r.id), base_gdpr: r.base_gdpr });
       const ciclo = cicloEmTexto(etapasDe(doRegistro(ciclosDoProjeto.results as (Omit<EtapaLida, 'rotulo'> & { ropa_id: string })[], r.id)));
       const falta = naoInformados(r.dados_importados);
       const simNao = (coluna: string) => (falta.includes(coluna) ? 'Não informado (importado, não revisado)' : r[coluna] ? 'Sim' : 'Não');
-      const cisoSig = r.ciso_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ciso_approved_by)} em ${dataBr(r.ciso_approved_at) || 'data não registrada'}</span>` : '<span style="color: var(--warning)">Aguardando Líder SGSI</span>';
-      const ceoSig = r.ceo_approved_by ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(r.ceo_approved_by)} em ${dataBr(r.ceo_approved_at) || 'data não registrada'}</span>` : '<span style="color: var(--warning)">Aguardando Direção Executiva</span>';
+      const ap = porPedido.get(r.id);
+      const ciso = ap?.ciso ? { por: ap.ciso.por, em: ap.ciso.em } : r.ciso_approved_by ? { por: r.ciso_approved_by, em: r.ciso_approved_at } : null;
+      const ceo = ap?.ceo ? { por: ap.ceo.por, em: ap.ceo.em } : r.ceo_approved_by ? { por: r.ceo_approved_by, em: r.ceo_approved_at } : null;
+      if (!ciso || !ceo) semAssinatura++;
+      const cisoSig = ciso ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(ciso.por)} em ${dataBr(ciso.em) || 'data não registrada'}</span>` : '<span style="color: var(--warning)">Aguardando Líder SGSI</span>';
+      const ceoSig = ceo ? `<span style="color: var(--success); font-weight:600">✓ Assinado por ${escapeHtml(ceo.por)} em ${dataBr(ceo.em) || 'data não registrada'}</span>` : '<span style="color: var(--warning)">Aguardando Direção Executiva</span>';
       
       rowsHtml += `
         <div class="ropa-card">
@@ -764,7 +771,6 @@ projectRopaApp.get('/report', async (c) => {
       `;
     }
 
-    const semAssinatura = (records || []).filter((r: any) => !r.ciso_approved_by || !r.ceo_approved_by).length;
     const html = `
       <!DOCTYPE html>
       <html lang="pt-BR">

@@ -17,6 +17,8 @@
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ESC[ch]);
 
     const STATUS = { missing: 'Pendente', partial: 'Parcial', implemented: 'Implementado', approved: 'Aprovado', 'not applicable': 'Não aplicável', 'in progress': 'Em andamento' };
+    // o resumo concorda com o número: "1 pendente", "3 pendentes"
+    const PLURAL = { Pendente: 'Pendentes', Parcial: 'Parciais', Implementado: 'Implementados', Aprovado: 'Aprovados', 'Não aplicável': 'Não aplicáveis' };
     const AVALIACAO = { pending: 'Pendente de revisão', conforming: 'Conforme', partial: 'Parcial', non_conforming: 'Não conforme' };
     const rotulo = (mapa, v) => mapa[String(v ?? '').toLowerCase()] || String(v ?? '');
 
@@ -49,6 +51,12 @@
         return '\ufeff' + linhas.map((l) => l.map(celula).join(';')).join('\r\n');
     }
     let ultimo = null;
+    /** soa-<projeto>-AAAA-MM-DD.csv: o arquivo diz de qual projeto e de que dia é. */
+    function nomeCsv(d) {
+        const proj = String((d.projeto || {}).project_name || (d.projeto || {}).client_name || 'projeto').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'projeto';
+        const dia = isNaN(new Date(d.retrato_em)) ? '' : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(d.retrato_em));
+        return `soa-${proj}${dia ? '-' + dia : ''}.csv`;
+    }
 
     // O código ("A.5.10") é o primeiro token do título (ver idDoControle em src/helpers.ts).
     const codigo = (titulo) => String(titulo || '').split(' ')[0];
@@ -142,7 +150,7 @@
         const cont = {};
         for (const c of d.controles || []) cont[rotulo(STATUS, c.status)] = (cont[rotulo(STATUS, c.status)] || 0) + 1;
         $('pa-resumo').textContent = (d.controles || []).length
-            ? `${d.controles.length} controles: ` + Object.entries(cont).map(([k, n]) => `${n} ${k.toLowerCase()}`).join(' · ')
+            ? `${d.controles.length} controles: ` + Object.entries(cont).map(([k, n]) => `${n} ${(n === 1 ? k : PLURAL[k] || k).toLowerCase()}`).join(' · ')
             : '';
         const porNorma = new Map();
         for (const c of d.controles || []) porNorma.set(c.standard, [...(porNorma.get(c.standard) || []), c]);
@@ -151,7 +159,7 @@
         $('pa-ancoras').innerHTML = normas.map((n, i) => `<a href="#pa-norma-${i}" data-ancora="pa-norma-${i}">${esc(n)}</a>`).join('');
         $('pa-soa').innerHTML = normas.map((norma, i) => {
             const lista = porNorma.get(norma).sort((a, b) => compara(codigo(a.title), codigo(b.title)));
-            return `<section class="pa-norma" id="pa-norma-${i}" aria-label="${esc(norma)}">
+            return `<section class="pa-norma" id="pa-norma-${i}" tabindex="-1" aria-label="${esc(norma)}">
                 <h3 class="pa-norma-titulo">${esc(norma)} <span class="pa-conta">${lista.length} controles</span></h3>
                 <div class="pa-tabela-wrap" tabindex="0" role="region" aria-label="Controles de ${esc(norma)}"><table class="pa-tabela">
                     <thead><tr><th scope="col">Controle</th><th scope="col">Título</th><th scope="col">Aplicabilidade</th><th scope="col">Status</th><th scope="col">Maturidade</th><th scope="col">Evidências</th></tr></thead>
@@ -269,13 +277,15 @@
             if (b) baixar(b);
         });
         $('pa-prova').addEventListener('click', () => prova($('pa-prova')));
-        $('pa-csv').addEventListener('click', () => { if (ultimo) salvar(new Blob([soaCsv(ultimo)], { type: 'text/csv;charset=utf-8' }), 'soa.csv'); });
+        $('pa-csv').addEventListener('click', () => { if (ultimo) salvar(new Blob([soaCsv(ultimo)], { type: 'text/csv;charset=utf-8' }), nomeCsv(ultimo)); });
         // âncora por botão de rolagem: com #pa-norma-N no endereço, o F5 leria "pa-norma-N" como token
         $('pa-ancoras').addEventListener('click', (e) => {
             const a = e.target.closest('a[data-ancora]');
             if (!a) return;
             e.preventDefault();
-            $(a.dataset.ancora)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+            const alvo = $(a.dataset.ancora);
+            alvo?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+            alvo?.focus({ preventScroll: true });
         });
         $('pa-nota-enviar').addEventListener('click', () => nota($('pa-nota-enviar')));
         if (!token) return estado(INVALIDO, 'Abra o endereço completo que recebeu, incluindo a parte depois do #.');
