@@ -513,7 +513,7 @@ describe('renderSettings (Preços e margens)', () => {
     expect(h.textContent).toBe('Preços e margens');
     expect(c.textContent).toContain('Não foi possível carregar a tabela de preços');
     expect(c.textContent).not.toContain('Cannot read');
-    expect(c.querySelector('[data-action="navigate"]').dataset.args).toBe('["settings"]');
+    expect(c.querySelector('.error-state button').dataset.action).toBe('render');
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
   });

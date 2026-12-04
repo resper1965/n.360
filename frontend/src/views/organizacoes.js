@@ -166,8 +166,7 @@ async function renderOrganizacoes(c, h, a) {
     try {
         await carregarOrgs(true);
     } catch (e) {
-        c.innerHTML = '<p class="org-nota" role="alert">Não foi possível carregar as organizações.</p>';
-        window.showToast(e.message || 'Erro ao carregar as organizações', 'error');
+        window.falhaDeCarga(c, a, 'Não foi possível carregar as organizações.', e, { escopo: 'org' });
         return;
     }
     desenhar();

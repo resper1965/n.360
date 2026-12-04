@@ -94,7 +94,7 @@ describe('LIA', () => {
 
     it('a tela está ligada', () => {
         expect(html).toContain(`id="nav-lia" data-action="navigate" data-args='["lia"]'`);
-        expect(rota).toContain("S.view === 'lia') renderLia(");
+        expect(rota).toContain("S.view === 'lia') return renderLia(");
         expect(main).toContain("import './views/lia.js';");
         expect(SO_PRIVACY).toContain('nav-lia');
         expect(TELAS_DOS_MODULOS).toContain('lia');

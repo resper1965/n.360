@@ -39,7 +39,7 @@ async function renderSegurancaProjeto(c, h, a) {
         ]);
     } catch (err) {
         if (alvo !== proj.id || S.view !== 'seguranca-projeto') return; // render velho: outro projeto ou outra tela
-        c.innerHTML = window.renderEmptyState({ titulo: 'Não foi possível carregar', texto: err.message });
+        window.falhaDeCarga(c, a, 'Não foi possível carregar a segurança do projeto.', err);
         return;
     }
     if (alvo !== proj.id || S.view !== 'seguranca-projeto') return; // render velho: não pinta o formulário de um projeto sobre o de outro

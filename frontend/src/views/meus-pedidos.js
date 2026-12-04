@@ -55,7 +55,7 @@ window.renderMeusPedidos = async function renderMeusPedidos(c, h, a) {
     try {
         pedidos = (await api('GET', '/api/v1/pedidos')).pedidos || [];
     } catch (e) {
-        c.innerHTML = window.renderEmptyState({ titulo: 'Não foi possível carregar os pedidos', texto: e.message });
+        window.falhaDeCarga(c, a, 'Não foi possível carregar os pedidos.', e);
         return;
     }
     if (!pedidos.length) {

@@ -12,6 +12,15 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: estados vazio, erro e carregando (PR-02)
+
+- Vazio e erro emitem `h2` (antes `h3` logo abaixo do `h1`). Erro sempre com "Tentar de novo" (menos no 403) e código curto (`Código 500 · abcdef12`: status e início do `request_id`), sem a mensagem do servidor.
+- Carregando é skeleton (`renderCarregando`; `.loading` vira skeleton por CSS), sem spinner.
+- O roteador mostra o skeleton ao trocar de tela e converte a exceção de uma view em erro com saída; refazer a mesma tela não apaga nada.
+- Skeleton legível dentro de modal e escondido na impressão; 403 sem "Tentar de novo" em todas as telas (inclui Titular, Configurações e Config comercial); tela sem view mostra erro; o foco vai ao conteúdo ao tentar de novo.
+- Modais com skeleton mostram "Carregando…"; `sem-acesso-produto` tem rota própria no roteador.
+- Propostas, Catálogo, Mapa de risco, Pedidos, Segurança do projeto, Organizações e SoA passam ao estado de erro único (antes: vazio mentiroso, texto cru do servidor ou código de requisição inventado).
+
 ### UX: alinhamento ao NESS Design System 2.5
 
 - A app passa a seguir o DS 2.5 (plano em `docs/superpowers/plans/2026-12-03-ds-2-5-alinhamento.md`). `--accent-text-strong` no escuro: `#7fd6f6` (10,8:1 sobre o card). Novo `--dur-exit` (150 ms); `--slow` cai de 300 para 250 ms e nenhuma transição do produto passa disso.

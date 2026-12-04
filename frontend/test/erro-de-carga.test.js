@@ -48,7 +48,7 @@ beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-const confere = (c, a, { semAcoes = true } = {}) => {
+const confere = (c, a, { semAcoes = true, codigo = true } = {}) => {
     const erro = c.querySelector('.error-state');
     expect(erro, c.innerHTML.slice(0, 300)).not.toBeNull();
     expect(erro.getAttribute('role')).toBe('alert');
@@ -56,7 +56,9 @@ const confere = (c, a, { semAcoes = true } = {}) => {
     expect(botao.textContent).toBe('Tentar de novo');
     expect(c.querySelector('.empty-state')).toBeNull();
     // Nada técnico na tela: nem a mensagem crua do servidor, nem código HTTP, nem caminho de API.
-    expect(c.textContent).not.toMatch(/Internal Server Error|HTTP|\/api\/|500/);
+    // O único número permitido é o código curto ("Código 500"), que o usuário cita ao suporte.
+    if (codigo) expect(erro.querySelector('.error-codigo').textContent).toMatch(/^Código \d{3}$/);
+    expect(c.textContent.replace(/Código \d{3}/, '')).not.toMatch(/Internal Server Error|HTTP|\/api\/|500/);
     if (semAcoes) expect(a.textContent).not.toMatch(CRIAR);
 };
 
@@ -105,7 +107,7 @@ describe('estado de erro nas telas', () => {
         S.titularAba = aba;
         const [c, h, a] = tela();
         await window.renderTitular(c, h, a);
-        confere(c, a);
+        confere(c, a, { codigo: aba !== 'pedidos' && aba !== 'incidentes' }); // as duas primeiras abas falham sem o erro à mão
         expect(c.querySelector('[role="tablist"]')).not.toBeNull();
         expect(c.textContent).toMatch(/prazos continuam correndo/);
     });
@@ -135,7 +137,7 @@ describe('estado de erro nas telas', () => {
 describe('renderErrorState', () => {
     it('escapa a mensagem, usa render por padrão e aceita outra ação com argumentos', () => {
         document.body.innerHTML = renderErrorState('Falhou <b>x</b>');
-        expect(document.querySelector('h3').textContent).toBe('Falhou <b>x</b>');
+        expect(document.querySelector('h2').textContent).toBe('Falhou <b>x</b>');
         expect(document.querySelector('b')).toBeNull();
         expect(document.querySelector('button').dataset.action).toBe('render');
         document.body.innerHTML = renderErrorState('Falhou', { acao: 'abrir', args: ['p"1'] });

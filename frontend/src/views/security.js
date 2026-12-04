@@ -36,7 +36,7 @@ function mostraErro(id, msg) {
 
 /** Ponto de entrada: decide a tela pelo estado atual do MFA. */
 window.openSecurityModal = async function openSecurityModal() {
-  openModal(`<div style="${CAIXA}"><div class="loading"></div></div>`);
+  openModal(`<div style="${CAIXA}"><p class="carregando-texto" role="status">Carregando…</p><div class="loading"></div></div>`);
   let st;
   try {
     st = await api('GET', '/api/v1/auth/mfa/status');
