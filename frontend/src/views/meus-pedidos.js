@@ -7,6 +7,7 @@ import { S } from '../state.js';
 import { produtoAtual } from '../produto.js';
 import { rotuloDe } from '../rotulos.js';
 import { carregarAprovacoes } from '../aprovacoes.js';
+import { podeDecidirPedido } from '../somente-leitura.js';
 import { modalComAlteracao, openModal, forceCloseModal, showToast, escapeHTML, formatarData, tituloDaTela, pedirTexto } from '../ui.js';
 
 const PAPEIS = {
@@ -108,8 +109,10 @@ window.abrirPedido = async function abrirPedido(id) {
         return;
     }
     const { pedido: p, destinatario: d } = r;
-    const decide = p.status === 'aberto' && d.status === 'pendente';
-    if (decide && typeof window.lotePedidoVisto === 'function') window.lotePedidoVisto(p.id, p.hash); // libera a caixa do lote
+    const pendente = p.status === 'aberto' && d.status === 'pendente';
+    const decide = pendente && podeDecidirPedido(S.user, p.papel_exigido, 'aprovar'); // D-30: o leitor só dá ciência
+    const podeRecusar = podeDecidirPedido(S.user, p.papel_exigido, 'recusar');
+    if (pendente && typeof window.lotePedidoVisto === 'function') window.lotePedidoVisto(p.id, p.hash); // libera a caixa do lote
     const aviso = p.status === 'substituido'
         ? '<p class="login-error" role="status">O documento mudou depois deste pedido. Um pedido novo, com o texto atual, está em Aprovações.</p>'
         : '';
@@ -130,18 +133,18 @@ window.abrirPedido = async function abrirPedido(id) {
                 <label class="form-label" for="pd-senha">Sua senha, para registrar a decisão</label>
                 <input class="form-input" id="pd-senha" type="password" autocomplete="current-password">
             </div>
-            <div class="form-group">
+            ${podeRecusar ? `            <div class="form-group">
                 <label class="form-label" for="pd-motivo">Motivo (só para recusar)</label>
                 <textarea class="form-input" id="pd-motivo" rows="2" maxlength="2000"></textarea>
-            </div>
+            </div>` : ''}
             <p class="login-error" id="pd-erro" role="alert" aria-live="polite"></p>
             <div class="modal-rodape">
-                <button type="button" class="btn btn-secondary" data-action="recusarPedido" data-args='${args(p.id)}'>Recusar</button>
+                ${podeRecusar ? `<button type="button" class="btn btn-secondary" data-action="recusarPedido" data-args='${args(p.id)}'>Recusar</button>` : ''}
                 <button type="submit" class="btn btn-primary">${p.papel_exigido === 'ciente' ? 'Confirmar ciência' : 'Aprovar'}</button>
             </div>
         </form>` : `
         ${resumo}
-        <p class="pd-resposta">Sua resposta: ${escapeHTML(STATUS[d.status] || d.status)}${d.decidido_em ? ' em ' + data(d.decidido_em) : ''}</p>`}`);
+        ${pendente ? '<p class="pd-resposta">Como leitor, você acompanha este pedido. A decisão é do colaborador ou do gestor do projeto.</p>' : `<p class="pd-resposta">Sua resposta: ${escapeHTML(STATUS[d.status] || d.status)}${d.decidido_em ? ' em ' + data(d.decidido_em) : ''}</p>`}`}`);
     el('pd-resumo').focus();
 };
 
