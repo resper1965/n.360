@@ -549,7 +549,8 @@ test('desvios: o gestor lista, trata com nota e aceita com prazo', async ({ page
   await page.getByLabel('Nota').fill('Regra de firewall criada');
   await page.getByRole('button', { name: 'Tratar', exact: true }).click();
   await expect(conteudo).not.toContainText('CLP-01');
-  await page.getByRole('button', { name: /Aceitar temporariamente Fluxo/ }).click();
+  await page.getByRole('button', { name: /Mais ações: Fluxo/ }).first().click();
+  await page.getByRole('menuitem', { name: /Aceitar temporariamente/ }).click();
   await expect(page.locator('#modal-content')).toContainText('Não substitui a exceção formal 5.1.1');
   await page.getByLabel('Justificativa').fill('Janela de manutenção');
   await page.locator('#des-ate').fill(await page.locator('#des-ate').getAttribute('max'));
@@ -557,6 +558,17 @@ test('desvios: o gestor lista, trata com nota e aceita com prazo', async ({ page
   await expect(conteudo).not.toContainText('CLP-02');
   expect(posts.map((p) => p[0])).toEqual(['tratar', 'aceitar']);
   expect(posts[0][1]).toEqual({ nota: 'Regra de firewall criada' });
+});
+
+// Etapa 2 (2.1): filtrar refaz a tabela e o foco continua no select (antes caía no corpo da página).
+test('desvios: filtrar mantém o foco no select', async ({ page }) => {
+  await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
+  await entrar(page);
+  await abrirOt(page);
+  await noSite(page, 'operacao', 'Desvios');
+  const tipo = page.getByLabel('Tipo');
+  await tipo.selectOption('ativo');
+  await expect(tipo).toBeFocused();
 });
 
 // PR4: o Painel mostra o que espera pela pessoa (calculado no servidor), e o botão da linha abre o site na aba de revisão.
@@ -884,7 +896,8 @@ test('desvios: Regularizar envia o achado do desvio e abre o lote', async ({ pag
   await entrar(page);
   await abrirOt(page);
   await noSite(page, 'operacao', 'Desvios');
-  await page.getByRole('button', { name: /Regularizar Fluxo/ }).click();
+  await page.getByRole('button', { name: /Mais ações: Fluxo/ }).click();
+  await page.getByRole('menuitem', { name: /Regularizar/ }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Regularizar' }).click();
   await expect(page.getByRole('tab', { name: 'Mudanças', exact: true })).toHaveAttribute('aria-selected', 'true'); // em Operação o lote abre dentro de Mudanças
   await expect(page.locator('#content')).toContainText('Lote de planilha · SE Norte');

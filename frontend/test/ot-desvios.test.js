@@ -200,7 +200,7 @@ describe('aba Desvios', () => {
             const bs = el('c').querySelectorAll('[data-action="otRegularizarDesvio"]');
             expect(bs).toHaveLength(1);
             expect(bs[0].classList.contains('btn-primary')).toBe(false);
-            expect(el('c').textContent).toContain('Sem achado ligado: registre num levantamento pontual.');
+            expect(el('c').textContent).toContain('Registre num levantamento pontual para poder regularizar.');
             window.otIrParaLote = vi.fn();
             const p = window.otRegularizarDesvio(...JSON.parse(bs[0].getAttribute('data-args')));
             await sim(); await p;
@@ -242,5 +242,41 @@ describe('cartão Achados da sonda para revisar', () => {
         expect(el('ot-cartoes-coleta').textContent).toContain('2 desvios abertos');
         // contagem pelo modo só-número: a lista completa (que decifra e grava ver_sensivel) não é pedida
         expect(chamadas.filter((c) => c.k === `GET ${B}/desvios`).every((c) => c.q === '?situacao=aberto&contagem=1')).toBe(true);
+    });
+});
+
+describe('Etapa 2 (2.1): um botão "Tratar" e "Mais ações"', () => {
+    it('cada linha aberta tem 1 botão visível (Tratar); o resto fica em "Mais ações", uma linha por verbo', async () => {
+        S.user.role = 'org_admin';
+        await abrir('desvios');
+        const tr = el('c').querySelector('tbody tr');
+        expect(tr.querySelectorAll(':scope > td > div > button.btn-sm:not(.mais-acoes-botao), :scope td.cartao-acao > div > button.btn-sm:not(.mais-acoes-botao)')).toHaveLength(1);
+        expect(tr.querySelector('[data-action="otTratarDesvio"]')).not.toBeNull();
+        const mais = tr.querySelector('.mais-acoes-lista');
+        expect(mais).not.toBeNull();
+        for (const a of ['otAceitarDesvio', 'otCriarAcaoDesvio', 'otRegularizarDesvio', 'otVerAchadoDesvio']) expect(mais.querySelector(`[data-action="${a}"]`), a).not.toBeNull();
+        expect(mais.querySelectorAll('.mais-acoes-sub').length).toBe(mais.querySelectorAll('[role="menuitem"]').length);
+    });
+
+    it('sem achado ligado, "Registrar achado" é um item (não um texto solto)', async () => {
+        await abrir('desvios', { [`GET ${B}/desvios`]: { desvios: [{ ...DESVIOS.desvios[0], achado_id: null, achado_levantamento_id: null }] } });
+        const tr = el('c').querySelector('tbody tr');
+        expect(tr.querySelector('.mais-acoes-lista [data-action="otTela"]')?.textContent).toContain('Registrar achado');
+        expect(tr.textContent).not.toContain('registre num levantamento pontual');
+    });
+
+    it('desvio de ativo diz o que é: ativo fora do inventário, fabricante e zona, sem IP nem MAC', async () => {
+        await abrir('desvios', { [`GET ${B}/desvios`]: { desvios: [{ ...DESVIOS.desvios[1], situacao: 'aberto', protocolos_portas: [{ protocolo: 'modbus', porta: 502 }] }] } });
+        const t = el('c').querySelector('tbody tr').textContent;
+        expect(t).toContain('Ativo fora do inventário'); expect(t).toContain('Siemens'); expect(t).toContain('modbus:502');
+        expect(t).not.toMatch(/\b\d{1,3}(\.\d{1,3}){3}\b/);
+    });
+
+    it('filtrar mantém o foco no select', async () => {
+        await abrir('desvios');
+        window.render = vi.fn(async () => { await desenhar('desvios'); });
+        el('des-f-tipo').focus(); el('des-f-tipo').value = 'ativo';
+        await window.otFiltrarDesvios('tipo');
+        expect(document.activeElement?.id).toBe('des-f-tipo');
     });
 });

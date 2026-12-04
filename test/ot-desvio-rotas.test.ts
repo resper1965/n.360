@@ -136,6 +136,12 @@ describe('GET /desvios — teto, descritores e trilha', () => {
     expect(depois.at(-1)!.details).toBe('2 desvio(s) com IP sem máscara');
   });
 
+  it('contrato do GET para o técnico (V-13): tipo, fabricante e portas identificam o ativo, sem IP, MAC nem hash', async () => {
+    const { desvios } = await (await chamar(tec, 'GET', `${P}/desvios?tipo=ativo`)).json() as { desvios: Record<string, any>[] };
+    expect(desvios[0]).toMatchObject({ tipo: 'ativo', fabricante: 'SEL', protocolos_portas: [{ protocolo: 'modbus', porta: 502 }], origem: { ativo: null, zona: null } });
+    expect(Object.keys(desvios[0]).filter((k) => /^(ip|mac)/.test(k))).toEqual([]);
+  });
+
   it('além de 200 desvios no site, a linha 201+ mantém origem, protocolo e porta', async () => {
     await env.DB.prepare(`INSERT INTO ot_sites (id, project_id, nome) VALUES ('s3', 'proj-a', 'SE Grande')`).run();
     await env.DB.batch(Array.from({ length: 201 }, (_, i) => env.DB.prepare(`INSERT INTO ot_desvios (id, project_id, site_id, tipo, chave_sensor, dados, primeira_vez, ultima_vez)
