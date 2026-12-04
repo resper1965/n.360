@@ -1,7 +1,8 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
 import { escapeHTML, renderEmptyState, renderDataTable, renderCartoes, renderStatusBadge, falhaDeCarga, renderAbas, renderMaisAcoes, formatarData } from '../ui.js';
-import { podeEditarOt, podeCriarLote, ehGestor, pode, lista, areaDaFase, dataDoSqlite, TIPOS_SITE, CRITICIDADE } from '../ot-comum.js';
+import { podeEditarOt, podeCriarLote, ehGestor, pode, lista, areaDaFase, rotuloDaArea, dataDoSqlite, TIPOS_SITE, CRITICIDADE } from '../ot-comum.js';
+import { sitesDoPainel } from './ot-configuracao.js';
 import { emDiasSP, diaSP } from '../hoje.js';
 import { escreverEndereco } from '../ot-navegacao.js';
 import { montarInventario, montarFluxos, montarCadastro, formSite } from './ot.js';
@@ -30,19 +31,24 @@ export async function montarSites(c, a, p) {
     try { sitesDaLista = lista(await api('GET', `/api/v1/projects/${p.id}/ot/sites`), 'sites'); } catch (e) { falhaDeCarga(c, a, 'Não foi possível carregar os sites do n.ot.', e); return; }
     const editar = podeEditarOt();
     if (!sitesDaLista.length) {
-        c.innerHTML = renderEmptyState({ titulo: 'Nenhum site no inventário',
+        c.innerHTML = renderEmptyState({ titulo: editar ? 'Nenhum site no inventário' : 'Nenhum site foi atribuído a você',
             texto: editar ? 'Cadastre o primeiro site (subestação, usina ou centro de operação); zonas e ativos ficam dentro dele.'
-                : 'O inventário começa pelos sites. Quem administra o n.ot no projeto cadastra os sites ou concede o seu acesso a eles.',
+                : 'Peça ao administrador do n.ot neste projeto para conceder o seu acesso a um site.',
             acao: editar ? '<button class="btn btn-primary" data-action="otNovoSite">Cadastrar o primeiro site</button>' : '' });
         return;
     }
     if (editar) a.innerHTML = '<button class="btn btn-primary" data-action="otNovoSite">+ Novo site</button>';
-    c.innerHTML = renderCartoes(['Site', 'Tipo', 'Criticidade', 'Localização', 'Ações'], sitesDaLista.map((s) => [
-        `<strong>${escapeHTML(s.nome)}</strong>`, escapeHTML(TIPOS_SITE[s.tipo] || s.tipo), escapeHTML(CRITICIDADE[s.criticidade] || '—'), escapeHTML(s.localizacao || '—'),
+    c.innerHTML = renderCartoes(['Site', 'Situação', 'Tipo', 'Criticidade', 'Localização', 'Ações'], sitesDaLista.map((s) => [
+        `<strong>${escapeHTML(s.nome)}</strong>`, `<span data-situacao="${escapeHTML(s.id)}">—</span>`, escapeHTML(TIPOS_SITE[s.tipo] || s.tipo), escapeHTML(CRITICIDADE[s.criticidade] || '—'), escapeHTML(s.localizacao || '—'),
         `<div class="d-flex gap-2"><button class="btn btn-sm" data-action="otTela" data-args='${args('site', s.id, null)}' aria-label="${escapeHTML(`Abrir ${s.nome}`)}">Abrir</button>`
         + (editar ? `<button class="btn btn-sm" data-action="otEditarSiteDaLista" data-args='${args(s.id)}' aria-label="${escapeHTML(`Editar ${s.nome}`)}">Editar</button>`
             + renderMaisAcoes([{ rotulo: 'Remover', action: 'otRemover', args: ['sites', s.id], perigo: true }], { nome: s.nome }) : '') + '</div>',
-    ]), { acao: 4, rotulo: 'Sites' });
+    ]), { acao: 5, rotulo: 'Sites' });
+    // A Situação vem do painel (área e etapa do servidor) e não segura a lista: se ele falha ou a tela já mudou, fica o "—".
+    sitesDoPainel(p).then((ps) => ps.forEach((x) => {
+        const f = c.querySelector(`[data-situacao="${CSS.escape(x.id)}"]`);
+        if (f) f.textContent = rotuloDaArea(x.area ?? areaDaFase(x.fase), x.etapa);
+    }), () => {});
 }
 window.otEditarSiteDaLista = (id) => formSite(sitesDaLista.find((s) => s.id === id) || {});
 

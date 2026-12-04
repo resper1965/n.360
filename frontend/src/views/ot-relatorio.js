@@ -10,7 +10,12 @@ const selo = (s) => renderStatusBadge(...(ROTULO[s] || ROTULO.nao_avaliado));
 const dia = (v) => escapeHTML(formatarData(v));
 const instante = (v) => escapeHTML(formatarData(dataDoSqlite(v), { hora: true }));
 const IMPRESSAO = `<style>@media print { body * { visibility: hidden; } #ot-relatorio, #ot-relatorio * { visibility: visible; }
-    #ot-relatorio { position: absolute; left: 0; top: 0; width: 100%; } .ot-rel-acoes { display: none !important; } }</style>`;
+    #ot-relatorio { position: absolute; left: 0; top: 0; width: 100%; } .ot-rel-acoes { display: none !important; }
+    @page { size: A4 landscape; margin: 12mm; } #ot-relatorio table { table-layout: fixed; width: 100%; } #ot-relatorio td, #ot-relatorio th { overflow-wrap: anywhere; }
+    #ot-relatorio thead { display: table-header-group; } #ot-relatorio tr { break-inside: avoid; } }</style>`;
+// larguras (%) das 9 colunas dos itens; Justificativa ou inventário leva a maior fatia
+const LARGURAS = [6, 14, 9, 8, 25, 14, 8, 10, 6];
+const colgroup = `<colgroup>${LARGURAS.map((w) => `<col width="${w}%">`).join('')}</colgroup>`;
 
 function detalhe(i) {
     if (i.tipo === 'tecnico') return (i.por_site || []).map((s) => `${escapeHTML(s.site_nome)}: ${selo(s.situacao)} ${escapeHTML(s.evidencia || '')}`).join('<br>') || '—';
@@ -36,7 +41,7 @@ export async function montarRelatorio(c, a, p) {
         { emptyMessage: 'Nenhum site no inventário.' })}
         <h3 class="mt-6 mb-3">Itens</h3>
         ${renderDataTable(['Código', 'Requisito', 'Situação', 'Prazo ONS', 'Justificativa ou inventário', 'Evidências', 'Responsável', 'Confirmado por', 'Próxima revisão'], (r.itens || []).map(linha),
-        { emptyMessage: 'Catálogo da RO-CB.BR.01 ainda não carregado.' })}
+        { emptyMessage: 'Catálogo da RO-CB.BR.01 ainda não carregado.' }).replace(/<table[^>]*>/, (t) => t + colgroup)}
         <p class="org-dica">Itens técnicos vêm do inventário, por site, com contagens; IP e MAC são mascarados no texto livre.</p></div>`;
 }
 

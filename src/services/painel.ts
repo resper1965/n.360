@@ -36,6 +36,8 @@ export type Passo = { texto: string; contexto: string; feito: boolean; acao: str
 export type Proximo = { dias: number; rotulo: string; tipo: string } | null;
 
 const DIA = 86_400_000;
+/** Do bloco do n.ot: o que a frase de saúde precisa saber além dos itens visíveis (outros módulos não trazem os campos). */
+const extraOt = (b: object) => ('pendentes' in b ? { pendentes: Number(b.pendentes), semSondas: !!(b as { semSondas?: boolean }).semSondas } : {});
 const hoje = () => hojeEmSaoPaulo();
 const somarDias = (d: string, n: number) => new Date(Date.parse(d) + n * DIA).toISOString().slice(0, 10);
 const diasAte = (d: string, de: string) => Math.round((Date.parse(d.slice(0, 10)) - Date.parse(de)) / DIA);
@@ -49,7 +51,9 @@ const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * cadastro mínimo: projeto vazio NUNCA está em dia), "Atrasado" (algum prazo vencido; a frase nomeia o mais grave, o primeiro da
  * lista, que já vem em ordem), "Atenção" (vence em até 7 dias ou há pendência exigida) e "Em dia" (diz o próximo prazo).
  */
-export function saudeDoProjeto(e: { itens: ItemFazer[]; comecando: boolean; decisoes?: number; cliente?: boolean; proximo?: Proximo }): Saude {
+export function saudeDoProjeto(e: { itens: ItemFazer[]; comecando: boolean; decisoes?: number; cliente?: boolean; proximo?: Proximo;
+  /** n.ot: desvios abertos e itens exigidos do assessment, contados mesmo para o papel que não os vê (D-04: "Em dia" só com zero). */
+  pendentes?: number; /** n.ot: o papel não vê a saúde das sondas, então a frase não a afirma. */ semSondas?: boolean }): Saude {
   const por = (g: Grupo) => e.itens.filter((i) => i.grupo === g);
   const [atraso, semana, plano] = ORDEM.map(por);
   const modulos = new Set(e.itens.map((i) => i.modulo));
@@ -75,9 +79,13 @@ export function saudeDoProjeto(e: { itens: ItemFazer[]; comecando: boolean; deci
     return { tom: 'semana', rotulo: 'Atenção', frase: `${maiuscula(semana[0].texto)}${onde(semana[0])}.`,
       apoio: `Nada vencido. ${plural(semana.length, 'item pede atenção', 'itens pedem atenção')} nesta semana${plano.length ? `, e ${plural(plano.length, 'outro fica', 'outros ficam')} para planejar` : ''}.` };
   }
+  if (e.pendentes) {
+    return { tom: 'semana', rotulo: 'Atenção', frase: 'Há itens do n.ot sem resolver.',
+      apoio: `Nada vencido, mas há pendências abertas neste módulo; a consultoria acompanha.${e.semSondas ? ' A saúde das sondas não é visível para o seu papel.' : ''}` };
+  }
   const p = e.proximo;
   return { tom: 'ok', rotulo: 'Em dia', frase: 'Nada vencido nem vencendo nos próximos 7 dias.',
-    apoio: `${p ? `O próximo prazo é ${p.rotulo} (${p.tipo.toLowerCase()}), em ${plural(p.dias, 'dia', 'dias')}.` : 'Nenhum prazo nos próximos 90 dias.'}${plano.length ? ` ${plural(plano.length, 'item fica', 'itens ficam')} para planejar.` : ''}` };
+    apoio: `${p ? `O próximo prazo é ${p.rotulo} (${p.tipo.toLowerCase()}), em ${plural(p.dias, 'dia', 'dias')}.` : 'Nenhum prazo nos próximos 90 dias.'}${plano.length ? ` ${plural(plano.length, 'item fica', 'itens ficam')} para planejar.` : ''}${e.semSondas ? ' A saúde das sondas não é visível para o seu papel.' : ''}` };
 }
 
 /**
@@ -486,7 +494,7 @@ export async function painelDoProjeto(db: D1Database, projectId: string, modulos
   for (const m of modulos) {
     const b = blocos[m];
     if (!b) continue;
-    const saude = saudeDoProjeto({ itens: b.itens, comecando: b.comecando, decisoes: decisoes.length, cliente: quem.cliente, proximo: b.proximo });
+    const saude = saudeDoProjeto({ itens: b.itens, comecando: b.comecando, decisoes: decisoes.length, cliente: quem.cliente, proximo: b.proximo, ...extraOt(b) });
     // ?modulo=ot (spec 2026-11-19): a resposta do n.ot por papel; o Gestor ARCiber recebe "O que fazer" mesmo na visão de cliente (decisão 1).
     if (m === 'ot' && ot && quem.detalheOt) { modulosResp.ot = respostaDoOt(ot, saude); continue; }
     // O cliente vê a frase e os números da linha do módulo; a lista, a cobertura, o mapa e os vencimentos são da consultoria.
@@ -510,7 +518,7 @@ export async function painelDoProjeto(db: D1Database, projectId: string, modulos
     ...(privacy ? { canal_titular: { registrado: privacy.visao.canal.meios.length > 0 || privacy.visao.canal.portal_ativo, divulgado: privacy.visao.canal.divulgado } } : {}),
     programa,
     saude: saudeDoProjeto({ itens: todos, comecando: Object.values(blocos).every((b) => b.comecando), decisoes: decisoes.length, cliente: quem.cliente,
-      proximo: proximoDe(Object.values(blocos).map((b) => b.proximo)) }),
+      proximo: proximoDe(Object.values(blocos).map((b) => b.proximo)), ...(ot ? extraOt(ot) : {}) }),
     modulos: modulosResp,
     // A equipe recebe a lista só quando há pedido para ela; a frase de saúde ("Sua vez") continua só do cliente.
     ...(quem.cliente || decisoes.length ? { decisoes } : {}),

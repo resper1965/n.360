@@ -819,6 +819,7 @@ test('base: o consultor pede a aprovação e o gestor aprova; o site abre na Ope
   await page.reload(); // a URL já é a do site
   await page.getByRole('button', { name: 'Aprovar a base' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Confirmo que este inventário representa o site.');
+  await expect(page.getByRole('alertdialog')).toContainText(/Resumo: \d+ zonas?, \d+ ativos?, \d+ não verificados?/); // Etapa 2: as contagens antes de confirmar
   await page.getByRole('alertdialog').getByRole('button', { name: 'Aprovar a base' }).click();
   await expect(conteudo).toContainText('Operação desde');
   await expect(page.getByRole('tab', { name: 'Desvios', exact: true })).toHaveAttribute('aria-selected', 'true');
