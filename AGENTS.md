@@ -122,7 +122,7 @@ traz ao lado o comando que o mede**; numero sem comando nao entra.
   `ultima_verificacao_em` (a evidencia do 4.3.1) so quando o item trouxe todos os campos do 4.3.1; item que muda um deles sem
   recoletar zera a verificacao (`toca431`). Ativo e fluxo nao tem escrita direta (PR3c): `POST`/`PUT`/`DELETE` de `/ot/ativos` e `/ot/fluxos` respondem 404; so entram, mudam (`alvo_id`) ou saem (`remover`) por lote, e a alteracao de fluxo nao muda pontas (item com erro). Remover ativo que ainda tem fluxo ativo e recusado (`FLUXO_ATIVO`, PR3d), salvo se o mesmo lote remove esses fluxos; a aprovacao aplica remocoes de fluxo, depois criacoes e alteracoes, e por ultimo as remocoes de ativo. A base exige ao menos um ativo no site (`condicoesDaBase`; 409 ao pedir sem ativo; com zonas e sem ativo o passo e `levantar`). Zona so muda ou sai com o site em implantacao (`em_levantamento`) ou em obra (`em_obra`): em operacao ou com a base em aprovacao, 409 (`TRAVA_ZONA`, `FASES_ZONA` em `src/routes/ot.ts`). Alvo da mescla alterado depois da revisao volta o
   item a pendente e o lote a `em_revisao` (P1-4). A marca de duplicata (`possivel_duplicata`, `possiveis_duplicatas`) so sai para
-  quem `podeVerCompleto` (A1). O export de portabilidade (`GET /projects/:id/export`) nunca leva tabela `ot_*` (prefixo, em
+  quem `podeVerCompleto` (A1). O export de portabilidade (`POST /projects/:id/export`, com TOTP e justificativa) nunca leva tabela `ot_*` (prefixo, em
   `src/portabilidade.ts`). Troca de papel ou projeto nao concede `ot` (`recalcularModulos`). Export de ferramenta OT (Nozomi etc.)
   nao existe: sem amostra.
   Levantamento (L1 da descoberta operacional, migracao 0093, `src/services/ot-levantamento.ts`): sessoes de entrevista, visita e

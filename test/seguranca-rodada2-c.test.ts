@@ -49,8 +49,8 @@ beforeAll(async () => {
     env.DB.prepare(`INSERT INTO compliance_controls (id, project_id, standard, title, ciso_approved_by, ciso_approved_ip, ciso_approved_ua) VALUES ('ctl-c', ?, 'ISO 27001', 'A.5.1', 'ciso@cliente-c.lat', '198.51.100.77', 'UA-ASSINANTE')`).bind(P),
   ]);
   pa = await sessionFor({ id: 'r2c-pa', email: 'pa@ness.lat', role: 'platform_admin', org_id: 'org_ness' });
-  cons = await sessionFor({ id: 'r2c-cons', email: 'cons@ness.lat', role: 'consultor', org_id: 'org_ness' });
-  oa = await sessionFor({ id: 'r2c-oa', email: 'admin@cliente-c.lat', role: 'org_admin', client_project_id: P, org_id: 'org_ness' });
+  cons = await sessionFor({ id: 'r2c-cons', email: 'cons@ness.lat', role: 'consultor', org_id: 'org_ness', totp_em: Date.now() });
+  oa = await sessionFor({ id: 'r2c-oa', email: 'admin@cliente-c.lat', role: 'org_admin', client_project_id: P, org_id: 'org_ness', totp_em: Date.now() });
   leitor = await sessionFor({ id: 'r2c-ou', email: 'leitor@cliente-c.lat', role: 'org_user', client_project_id: P, org_id: 'org_ness' });
 });
 
@@ -121,14 +121,16 @@ describe('10. e-mail ligado ao projeto (portal de políticas)', () => {
 });
 
 describe('11. exportação completa', () => {
-  it('papel de leitura não leva IP nem navegador de quem assinou; a equipe leva', async () => {
-    const r = await chamar(leitor, 'GET', `/api/v1/projects/${P}/export`);
+  const EXPORTAR = { justificativa: 'Portabilidade pedida pelo cliente' };
+  it('o cliente (gestor) não leva IP nem navegador de quem assinou; a equipe leva; o leitor não exporta (D-31)', async () => {
+    expect((await chamar(leitor, 'POST', `/api/v1/projects/${P}/export`, EXPORTAR)).status).toBe(403);
+    const r = await chamar(oa, 'POST', `/api/v1/projects/${P}/export`, EXPORTAR);
     expect(r.status, await r.clone().text()).toBe(200);
     const texto = await r.text();
     expect(texto).not.toContain('198.51.100.77');
     expect(texto).not.toContain('UA-ASSINANTE');
     expect(texto).toContain('ciso@cliente-c.lat');
-    expect(await (await chamar(cons, 'GET', `/api/v1/projects/${P}/export`)).text()).toContain('198.51.100.77');
+    expect(await (await chamar(cons, 'POST', `/api/v1/projects/${P}/export`, EXPORTAR)).text()).toContain('198.51.100.77');
   });
 });
 

@@ -12,6 +12,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: Etapa 7, segurança da escrita do leitor e da exportação (D-30, D-31)
+
+- **Leitor só dá ciência (7.1):** o leitor (`client`) continua enviando evidência e documento e dando ciência (política e pedido de ciência), mas não aceita nem revoga aceite de risco (403 na trava de escrita) e não aprova nem recusa pedido de decisão nem recusa ciência (403 em `decidirPedido`, que o lote também usa). Colaborador (`org_user`) e gestor seguem como antes. Regra única em `src/leitor-escritas.ts`; `pode_aceitar` do leitor vem sempre falso, com o motivo. `test/leitor-escrita.test.ts`.
+- **Front com a mesma regra (7.3):** `podeDecidirPedido` em `somente-leitura.js` (comparada à do servidor em `somente-leitura.test.js`); o modal do pedido some com Aprovar e Recusar para o leitor e diz que a decisão é do colaborador ou do gestor; em pedido de ciência ele só confirma.
+- **Assistente (7.2):** o leitor consulta sem gravar e sem mandar nome da empresa, setor e escopo ao modelo, a menos que marque a caixa que a tela mostra (`com_contexto`). Os outros papéis não mudam.
+- **Exportação do projeto (7.4):** `GET /projects/:id/export` vira `POST` e exige o TOTP dos últimos 10 minutos (o mesmo `semStepUp` do n.ot) e uma justificativa de 10 a 500 caracteres, que vai à trilha (`project.exported`, com IP). Leitor, colaborador, chave de API e agente não exportam. O GET antigo deixa de entregar o arquivo. Entra no teto de 60 por hora das exportações. `docs/portabilidade.md`.
+
 ### MCP do agente: endereço no n.360
 
 - O endereço anunciado e mostrado em Agentes passa a ser `https://n360.ness.com.br/mcp`. O `niso.ness.com.br/mcp` continua respondendo (recurso legado), então tokens e conectores já emitidos não quebram; o `/mcp` do niso não redireciona.

@@ -46,7 +46,7 @@ import { ehLeitor } from '../somente-leitura.js';
                 <button class="btn btn-primary" data-action="sendChatMessage" data-args='["${proj.id}"]'>Enviar</button>
             </div>
             <p style="margin:0.5rem 0 0;font-size:12px;color:var(--text-dim)">A resposta é sugestão, não parecer jurídico. A conversa não fica salva.</p>
-            ${ehLeitor(S.user) ? `<label style="display:flex;gap:0.5rem;align-items:flex-start;margin-top:0.5rem;font-size:12px;color:var(--text-dim)"><input type="checkbox" id="chat-contexto"> <span>Enviar ao assistente o nome da empresa, o setor e o escopo do projeto. Sem isto, ele responde só com o que você perguntar.</span></label>` : ''}
+            ${ehLeitor(S.user) ? `<label class="t-sm t-dim" for="chat-contexto"><input type="checkbox" id="chat-contexto"> <span>Enviar ao assistente o nome da empresa, o setor e o escopo do projeto. Sem isto, ele responde só com o que você perguntar.</span></label>` : ''}
         </div>`;
         const msgs = document.getElementById('chat-messages');
         if (msgs) msgs.scrollTop = msgs.scrollHeight;

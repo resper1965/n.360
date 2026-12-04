@@ -16,6 +16,8 @@ const chamar = async (h: H, metodo: string, caminho: string, corpo?: unknown, ex
   app.fetch(new Request('http://localhost' + caminho, {
     method: metodo, headers: { 'Content-Type': 'application/json', ...h }, body: corpo === undefined ? undefined : JSON.stringify(corpo),
   }), { ...workerEnv(), ...extra });
+const exportar = (h: H, extra: Record<string, unknown> = {}) =>
+  chamar(h, 'POST', '/api/v1/projects/proj-a/export', { justificativa: 'Portabilidade pedida pelo cliente' }, extra);
 const json = async <T = Record<string, unknown>>(r: Response) => r.json<T>();
 
 const IP1 = '10.1.1.10';
@@ -55,12 +57,12 @@ beforeAll(async () => {
   // TOTP recente: revelar exige o step-up do P1-1 (test/ot-stepup.test.ts).
   plat = await sessionFor({ id: 'u-pa', email: 'pa@ness.lat', role: 'platform_admin', totp_em: Date.now() });
   gestorB = await sessionFor({ id: 'u-gestor-b', email: 'gestor-b@cliente.teste', role: 'org_admin', client_project_id: 'proj-b' });
-  gestor = await sessionFor({ id: 'u-gestor', email: 'gestor@cliente.teste', role: 'org_admin', client_project_id: 'proj-a' });
+  gestor = await sessionFor({ id: 'u-gestor', email: 'gestor@cliente.teste', role: 'org_admin', client_project_id: 'proj-a', totp_em: Date.now() });
   tec = await sessionFor({ id: 'u-tec', email: 'tec@cliente.teste', role: 'org_user', client_project_id: 'proj-a' });
   tec0 = await sessionFor({ id: 'u-tec0', email: 'tec0@cliente.teste', role: 'org_user', client_project_id: 'proj-a' });
   cli = await sessionFor({ id: 'u-cli', email: 'cli@cliente.teste', role: 'client', client_project_id: 'proj-a' });
   tecB = await sessionFor({ id: 'u-tecb', email: 'tecb@cliente.teste', role: 'org_user', client_project_id: 'proj-b' });
-  cons = await sessionFor({ id: 'cons:cons-ot@ness.lat', email: 'cons-ot@ness.lat', role: 'consultor' });
+  cons = await sessionFor({ id: 'cons:cons-ot@ness.lat', email: 'cons-ot@ness.lat', role: 'consultor', totp_em: Date.now() });
   caDes = await sessionFor({ id: 'u-ca-d', email: 'ca-d@ness.lat', role: 'consultoria_admin' });
   caNao = await sessionFor({ id: 'u-ca-n', email: 'ca-n@ness.lat', role: 'consultoria_admin' });
 
@@ -338,12 +340,14 @@ describe('C1: exportação de portabilidade não leva o inventário OT (P0-2, P0
     for (const s of ['IED Sul', 'RTU Bay 1', 'ot1:k1:', 'ip_hash', 'SE Sul']) expect(texto, s).not.toContain(s);
   };
 
-  it('técnico com vínculo só ao s1 e chave de API read recebem 200 sem nenhum dado ot_*', async () => {
+  it('gestor do cliente leva 200 sem nenhum dado ot_*; técnico e chave de API read não exportam (403)', async () => {
     await concederModulos(['u-tec'], ['iso']);
-    await semOt(await chamar(tec, 'GET', '/api/v1/projects/proj-a/export'));
+    await semOt(await exportar(gestor));
+    // D-31: técnico (org_user) e chave de API de leitura não exportam o projeto
     const CHAVE = 'chave-ot-export-read';
     await env.DB.prepare(`INSERT INTO api_keys (id, project_id, key_hash, name, permissions, status) VALUES ('key-exp', 'proj-a', ?, 'leitura', 'read', 'Active')`).bind(await sha256Hex(CHAVE)).run();
-    await semOt(await chamar({ 'X-API-Key': CHAVE }, 'GET', '/api/v1/projects/proj-a/export'));
+    expect((await exportar(tec)).status).toBe(403);
+    expect((await exportar({ 'X-API-Key': CHAVE })).status).toBe(403);
   });
 
   it('avisos do n.ot (avisos_prazo com fonte ot_*) não saem na exportação: consultor, chave de API e agente', async () => {
@@ -356,9 +360,9 @@ describe('C1: exportação de portabilidade não leva o inventário OT (P0-2, P0
     await env.DB.prepare(`INSERT INTO api_keys (id, project_id, key_hash, name, permissions, status) VALUES ('key-exp-av', 'proj-a', ?, 'leitura', 'read', 'Active')`).bind(await sha256Hex(CHAVE)).run();
     const AGENTE = { userId: 'cons:cons-ot@ness.lat', email: 'cons-ot@ness.lat', projectId: 'proj-a', concessaoId: 'c-inv' };
     const respostas = [
-      await chamar(cons, 'GET', '/api/v1/projects/proj-a/export'),
-      await chamar({ 'X-API-Key': CHAVE }, 'GET', '/api/v1/projects/proj-a/export'),
-      await chamar({}, 'GET', '/api/v1/projects/proj-a/export', undefined, { AGENTE }),
+      await exportar(cons),
+      await exportar({ 'X-API-Key': CHAVE }),
+      await exportar({}, { AGENTE }),
     ];
     try {
       for (const r of respostas) {
@@ -369,7 +373,7 @@ describe('C1: exportação de portabilidade não leva o inventário OT (P0-2, P0
         expect(texto).toContain('Prazo de CAPA visivel');
       }
       expect(respostas[0].status, 'o consultor tem de alcançar a rota').toBe(200);
-      expect(respostas[1].status, 'a chave de API tem de alcançar a rota').toBe(200);
+      expect(respostas[1].status, 'chave de API de leitura não exporta (D-31)').toBe(403);
     } finally {
       await env.DB.prepare(`DELETE FROM avisos_prazo WHERE id IN ('av-ot', 'av-capa')`).run();
     }

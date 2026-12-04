@@ -16,7 +16,7 @@ Fonte do plano: `docs/superpowers/plans/2026-12-04-ux-execucao.md`. Este arquivo
 | Etapa 4 (n.iso e modal de decisão) | mergeada (#682, `5e39ac4`) |
 | Etapa 5a (menu por papel e "onde estou") | mergeada (#683, `17153e1`) |
 | Etapa 5b (início e aterrissagem por papel) | em PR (#684), branch `claude/ux-etapa-5b-inicio` |
-| Etapa 7 (segurança) | aguarda aprovação do dono |
+| Etapa 7 (segurança) | em PR, branch `claude/ux-etapa-7-seguranca`; o merge espera a aprovação do dono |
 | Etapa 6 (aceite e canal do titular) | mergeada (#681, `51272bd`) |
 
 Decisão do dono tomada (PR #685): o endereço do MCP passa a ser `n360.ness.com.br/mcp` (`RECURSO_MCP`); o niso segue como recurso legado (`RECURSO_MCP_LEGADO`) para os conectores já emitidos, por dois providers escolhidos pelo host. Ver `docs/agente/mcp-cobertura-e-migracao.md`.
@@ -30,7 +30,7 @@ Decisão do dono tomada (PR #685): o endereço do MCP passa a ser `n360.ness.com
    curl -s https://n360.ness.com.br/health
    ```
 2. Etapa 5b: seguir o rito (revisão `opus`, Codex, gate, merge) no PR aberto.
-3. A Etapa 7 só começa com a aprovação do dono.
+3. Etapa 7: revisão de segurança (`opus`), Codex e gate no PR aberto; só o dono aprova o merge.
 4. Pendência do dono: CodeQL (comando acima).
 
 ## Frase de retomada

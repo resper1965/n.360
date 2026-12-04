@@ -1,6 +1,6 @@
 # Portabilidade do tenant
 
-> `GET /api/v1/projects/<id>/export` — o cliente inteiro, num arquivo.
+> `POST /api/v1/projects/<id>/export` — o cliente inteiro, num arquivo. Corpo `{ "justificativa": "…" }` (10 a 500 caracteres, vai à trilha) e TOTP confirmado nos últimos 10 minutos; só gestor do cliente e equipe (leitor, colaborador, chave de API e agente: 403).
 > Item 4.6 do `enterprise-grade-plan.md`.
 
 ## Por que existe
