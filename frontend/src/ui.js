@@ -35,10 +35,18 @@ export function openModal(html, extraClass) {
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('tabindex', '-1');
+    // Cabeçalho (DS 2.5): título e "Fechar" na mesma linha, fixos ao rolar. O título do conteúdo fica só para o leitor de tela (é ele que dá nome ao diálogo); a cópia é visual.
+    modal.querySelector(':scope > .modal-cab-titulo')?.remove();
     const titulo = modalContent.querySelector('.modal-title, h1, h2, h3');
     if (titulo) {
         if (!titulo.id) titulo.id = 'modal-titulo';
         modal.setAttribute('aria-labelledby', titulo.id);
+        const cab = document.createElement('span');
+        cab.className = 'modal-cab-titulo';
+        cab.setAttribute('aria-hidden', 'true');
+        cab.textContent = titulo.textContent.trim();
+        modal.prepend(cab);
+        titulo.classList.add('sr-only');
     } else modal.removeAttribute('aria-labelledby');
     overlay.classList.add('open');
     const auto = modalContent.querySelector('[autofocus]');
@@ -89,6 +97,9 @@ export function closeModal(e) {
     if (pedidoPelaPessoa(this)) pedirFecharModal();
     else fecharDeFato();
 }
+
+/** O modal está aberto com campo alterado e não salvo (a troca de conteúdo dele descartaria o que foi digitado). */
+export const modalComAlteracao = () => modalAlterado && !!document.getElementById('modal-overlay')?.classList.contains('open');
 
 export function forceCloseModal() {
     if (pedidoPelaPessoa(this)) pedirFecharModal();
@@ -610,7 +621,7 @@ function abrirMaisAcoes(botao, ultimo = false) {
     const alto = lista.offsetHeight;
     const acima = r.bottom + 4 + alto > window.innerHeight && r.top - 4 - alto > 0;
     lista.style.top = `${acima ? r.top - 4 - alto : r.bottom + 4}px`;
-    lista.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+    lista.style.right = `${Math.min(Math.max(8, window.innerWidth - r.right), window.innerWidth - lista.offsetWidth - 8)}px`;
     const todos = lista.querySelectorAll('[role="menuitem"]');
     const alvo = ultimo ? todos[todos.length - 1] : todos[0];
     if (alvo) alvo.focus();

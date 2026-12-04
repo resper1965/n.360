@@ -52,30 +52,37 @@ import { classeDoControle } from '../classe-controle.js';
                 : renderSemProjeto('Escolha um projeto para carregar o catálogo de controles.');
             return;
         }
-        c.innerHTML = `<div class="fade-in card" style="padding:0;overflow:hidden">${controls.map(ctrl => `
-            <div class="phase-item clicavel" data-action="openControlDetail" data-args='["${ctrl.id}"]'>
-                <div class="phase-num" style="width:3.5rem;color:var(--accent-text)">${escapeHTML(codigoDoControle(ctrl))}</div>
-                <div class="flex-1">
-                    <div class="phase-title">${escapeHTML(ctrl.title)}</div>
-                    <div class="t-xs t-dim" data-cobertura="${escapeHTML(ctrl.id)}"></div>
-                    ${ctrl.maturity ? `<div class="t-xs t-dim">Maturidade: ${ctrl.maturity}/5</div>` : ''}
-                </div>
-                <div class="phase-status ${{ feito: 'status-done', andamento: 'status-progress' }[classeDoControle(ctrl.status)] || 'status-pending'}">${escapeHTML(traduzStatus(ctrl.status))}</div>
-            </div>`).join('')}</div>`;
-        if (S.currentProject) preencherCobertura(c, S.currentProject.id);
+        // Busca ("A.8.2", "acesso"), filtro de estado e ordem natural do Anexo A (A.5.2 antes de A.5.10); o selo é o da SoA.
+        const semCodigo = (ctrl) => { const t = ctrl.title || '', cod = codigoDoControle(ctrl); return (t.startsWith(cod) ? t.slice(cod.length) : t).replace(/^\s*[—–-]\s*/, '').trim(); };
+        let cob = null; // política que cobre cada controle (chega depois; a lista se redesenha com ela)
+        const textoCobertura = (ctrl) => {
+            if (!cob || ctrl.status === 'Not Applicable') return '';
+            const docs = cob.por_controle?.[ctrl.id] || [];
+            const vigente = docs.find((d) => d.status === 'vigente');
+            return vigente ? `Coberto por ${vigente.titulo}` : docs.length ? `Política em rascunho: ${docs[0].titulo}` : 'Sem política';
+        };
+        const tom = (st) => ({ feito: 'success', na: 'info' }[classeDoControle(st)] || 'warning');
+        c.innerHTML = '<div id="controles-lista"></div>';
+        const lista = montarLista(c.querySelector('#controles-lista'), {
+            id: 'controles', unidade: 'Controles', linhas: controls, porPagina: 50,
+            ordenar: (x, y) => compareControlCode(codigoDoControle(x), codigoDoControle(y)),
+            busca: (ctrl) => `${codigoDoControle(ctrl)} ${ctrl.title}`, buscaDica: 'Código ou nome do controle, por exemplo A.8.2',
+            filtros: [{ chave: 'estado', rotulo: 'Estado', valor: (ctrl) => traduzStatus(ctrl.status), opcoes: [...new Set(controls.map((x) => traduzStatus(x.status)))].sort((x, y) => x.localeCompare(y, 'pt-BR')).map((v) => [v, v]) }],
+            colunas: colunasDe(['Código', 'Controle', 'Estado'], (ctrl) => [
+                `<button type="button" class="btn btn-ghost btn-sm" data-action="openControlDetail" data-args='${escapeHTML(JSON.stringify([ctrl.id]))}'>${escapeHTML(codigoDoControle(ctrl))}</button>`,
+                `<div class="phase-title">${escapeHTML(semCodigo(ctrl))}</div><div class="t-xs t-dim" data-cobertura="${escapeHTML(ctrl.id)}">${escapeHTML(textoCobertura(ctrl))}</div>${ctrl.maturity ? `<div class="t-xs t-dim">Maturidade: ${ctrl.maturity}/5</div>` : ''}`,
+                window.renderStatusBadge(tom(ctrl.status), ctrl.status || 'Pendente'),
+            ]),
+        });
+        if (S.currentProject) preencherCobertura(S.currentProject.id, (r) => { cob = r; lista.atualizar(controls); });
     }
 
     // Política temática que cobre cada controle (spec 2026-10-23). Falha de leitura deixa a célula vazia.
-    async function preencherCobertura(c, projectId) {
+    async function preencherCobertura(projectId, aoChegar) {
         let cob;
         try { cob = await api('GET', `/api/v1/projects/${projectId}/documentos/cobertura`); } catch (e) { return; }
         if (S.currentProject?.id !== projectId || S.view !== 'controls') return;
-        c.querySelectorAll('[data-cobertura]').forEach((el) => {
-            const docs = cob?.por_controle?.[el.dataset.cobertura] || [];
-            const vigente = docs.find((d) => d.status === 'vigente');
-            const na = (S.controls || []).find((x) => x.id === el.dataset.cobertura)?.status === 'Not Applicable';
-            el.textContent = na ? '' : vigente ? `Coberto por ${vigente.titulo}` : docs.length ? `Política em rascunho: ${docs[0].titulo}` : 'Sem política';
-        });
+        aoChegar(cob || {});
     }
 
     // Diagnóstico de Prontidão (F1): busca o raio-x determinístico e mostra num
@@ -767,7 +774,7 @@ import { classeDoControle } from '../classe-controle.js';
             window.soaAccordionStates = window.soaAccordionStates || {};
             window.soaSel = new Set();
 
-            let totalApplicable = 0, totalNA = 0, totalJustified = 0;
+            let totalApplicable = 0, totalNA = 0, totalJustified = 0, totalImplementados = 0, totalComEvidencia = 0;
             const bloqueios = [];
 
             controls.forEach(ctrl => {
@@ -777,6 +784,8 @@ import { classeDoControle } from '../classe-controle.js';
                     else totalJustified++;
                 } else {
                     totalApplicable++;
+                    if (classeDoControle(ctrl.status) === 'feito') totalImplementados++;
+                    if (((traceMap[ctrl.id] || {}).evidence || []).length) totalComEvidencia++;
                 }
             });
 
@@ -814,7 +823,9 @@ import { classeDoControle } from '../classe-controle.js';
             });
 
             const statsHtml = window.renderStatCards([
-                { label: 'Controles Aplicáveis', value: `${totalApplicable} / ${controls.length}`, color: 'var(--accent-text)', subtext: `${controls.length > 0 ? ((totalApplicable / controls.length) * 100).toFixed(0) : 0}% de cobertura` },
+                { label: 'Controles Aplicáveis', value: `${totalApplicable} / ${controls.length}`, color: 'var(--accent-text)', subtext: `${controls.length > 0 ? ((totalApplicable / controls.length) * 100).toFixed(0) : 0}% definidos como aplicáveis` },
+                // D-04: aplicabilidade, implementação e evidência são três coisas; "definidos como aplicáveis" não diz que estão implementados.
+                { label: 'Controles Implementados', value: `${totalImplementados} / ${totalApplicable}`, color: 'var(--text)', subtext: `${totalComEvidencia} de ${totalApplicable} com evidência` },
                 { label: 'Controles Não Aplicáveis', value: totalNA, color: 'var(--text-dim)', subtext: 'Exclusões de escopo' },
                 // Sem exclusão não há o que justificar: "0 / 1 Conforme" em verde era contradição.
                 { label: 'Justificativas de Exclusão', value: totalNA ? `${totalJustified} / ${totalNA}` : '—', color: travado ? 'var(--danger)' : totalNA ? 'var(--success)' : 'var(--text-dim)', subtext: travado ? 'Pendente' : totalNA ? 'Todas justificadas' : 'Nenhum controle excluído' }

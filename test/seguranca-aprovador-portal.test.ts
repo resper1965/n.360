@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import { env } from 'cloudflare:test';
 import app from '../src/index';
 import { hashPassword } from '../src/helpers';
-import { applySchema, sessionFor, workerEnv } from './helpers/d1';
+import { applySchema, sessionFor, workerEnv, completarRipd } from './helpers/d1';
 
 /**
  * Endurecimento do aprovador e do portal de políticas (dados fictícios):
@@ -30,6 +30,7 @@ beforeAll(async () => {
     env.DB.prepare(`INSERT INTO projects (id, client_name, standards, org_role, status, org_id) VALUES (?, 'Cliente Fictício', 'ISO 27701', 'controller', 'Active', 'org_ness')`).bind(P),
     ...['a', 'b', 'c'].map((d) => env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, processing_name, data_category_risk, necessity_proportionality, technical_measures, residual_risk_level, status)
       VALUES (?, ?, 'Folha', 'Salário', 'Necessário', 'Criptografia', 'Medium', 'Under Review')`).bind(`sap-dpia-${d}`, P)),
+    completarRipd(),
     env.DB.prepare(`INSERT INTO users (id, email, password_hash, name, role, client_project_id, org_id) VALUES
       ('sap-adm', 'adm@ness.lat', ?, 'Adm', 'platform_admin', NULL, 'org_ness'),
       ('sap-cons', 'cons@ness.lat', ?, 'Cons', 'consultor', NULL, 'org_ness'),

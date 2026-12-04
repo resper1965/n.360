@@ -87,8 +87,11 @@ describe('entrada do n.privacy', () => {
         expect(botoes).toHaveLength(3);
         const nomes = botoes.map((b) => b.getAttribute('aria-label'));
         expect(new Set(nomes).size).toBe(nomes.length);
-        expect(nomes[0]).toBe('Responder os pedidos: 2 pedidos do titular atrasados');
-        expect([...el('c').querySelectorAll('.pn-gt .pn-estado')].map((x) => x.textContent)).toEqual(['Atrasado', 'Nesta semana', 'Para planejar']);
+        // Sem encarregado (art. 41) é o primeiro passo, antes dos pedidos atrasados, e a ação principal da tela (UX 3.5)
+        expect(nomes[0]).toBe('Indicar o encarregado: Nenhum encarregado indicado (LGPD, art. 41)');
+        expect(botoes[0].className).toContain('btn-primary');
+        expect(botoes.filter((b) => b.className.includes('btn-primary'))).toHaveLength(1);
+        expect([...el('c').querySelectorAll('.pn-gt .pn-estado')].map((x) => x.textContent)).toEqual(['Primeiro passo', 'Atrasado', 'Para planejar']);
     });
 
     it('nada de estado só por cor: todo marcador de estado tem texto; todo gráfico tem "Ver como tabela"; sem style= inline', async () => {
@@ -439,7 +442,7 @@ describe('início do n.360', () => {
         });
     });
 
-    it('"Minhas aprovações" no topo quando há pedido esperando a pessoa; some sem pedido; falha dos pedidos não derruba a lista', async () => {
+    it('"Aprovações" no topo quando há pedido esperando a pessoa; some sem pedido; falha dos pedidos não derruba a lista', async () => {
         // Corpo de GET /api/v1/pedidos (src/routes/pedidos.ts:182-191).
         const PEDIDOS = { pedidos: [
             { id: 'pd1', project_id: 'p8', titulo: 'Aprovar <b>política</b>', papel_exigido: 'ciso', status: 'aberto', meu_status: 'pendente', criado_em: '2026-11-10 10:00:00' },
@@ -469,7 +472,7 @@ describe('início do n.360', () => {
     // Corpo de GET /api/v1/pedidos (src/routes/pedidos.ts:182-191).
     const PENDENTE = (i) => ({ id: `pd${i}`, project_id: 'p8', titulo: `Pedido ${i}`, papel_exigido: 'ciso', status: 'aberto', meu_status: 'pendente', criado_em: '2026-11-10 10:00:00' });
 
-    it('"Minhas aprovações": no máximo 3 itens, e "Ver todas" conta todas (5 pendentes: mostra 3 e "Ver todas (5)")', async () => {
+    it('"Aprovações": no máximo 3 itens, e "Ver todas" conta todas (5 pendentes: mostra 3 e "Ver todas (5)")', async () => {
         servir({ 'GET /api/v1/carteira': CARTEIRA, 'GET /api/v1/pedidos': { pedidos: [1, 2, 3, 4, 5].map(PENDENTE) } });
         await abrir('n360');
         const q = el('pn-aprov').closest('section');
@@ -477,7 +480,7 @@ describe('início do n.360', () => {
         expect(q.querySelector('[data-action="navigate"]').textContent).toBe('Ver todas (5)');
     });
 
-    it('"Minhas aprovações": 403 explícito em /pedidos tira só o quadro; a lista de projetos segue', async () => {
+    it('"Aprovações": 403 explícito em /pedidos tira só o quadro; a lista de projetos segue', async () => {
         const f = vi.fn(async (url) => {
             const k = new URL(url, 'http://localhost').pathname;
             if (k === '/api/v1/carteira') return resposta(CARTEIRA);

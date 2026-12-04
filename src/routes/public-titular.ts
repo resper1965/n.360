@@ -5,8 +5,12 @@
 import { Hono } from 'hono';
 import type { Bindings } from '../index';
 import { rateLimitD1, erro500, enviarEmail } from '../helpers';
-import { validateBody, portalAbrirSchema, portalConsultarSchema } from '../schemas';
+import { validateBody, portalAbrirSchema, portalConsultarSchema, portalTokenSchema } from '../schemas';
 import { portalDoToken, abrirPedidoPortal, consultarPedidoPortal } from '../services/titular-pedidos';
+import { lerEmpresa } from '../services/empresas';
+import { prazoDe } from '../services/parametros-legais';
+import { hojeEmSaoPaulo } from '../services/hoje';
+import { encarregadoDoProjeto } from '../services/encarregado';
 import { emailProtocoloTitular } from '../services/emails';
 import { remetente } from '../services/email-layout';
 import { log } from '../observability';
@@ -25,6 +29,29 @@ publicTitularApp.use('*', async (c, next) => {
     return c.json({ error: 'Muitas tentativas. Tente novamente mais tarde.' }, 429);
   }
   await next();
+});
+
+/**
+ * Abertura da página (D-09, LGPD art. 41 §1º e art. 19): valida o link ANTES do formulário e diz ao titular a quem entrega os dados
+ * (controlador e encarregado) e a data prevista da resposta. Mesmo 404 do /abrir para link desconhecido ou portal desligado.
+ */
+publicTitularApp.post('/portal', async (c) => {
+  try {
+    const v = await validateBody(c, portalTokenSchema);
+    if (!v.success) return v.response;
+    const portal = await portalDoToken(c.env.DB, v.data.token);
+    if (!portal) return c.json(INVALIDO, 404);
+    const db = c.env.DB;
+    // o mesmo dia de São Paulo que `criarPedido` usa como recebimento: a previsão bate com o prazo que o pedido terá
+    const [e, proj, dpo, canal, prazo] = await Promise.all([
+      lerEmpresa(db, portal.project_id),
+      db.prepare('SELECT client_name FROM projects WHERE id = ?').bind(portal.project_id).first<{ client_name: string }>(),
+      encarregadoDoProjeto(db, portal.project_id),
+      db.prepare('SELECT email FROM titular_canal WHERE project_id = ?').bind(portal.project_id).first<{ email: string | null }>(),
+      prazoDe(db, 'titular.resposta', hojeEmSaoPaulo()),
+    ]);
+    return c.json({ controlador: e?.razao_social || proj?.client_name || '', encarregado: dpo ? { nome: dpo.nome, email: canal?.email || dpo.email } : null, prazoPrevisto: prazo ? prazo.slice(0, 10) : null });
+  } catch (e) { return erro500(c, 'Falha ao abrir o canal do titular', e); }
 });
 
 /** Recebe uma solicitação do titular e devolve só o número de protocolo (o retorno ao titular). */

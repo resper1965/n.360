@@ -98,6 +98,8 @@ describe('área Sondas', () => {
             const p = window[fn](...a);
             await pausa();
             expect(chamadas.some((c) => c.k.startsWith(rota))).toBe(false); // ainda no diálogo
+            const campo = document.querySelector('.confirmar input');
+            if (campo) campo.value = 'Sonda'; // revogar a sonda pede o nome digitado
             document.querySelector('[data-confirmar="sim"]').click();
             await p;
             expect(chamadas.some((c) => c.k.startsWith(rota))).toBe(true);

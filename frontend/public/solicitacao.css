@@ -5,3 +5,8 @@
 .sl-resultado { margin: 24px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; }
 .sl-resultado dt { color: var(--text-dim); }
 .sl-resultado dd { margin: 0; }
+.sl-quem { margin: 16px 0 24px; padding: 16px; border: 1px solid var(--border); }
+.sl-quem-titulo { margin: 0 0 8px; font-size: 16px; }
+.sl-quem-lista { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; }
+.sl-quem-lista dt { color: var(--text-dim); }
+.sl-quem-lista dd { margin: 0; overflow-wrap: anywhere; }

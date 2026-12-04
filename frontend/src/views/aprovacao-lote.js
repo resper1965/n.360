@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { S } from '../state.js';
+import { carregarAprovacoes } from '../aprovacoes.js';
 import { openModal, showToast, escapeHTML } from '../ui.js';
 
 // Aprovação em lote em "Minhas aprovações" (spec 2026-10-14). A tela só junta cliques e a senha: o servidor aplica a MESMA regra
@@ -141,5 +142,6 @@ window.enviarLoteAprovacao = async function () {
         <div style="display:flex;justify-content:flex-end"><button type="button" class="btn btn-secondary" data-action="forceCloseModal">Fechar</button></div>`;
     for (const x of feitos) vistos.delete(x.id);
     if (typeof window.invalidarInicio === 'function') window.invalidarInicio(); // o Início guarda a lista por 60 s
+    carregarAprovacoes(); // contagem do menu e faixa da tela de origem
     if (typeof window.render === 'function') window.render();
 };

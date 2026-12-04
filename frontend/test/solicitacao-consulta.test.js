@@ -10,6 +10,7 @@ const json = (corpo, status = 200) => new Response(JSON.stringify(corpo), { stat
 const espera = () => new Promise((r) => setTimeout(r, 20));
 const $ = (id) => document.getElementById(id);
 const CODIGO = 'K7QM-3XRP-9WTD-H2FN';
+const PORTAL = () => json({ controlador: 'Cliente Exemplo Ltda.', encarregado: { nome: 'A. Usuário', email: 'encarregado@cliente.test' }, prazoPrevisto: '2026-12-19' });
 const CONSULTA = { protocolo: 'PT-2026-0007', tipo: 'acesso', status: 'em_andamento', recebido_em: '2026-11-01', prazo_em: '2026-11-16T00:00:00.000Z', respondido_em: null };
 
 let fetchMock;
@@ -69,6 +70,7 @@ describe('consulta do andamento', () => {
     });
 
     it('com token: o formulário tem o caminho para a consulta', async () => {
+        servidor({ '/api/v1/public/titular-pedidos/portal': PORTAL });
         await abre('#' + 'a'.repeat(64));
         expect($('sl-form').hidden).toBe(false);
         $('sl-ir-consulta').click();
@@ -77,7 +79,7 @@ describe('consulta do andamento', () => {
     });
 
     it('a confirmação da abertura mostra o protocolo e o código', async () => {
-        servidor({ '/api/v1/public/titular-pedidos/abrir': json({ ok: true, protocolo: 'PT-2026-0007', codigo: CODIGO, email_enviado: true }, 201) });
+        servidor({ '/api/v1/public/titular-pedidos/portal': PORTAL, '/api/v1/public/titular-pedidos/abrir': json({ ok: true, protocolo: 'PT-2026-0007', codigo: CODIGO, email_enviado: true }, 201) });
         await abre('#' + 'a'.repeat(64));
         $('sl-tipo').value = 'acesso';
         $('sl-nome').value = 'Fulano';
@@ -91,7 +93,7 @@ describe('consulta do andamento', () => {
     });
 
     it('sem o e-mail, a confirmação não promete o envio e pede para anotar o código', async () => {
-        servidor({ '/api/v1/public/titular-pedidos/abrir': json({ ok: true, protocolo: 'PT-2026-0007', codigo: CODIGO, email_enviado: false }, 201) });
+        servidor({ '/api/v1/public/titular-pedidos/portal': PORTAL, '/api/v1/public/titular-pedidos/abrir': json({ ok: true, protocolo: 'PT-2026-0007', codigo: CODIGO, email_enviado: false }, 201) });
         await abre('#' + 'a'.repeat(64));
         $('sl-tipo').value = 'acesso';
         $('sl-nome').value = 'Fulano';
@@ -104,7 +106,7 @@ describe('consulta do andamento', () => {
     });
 
     it('o tipo começa em "Escolha o tipo": sem escolher, não envia', async () => {
-        servidor({});
+        servidor({ '/api/v1/public/titular-pedidos/portal': PORTAL });
         await abre('#' + 'a'.repeat(64));
         expect($('sl-tipo').value).toBe('');
         expect($('sl-tipo').options[0].textContent).toBe('Escolha o tipo');
@@ -115,6 +117,30 @@ describe('consulta do andamento', () => {
         await espera();
         expect($('sl-erro').textContent).toBe('Escolha o tipo da solicitação.');
         expect(corpos('/abrir')).toEqual([]);
+    });
+
+    it('abertura: mostra controlador, encarregado e a data prevista antes do formulário; o token vai só no corpo', async () => {
+        servidor({ '/api/v1/public/titular-pedidos/portal': PORTAL });
+        await abre('#' + 'a'.repeat(64));
+        expect(corpos('/portal')).toEqual([{ token: 'a'.repeat(64) }]);
+        expect($('sl-quem-bloco').hidden).toBe(false);
+        const t = $('sl-quem').textContent;
+        for (const x of ['Cliente Exemplo Ltda.', 'A. Usuário', 'encarregado@cliente.test', '19/12/2026']) expect(t, x).toContain(x);
+    });
+
+    it('sem encarregado indicado: diz para onde vai o pedido, sem inventar nome', async () => {
+        servidor({ '/api/v1/public/titular-pedidos/portal': json({ controlador: 'Cliente Exemplo Ltda.', encarregado: null, prazoPrevisto: null }) });
+        await abre('#' + 'a'.repeat(64));
+        expect($('sl-quem').textContent).toContain('Ainda não indicado');
+        expect($('sl-quem').textContent).not.toContain('Resposta prevista');
+    });
+
+    it('link inválido é barrado ao abrir, antes de a pessoa preencher o formulário', async () => {
+        servidor({ '/api/v1/public/titular-pedidos/portal': json({ error: 'Link inválido ou indisponível' }, 404) });
+        await abre('#' + 'a'.repeat(64));
+        expect($('sl-form').hidden).toBe(true);
+        expect($('sl-estado').hidden).toBe(false);
+        expect($('sl-estado-titulo').textContent).toBe('Link inválido ou indisponível');
     });
 
     it('consulta com 400 (payload inválido): texto útil em vez do erro cru', async () => {

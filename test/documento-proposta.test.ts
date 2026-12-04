@@ -182,6 +182,10 @@ describe('montarConteudo', () => {
 describe('renderizarHtml', () => {
   afterEach(() => vi.useRealTimers());
 
+  it('a assinatura em papel é marcada como opcional (D-06)', () => {
+    expect(renderizarHtml(montarConteudo(dados([projeto]), {}))).toContain('Assinatura em papel (opcional)');
+  });
+
   it('marca da ness. em wordmark; outra organização em texto; selo no rodapé', () => {
     const html = renderizarHtml(montarConteudo(dados([projeto]), {}));
     expect(html).toContain('ness<span class="dot">.</span>');
@@ -272,10 +276,10 @@ describe('logo da organização no documento', () => {
   const PNG_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
   const fixo = () => montarConteudo(dados([projeto, avulso]), {});
 
-  it('sem logo: o HTML é o mesmo de antes da tarefa 6 (hash fixado antes da mudança)', async () => {
+  it('sem logo: o HTML não muda (hash fixado; reajustado na Etapa 6 pela nota de assinatura opcional)', async () => {
     const c = fixo();
     expect(c.org).not.toHaveProperty('logo');
-    expect(await hashDocumento(renderizarHtml(c))).toBe('3d126e0397e705c4fee5c63f81ea12845f3ab73d3c84404744a92321036d6119');
+    expect(await hashDocumento(renderizarHtml(c))).toBe('42a21a0815b6e8c31ce304361f1b223daba4e4f699d332788909ee62f53f3f09');
   });
 
   it('com logo: <img class="logo"> na capa e no cabeçalho, alt escapado, data: URI exato, CSS só quando há logo', () => {

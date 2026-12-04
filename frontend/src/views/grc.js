@@ -4,11 +4,17 @@ import { somenteLeitura, AVISO_SOMENTE_LEITURA } from '../somente-leitura.js';
 import { api, API_BASE } from '../api.js';
 import { showToast, openModal, closeModal, escapeHTML, traduzStatus, formatarData, tituloDaTela } from '../ui.js';
 import { navigate } from '../router.js';
+import { produtoAtual } from '../produto.js';
+import { faixaAguardando } from '../aprovacoes.js';
 import { renderAcessoAuditor } from './auditor-acesso.js';
 import { opcoesDePartes } from '../partes-opcoes.js';
 import { nivelDaNota, nivelDoEscore } from '../nivel-risco.js';
 import { podeAceitar, avisoSemResidual, podeRevogar, podePedirAceite, linhaDeAceite, colunaDeAceite, aceitarRisco, revogarAceiteRisco, pedirAceiteRisco, SITUACOES_ACEITE } from '../aceite-risco.js';
 import { montarLista, colunasDe } from '../lista.js';
+import { capaVencida } from '../filtro-painel.js';
+
+// Escala 1 a 5 com o nome de cada ponto (ISO-RISKS-01); o padrão é o 3, como era no campo numérico.
+const escalaOpcoes = (nomes) => nomes.map((n, i) => `<option value="${i + 1}"${i === 2 ? ' selected' : ''}>${i + 1} · ${n}</option>`).join('');
 import { vinculoOtHTML, montarVinculoOt } from '../ot-vinculo.js';
 
 // Opções de filtro tiradas dos dados, com o rótulo de um domínio (`rotuloDe`).
@@ -300,8 +306,8 @@ window.__grcCloseExecAudit = function (id) {
             <div class="form-group"><label class="form-label">Ameaça</label><input class="form-input" id="risk-threat" placeholder="Ex.: acesso não autorizado"></div>
             <div class="form-group"><label class="form-label">Vulnerabilidade</label><input class="form-input" id="risk-vuln" placeholder="Ex: Falta de MFA"></div>
             <div class="d-flex gap-2">
-                <div class="form-group flex-1"><label class="form-label">Impacto (1-5)</label><input class="form-input" id="risk-impact" type="number" min="1" max="5" value="3"></div>
-                <div class="form-group flex-1"><label class="form-label">Probabilidade (1-5)</label><input class="form-input" id="risk-prob" type="number" min="1" max="5" value="3"></div>
+                <div class="form-group flex-1"><label class="form-label" for="risk-impact">Impacto</label><select class="form-input" id="risk-impact">${escalaOpcoes(['Muito baixo', 'Baixo', 'Médio', 'Alto', 'Muito alto'])}</select></div>
+                <div class="form-group flex-1"><label class="form-label" for="risk-prob">Probabilidade</label><select class="form-input" id="risk-prob">${escalaOpcoes(['Muito baixa', 'Baixa', 'Média', 'Alta', 'Muito alta'])}</select></div>
             </div>
             <div class="form-group">
                 <label class="form-label">Tratamento</label>
@@ -323,7 +329,7 @@ window.__grcCloseExecAudit = function (id) {
             <div class="form-group"><label class="form-label">Responsável (texto livre)</label><input class="form-input" id="risk-owner" placeholder="Ex: CISO"></div>
             <div class="form-group"><label class="form-label">Plano de Tratamento</label><textarea class="form-input" id="risk-plan" rows="2" placeholder="Descreva as acoes..."></textarea></div>
             ${camposResiduais('risk')}
-            <button class="btn btn-primary w-full" data-action="createRisk" data-args='["${projectId}"]'>Registrar Risco</button>
+            <div class="modal-rodape"><button class="btn btn-primary" data-action="createRisk" data-args='["${projectId}"]'>Registrar Risco</button></div>
         `);
     };
 
@@ -422,6 +428,7 @@ window.__grcCloseExecAudit = function (id) {
                 <span class="modal-title">Detalhes do Risco</span>
                 
             </div>
+            ${faixaAguardando('risco', r.id || id)}
             <div class="d-flex flex-col gap-4 f-corpo">
                 <div class="f-titulo fw-600 t-xl t-texto">
                     ${escapeHTML(r.asset || '')} — ${escapeHTML(r.threat || '')}
@@ -938,7 +945,7 @@ window.__grcCloseExecAudit = function (id) {
 
         const statsHtml = window.renderStatCards([
             // Sem registro não há cobertura a medir: "—", nunca "0%" e "Non-Compliant" em vermelho.
-            { label: 'Cobertura de Treinamento', value: totalRecords ? `${coveragePct}%` : '—', color: !totalRecords ? 'var(--text-dim)' : coveragePct >= 80 ? 'var(--success)' : 'var(--warning)', subtext: 'Meta ISO 27001' },
+            { label: 'Cobertura de Treinamento', value: totalRecords ? `${coveragePct}%` : '—', color: !totalRecords ? 'var(--text-dim)' : coveragePct >= 80 ? 'var(--success)' : 'var(--warning)', subtext: produtoAtual() === 'privacy' ? 'Meta do programa' : 'Meta ISO 27001' },
             { label: 'Pendentes / Expirados', value: totalRecords - completedRecords, color: totalRecords - completedRecords > 0 ? 'var(--warning)' : 'var(--text)', subtext: 'Requer atenção' },
             // O fato registrado, sem veredito de conformidade (é decisão do auditor).
             { label: 'Concluíram', value: totalRecords ? `${completedRecords} de ${totalRecords}` : '—', color: 'var(--text)', subtext: totalRecords ? 'registros de treinamento concluídos' : 'Nenhum registro de treinamento' }
@@ -1263,7 +1270,7 @@ window.__grcCloseExecAudit = function (id) {
                 return [
                     `<strong>${escapeHTML(ca.title)}</strong>`,
                     escapeHTML(ca.assigned_to_parte_nome || ca.assigned_to || 'Sem responsável'),
-                    formatarData(ca.due_date),
+                    formatarData(ca.due_date) + (capaVencida(ca) ? ' ' + window.renderStatusBadge('Vencida', 'danger') : ''),
                     window.renderStatusBadge(ca.severity || 'Medium', sevBadgeType),
                     window.renderStatusBadge(ca.status || 'Open', statusBadgeType),
                     `<button class="btn btn-ghost btn-sm" data-action="openCAPADetailsModal" data-args='["${ca.id}"]'>Detalhes</button>`

@@ -62,6 +62,12 @@ export function dataBr(v: string | Date | null | undefined): string {
   return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
 }
 
+/** dd/mm/aaaa às hh:mm (Brasília) de um instante. */
+export function dataHoraBr(d: Date): string {
+  const [dia, hora] = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(d).split(', ');
+  return `${dia} às ${hora} (Brasília)`;
+}
+
 /** Nome para o cabeçalho From: sem <, >, aspas nem quebra de linha. */
 export const nomeSeguro = (n: string | null | undefined) => (n ?? '').replace(/[<>"\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
 

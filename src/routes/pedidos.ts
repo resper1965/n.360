@@ -15,7 +15,7 @@ import { assinarEvidencia } from './evidence';
 import { alcadasDoProjeto, temAceiteVigente, type NivelRisco } from '../services/aceite-risco';
 import {
   criarPedido, recusaDeDestinatarios, conferirVigencia, registrarDecisao, podePedir, autoridadeNoPedido, DIAS_LINK, type PedidoRow,
-  substituirPedidosDoDocumento, CONTEINER_PORTAL, type TipoPedido, type Vigencia,
+  substituirPedidosDoDocumento, CONTEINER_PORTAL, type TipoPedido, type Vigencia, recusaRipdIncompleto,
 } from '../services/pedidos';
 
 /**
@@ -132,6 +132,10 @@ projectPedidosApp.post('/', async (c) => {
       }
     }
 
+    if (b.tipo === 'dpia' && b.papel_exigido !== 'ciente') {
+      const incompleto = await recusaRipdIncompleto(c.env.DB, projectId, refId);
+      if (incompleto) return c.json({ error: incompleto }, 422);
+    }
     const projeto = await c.env.DB.prepare('SELECT org_id FROM projects WHERE id = ?').bind(projectId).first<{ org_id: string }>();
     if (!projeto) return c.json({ error: 'Projeto não encontrado' }, 404);
 
@@ -206,7 +210,7 @@ pedidosApp.get('/', async (c) => {
       ? { sql: 'SELECT ?', bind: user.client_project_id ?? '' }
       : projetosVisiveis(user);
     const { results } = await c.env.DB.prepare(
-      `SELECT p.id, p.project_id, p.tipo, p.titulo, p.papel_exigido, p.status, p.hash, p.criado_em,
+      `SELECT p.id, p.project_id, p.tipo, p.ref_id, p.titulo, p.papel_exigido, p.status, p.hash, p.criado_em,
               d.status AS meu_status, d.decidido_em
          FROM pedidos p JOIN pedido_destinatarios d ON d.pedido_id = p.id
         WHERE (d.user_id = ? OR (d.user_id IS NULL AND d.email = lower(?)))
