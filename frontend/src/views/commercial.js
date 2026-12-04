@@ -2,6 +2,7 @@ import { S } from '../state.js';
 import { api } from '../api.js';
 import { showToast, openModal, closeModal, escapeHTML, formatarData, tituloDaTela } from '../ui.js';
 import { navigate } from '../router.js';
+import { ASSESSMENT_BLOCKS } from '../data/assessment.js';
 
 // S2: wrappers para handlers com `this` como PRIMEIRO argumento (a delegação só
 // ANEXA o elemento como último via data-arg-el). O dispatcher chama
