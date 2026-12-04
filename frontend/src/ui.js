@@ -610,7 +610,7 @@ function abrirMaisAcoes(botao, ultimo = false) {
     const alto = lista.offsetHeight;
     const acima = r.bottom + 4 + alto > window.innerHeight && r.top - 4 - alto > 0;
     lista.style.top = `${acima ? r.top - 4 - alto : r.bottom + 4}px`;
-    lista.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+    lista.style.right = `${Math.min(Math.max(8, window.innerWidth - r.right), window.innerWidth - lista.offsetWidth - 8)}px`;
     const todos = lista.querySelectorAll('[role="menuitem"]');
     const alvo = ultimo ? todos[todos.length - 1] : todos[0];
     if (alvo) alvo.focus();

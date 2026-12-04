@@ -102,13 +102,15 @@ export     function navigate(view, data) {
             if (c) { c.innerHTML = renderCarregando(); if (retomada) { c.tabIndex = -1; c.focus({ preventScroll: true }); } } // o botão saiu do DOM: o foco não cai no body
         }
         const falhou = (e) => { if (minha === desenho && c) falhaDeCarga(c, a, 'Não foi possível carregar esta tela.', e); };
+        let pronto; // quem refaz a tela e precisa devolver o foco espera por ele (filtro de Desvios)
         try {
             const r = desenharTela(c, h, a);
             if (r === SEM_VIEW) falhou(new Error(`sem view para a tela ${S.view}`)); // nome sem view: erro com saída, nunca skeleton nem tela em branco
-            else Promise.resolve(r).catch(falhou);
+            else pronto = Promise.resolve(r).catch(falhou);
         } catch (e) { falhou(e); }
         updateActiveProjectWidget();
         updateHeaderUser();
+        return pronto;
     }
 
     const SEM_VIEW = Symbol('sem-view');
