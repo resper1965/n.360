@@ -563,6 +563,14 @@ test('desvios: o gestor lista, trata com nota e aceita com prazo', async ({ page
 // Etapa 2 (2.1): filtrar refaz a tabela e o foco continua no select (antes caía no corpo da página).
 test('desvios: filtrar mantém o foco no select', async ({ page }) => {
   await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
+  await page.route(`**${B}/**`, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const json = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+    if (path === `${B}/desvios`) return json(new URL(route.request().url()).searchParams.get('contagem') ? { total: 0 } : { desvios: [] });
+    if (path === `${B}/sites`) return json({ sites: [{ id: 's1', nome: 'SE Norte' }] });
+    if (/\/(lotes|levantamentos|acessos)$/.test(path)) return json({ lotes: [], levantamentos: [], acessos: [] });
+    return route.fallback();
+  });
   await entrar(page);
   await abrirOt(page);
   await noSite(page, 'operacao', 'Desvios');
