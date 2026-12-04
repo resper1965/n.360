@@ -89,7 +89,7 @@ function abaDados(projectId, dp, editar) {
     const assinado = !!(dp.dpo_signature || dp.ceo_signature || dp.status === 'Approved');
     return `<div class="at-aba-corpo">
         ${assinado ? '<p class="at-nota" id="rf-aviso-hash" role="note">Este RIPD está aprovado. Mudar qualquer campo desta aba derruba a aprovação e ele volta a rascunho. As respostas das outras abas não afetam a aprovação.</p>' : ''}
-        <div id="rf-progresso" class="at-nota"><div class="progress-bar" role="progressbar" aria-label="Campos obrigatórios preenchidos" aria-valuemin="0" aria-valuemax="${OBRIGATORIOS.length}" aria-valuenow="${feitos}"><div class="progress-fill" style="width:${Math.round(100 * feitos / OBRIGATORIOS.length)}%"></div></div>
+        <div id="rf-progresso" class="at-nota"><progress class="rf-barra" max="${OBRIGATORIOS.length}" value="${feitos}" aria-label="Campos obrigatórios preenchidos"></progress>
             <strong>${feitos} de ${OBRIGATORIOS.length} campos obrigatórios</strong>${falta.length ? `; faltam: ${escapeHTML(falta.map(rotuloDe).join(', '))}. Só a assinatura aprova o RIPD, e ela pede os campos completos.` : '. Pronto para a assinatura.'}</div>
         ${CAMPOS.slice(0, 10).map(campo).join('')}
         <div class="form-group"><label class="form-label" for="rf-residual_risk_level">Risco residual</label>

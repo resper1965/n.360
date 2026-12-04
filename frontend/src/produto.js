@@ -250,7 +250,7 @@ const marca = (produto) => `n<span style="color:var(--accent)">.</span><span cla
 
 // Rótulos do n.privacy (revistos em 11/11/2026): o mapa guarda só o que difere por módulo; o n.iso mostra "Pessoas e parceiros".
 export const ROTULOS_PRIVACY = {
-    'nav-encarregado': 'Painel', 'nav-ropa': 'Atividades', 'nav-partes': 'Pessoas', 'nav-requisitos': 'Cobertura da LGPD',
+    'nav-encarregado': 'Painel', 'nav-ropa': 'Atividades de tratamento', 'nav-partes': 'Pessoas', 'nav-requisitos': 'Cobertura da LGPD',
     'nav-titular': 'Solicitações', 'nav-avaliacoes-terceiros': 'Avaliações', 'nav-questionarios-fornecedor': 'Questionários',
 };
 

@@ -93,7 +93,7 @@ describe('progresso e obrigatórios do RIPD (UX 3.3)', () => {
         await abrir();
         expect(el('rf-progresso').textContent).toContain('2 de 8 campos obrigatórios');
         expect(el('rf-progresso').textContent).toContain('Risco residual');
-        expect(el('c').querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe('2');
+        expect(el('c').querySelector('progress.rf-barra').value).toBe(2);
         expect([...el('c').querySelectorAll('[data-action="approveDPIA"]')].every((b) => b.disabled)).toBe(true);
         expect(el('c').textContent).toContain('Para assinar, preencha e salve');
     });

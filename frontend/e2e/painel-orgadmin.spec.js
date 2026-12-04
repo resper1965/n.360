@@ -20,7 +20,7 @@ for (const [nome, largura, altura] of [['1280', 1280, 800], ['375', 375, 800]]) 
       if (p === '/api/v1/auth/login') return json({ token: 'e2e-fake-token', user: USER });
       if (p === '/api/v1/auth/me') return json({ user: USER });
       if (p === '/api/v1/projects') return json([{ id: PID, client_name: 'Cliente Exemplo', project_name: 'Projeto Exemplo', modulos: ['privacy'] }]);
-      if (p === '/painel') return json({ gerado_em: new Date().toISOString(), visao: 'cliente', modulos_pedidos: ['privacy'], empresa: { razao_social: 'Cliente Exemplo Logística S.A.' }, encarregados: [],
+      if (p === '/painel') return json({ gerado_em: new Date().toISOString(), visao: 'equipe', modulos_pedidos: ['privacy'], empresa: { razao_social: 'Cliente Exemplo Logística S.A.' }, encarregados: [],
         programa: { estado: 'implantacao', desde: null, rotulo: 'Em implantação' }, saude: { tom: 'atraso', rotulo: 'Atrasado', frase: '2 pedidos do titular atrasados.', apoio: '' },
         modulos: { privacy: { saude: { tom: 'atraso', rotulo: 'Atrasado', frase: '2 pedidos atrasados.', apoio: '' }, numeros: [], comecando: false, fazer: FAZER, cobertura: [], vencimentos: [], riscos: [], passos: [] } } });
       return json(route.request().method() === 'GET' ? [] : { ok: true });

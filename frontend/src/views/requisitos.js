@@ -130,7 +130,7 @@ async function renderRequisitos(c, h, a) {
     const proj = projetoAtivo();
     carga = null;
     let fontes = [];
-    try { fontes = lista(await api('GET', '/api/v1/requisitos/fontes')); } catch (e) { window.falhaDeCarga(c, a, 'Não foi possível carregar o catálogo de requisitos.', e); return; }
+    try { fontes = lista(await api('GET', '/api/v1/requisitos/fontes')).filter((f) => !(produtoAtual() === 'privacy' && String(f.id).startsWith('ons-'))); } catch (e) { window.falhaDeCarga(c, a, 'Não foi possível carregar o catálogo de requisitos.', e); return; }
     const escolhida = fontes.find((f) => f.id === S.fonteRequisitos && f.requisitos > 0)
         || fontes.find((f) => f.requisitos > 0) || fontes[0];
     const fonteId = escolhida ? escolhida.id : null;
