@@ -203,10 +203,12 @@ describe('contrato tela↔API', () => {
     expect(/async function chamar[\s\S]*?method:\s*'POST'/.test(src)).toBe(true);
   });
 
-  it('public/homologacao.js: chamar() recebe o caminho literal, e as três chamadas são vistas, todas POST', () => {
+  it('public/homologacao.js: chamar() recebe o caminho literal, e as cinco chamadas são vistas, todas POST', () => {
     expect(CHAMADAS.filter((c) => c.onde.startsWith('frontend/public/homologacao.js:')).map(chave)).toEqual([
       'POST /api/v1/public/homologacao/ver',
       'POST /api/v1/public/homologacao/salvar',
+      'POST /api/v1/public/homologacao/anexar',
+      'POST /api/v1/public/homologacao/anexo/remover',
       'POST /api/v1/public/homologacao/enviar',
     ]);
     expect(/async function chamar[\s\S]*?method:\s*'POST'/.test(FONTES['../frontend/public/homologacao.js'])).toBe(true);

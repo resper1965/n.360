@@ -2,6 +2,7 @@ import { S } from '../state.js';
 import { api, baixarArquivo } from '../api.js';
 import { showToast, openModal, closeModal, escapeHTML, formatarData, tituloDaTela } from '../ui.js';
 import { produtoAtual } from '../produto.js';
+import { faixaAguardando } from '../aprovacoes.js';
 import { hojeSP } from '../hoje.js';
 import { montarLista, colunasDe } from '../lista.js';
 
@@ -73,12 +74,15 @@ async function renderDocumentos(c, h, a) {
         c.innerHTML = window.renderSemProjeto();
         return;
     }
-    const maisEquipe = typeof window.ehEquipeNess === 'function' && window.ehEquipeNess()
-        ? window.renderMaisAcoes([{ rotulo: 'Organizar políticas', action: 'abrirOrganizarPoliticas', args: [] }]) : '';
+    // Um primário só ("Nova política", ISO-DOCUMENTOS-02); "Novo documento" e "Organizar políticas" ficam em "Mais ações".
+    const equipe = typeof window.ehEquipeNess === 'function' && window.ehEquipeNess();
+    const maisAcoes = window.renderMaisAcoes([
+        { rotulo: 'Novo documento', action: 'openNovoDocumentoModal', args: [proj.id] },
+        equipe && { rotulo: 'Organizar políticas', action: 'abrirOrganizarPoliticas', args: [] },
+    ]);
     a.innerHTML = podeEditar()
         ? `<button class="btn" data-action="importarDocumentos" data-args='${args(proj.id)}'>Importar políticas</button>
-           <button class="btn" data-action="openNovoDocumentoModal" data-args='${args(proj.id)}'>+ Novo documento</button>
-           ${maisEquipe}
+           ${maisAcoes}
            <button class="btn btn-primary" data-action="openNovaPoliticaModal" data-args='${args(proj.id)}'>Nova política</button>`
         : '';
 
@@ -88,6 +92,9 @@ async function renderDocumentos(c, h, a) {
     S.documentos = docs;
     let cob = { aplicaveis: 0, cobertos: 0, sem_cobertura: [], por_controle: {}, por_documento: {} };
     try { const r = await api('GET', `/api/v1/projects/${proj.id}/documentos/cobertura`); if (r && r.por_documento) cob = r; } catch (e) { /* sem cobertura, a lista segue */ }
+    // No n.privacy a régua é a dos requisitos da LGPD, não a dos controles da ISO 27001 (D-12).
+    let lgpd = null;
+    if (produtoAtual() === 'privacy') { try { const r = await api('GET', `/api/v1/projects/${proj.id}/requisitos/lacunas?fonte=lgpd`); if (r && r.resumo && r.resumo.total) lgpd = r.resumo; } catch (e) { /* secundário: sem a régua, a lista segue */ } }
 
     // A lista segue a ordem da árvore, com o recuo na coluna do título; com busca ou filtro ela fica plana, sem recuo (a filha
     // sem a mãe não fica recuada sob outro documento).
@@ -118,15 +125,21 @@ async function renderDocumentos(c, h, a) {
     const aviso = docs.length && faltam.length
         ? `<p id="docs-lgpd-faltando" class="mt-0 mb-4 t-sm t-dim">Costuma existir num programa LGPD e não encontramos pelo título: ${escapeHTML(faltam.map((m) => m.titulo).join('; '))}.</p>`
         : '';
-    const indicador = cob.aplicaveis ? `
+    const indicador = produtoAtual() === 'privacy' ? (lgpd ? `<p id="docs-cobertura" class="mt-0 mb-4"><strong>${lgpd.cobertos} de ${lgpd.total}</strong> requisitos da LGPD cobertos por documento, evidência ou controle equivalente</p>` : '')
+        : cob.aplicaveis ? `
         <p id="docs-cobertura" class="mt-0 mb-2"><strong>${cob.cobertos} de ${cob.aplicaveis}</strong> controles aplicáveis cobertos por política vigente</p>
         ${cob.sem_cobertura.length ? `<details id="docs-sem-cobertura" class="mb-4"><summary>${cob.sem_cobertura.length} sem política vigente</summary>
             <ul class="t-sm">${cob.sem_cobertura.map((x) => `<li>${escapeHTML(x.title)}</li>`).join('')}</ul></details>` : ''}` : '';
-    c.innerHTML = indicador + aviso + '<div id="documentos-lista"></div>';
+    const ROTULOS = ['Documento', 'Tipo', 'Controles', 'Situação', 'Versão', 'Revisão', 'Dono', 'Aprovação', 'Ações'];
+    const temDono = docs.some((d) => nomeDaParte(d.dono_parte_id));
+    const temAprovacao = docs.some((d) => d.aprovacao && (d.aprovacao.ciso || d.aprovacao.ceo));
+    const mostrar = ROTULOS.map((r) => (r === 'Dono' ? temDono : r === 'Aprovação' ? temAprovacao : true));
+    c.innerHTML = painelImportacao(proj.id) + indicador + aviso + '<div id="documentos-lista"></div>';
     montarLista(c.querySelector('#documentos-lista'), {
-        id: 'documentos',
+        id: 'documentos', unidade: 'Documentos',
         linhas: arvore(docs),
-        colunas: colunasDe(['Documento', 'Tipo', 'Controles', 'Situação', 'Versão', 'Revisão', 'Dono', 'Aprovação', 'Ações'], celulas),
+        // Coluna que só teria "—" some (ISO-DOCUMENTOS-04): Dono e Aprovação voltam quando houver o primeiro valor.
+        colunas: colunasDe(ROTULOS.filter((_, i) => mostrar[i]), (l, ctx) => celulas(l, ctx).filter((_, i) => mostrar[i])),
         busca: ({ doc: d }) => `${d.titulo} ${nomeDaParte(d.dono_parte_id)}`,
         filtros: [
             { chave: 'tipo', rotulo: 'Tipo', valor: ({ doc: d }) => d.tipo, opcoes: Object.entries(TIPOS).filter(([v]) => docs.some((d) => d.tipo === v)).sort((x, y) => x[1].localeCompare(y[1], 'pt-BR')) },
@@ -147,11 +160,22 @@ const opcoesTipo = (atual) => Object.entries(TIPOS).map(([v, r]) => `<option val
 const meses = (id) => { const n = parseInt(el(id).value, 10); return Number.isInteger(n) ? n : null; };
 const valorOuNulo = (id) => el(id).value || null;
 
+const MOTIVO_IGNORADO = { nao_aplicavel: 'não aplicável (a descrição é a justificativa da SoA)', sem_texto: 'sem texto de política' };
+// O resultado da importação fica na tela até a pessoa fechar (o aviso de 4 s sumia com a lista de ignorados, ISO-DOCUMENTOS-01).
+function painelImportacao(projectId) {
+    const r = S.importacaoDocs;
+    if (!r || r.projectId !== projectId) return '';
+    const ign = lista(r.ignorados);
+    return `<section id="docs-importacao" class="docs-importacao" role="status" aria-label="Resultado da importação">
+        <p class="mt-0 mb-2"><strong>Importação concluída:</strong> ${r.criados} criados, ${r.ja_existiam} já existiam, ${r.versoes} versões${ign.length ? `, ${ign.length} ignorados` : ''}.</p>
+        ${ign.length ? `<details open><summary>Ignorados (${ign.length})</summary><ul class="t-sm">${ign.map((x) => `<li>${escapeHTML(x.controle)}: ${escapeHTML(MOTIVO_IGNORADO[x.motivo] || x.motivo)}</li>`).join('')}</ul></details>` : ''}
+        <button type="button" class="btn btn-secondary btn-sm" data-action="fecharResultadoImportacao">Fechar o resultado</button></section>`;
+}
+window.fecharResultadoImportacao = () => { S.importacaoDocs = null; window.render(); };
+
 window.importarDocumentos = async function (projectId) {
     try {
-        const r = await api('POST', `/api/v1/projects/${projectId}/documentos/importar`);
-        const ign = (r.ignorados_nao_aplicavel || 0) + (r.ignorados_sem_texto || 0);
-        showToast(`Importação: ${r.criados} criados, ${r.ja_existiam} já existiam, ${r.versoes} versões${ign ? `, ${ign} ignorados` : ''}.`, 'success');
+        S.importacaoDocs = { ...(await api('POST', `/api/v1/projects/${projectId}/documentos/importar`)), projectId };
         window.render();
     } catch (e) { falha(e, 'Não foi possível importar'); }
 };
@@ -290,6 +314,7 @@ window.openDocumentoModal = async function (projectId, id) {
         <div class="modal-header"><span class="modal-title">${escapeHTML(d.titulo)}</span></div>
         <div style="font-size:0.8rem; color:var(--text-dim); margin-bottom:0.75rem">${escapeHTML(rotuloStatus)}${d.versao_vigente ? ` · versão vigente ${escapeHTML(String(d.versao_vigente))}` : ''}</div>
         ${aviso}
+        ${faixaAguardando('documento', id)}
         ${metadados}
         <div style="margin:1rem 0">
             ${linhaAprovacao('Líder SGSI', aprovacao.ciso)}

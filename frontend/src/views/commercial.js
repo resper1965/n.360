@@ -2,6 +2,7 @@ import { S } from '../state.js';
 import { api } from '../api.js';
 import { showToast, openModal, closeModal, escapeHTML, formatarData, tituloDaTela } from '../ui.js';
 import { navigate } from '../router.js';
+import { ASSESSMENT_BLOCKS } from '../data/assessment.js';
 
 // S2: wrappers para handlers com `this` como PRIMEIRO argumento (a delegação só
 // ANEXA o elemento como último via data-arg-el). O dispatcher chama
@@ -326,7 +327,7 @@ window.__cmToggleChip = function (key) { window.toggleWizardChip(this, key); };
                 return `
                     <div class="wizard-step ${isActive ? 'active' : ''} ${isCompleted ? 'completed' : ''}" data-action="goToBlock" data-args='[${idx + 1}]'>
                         <div class="step-dot"></div>
-                        <div class="step-label">Bloco ${b.block}: ${b.title}</div>
+                        <div class="step-label">Bloco ${b.block} de ${ASSESSMENT_BLOCKS.length}: ${b.title}</div>
                         ${isCompleted ? '<span style="margin-left:auto;color:var(--success);font-size:0.72rem">&#10003;</span>' : ''}
                     </div>
                 `;

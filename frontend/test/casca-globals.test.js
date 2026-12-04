@@ -60,3 +60,44 @@ describe('teclado na barra lateral', () => {
         S.user = null;
     });
 });
+
+describe('painel de notificações', () => {
+    it('com mais de 15 avisos diz quantos mostra e quantos há', () => {
+        document.body.innerHTML = '<div id="notif-dropdown"></div>';
+        S.notifications = Array.from({ length: 20 }, (_, i) => ({ id: `n${i}`, title: `Aviso ${i}`, message: '', read: false, created_at: '2026-12-01T10:00:00Z' }));
+        window.renderNotifDropdown();
+        const dd = document.getElementById('notif-dropdown');
+        expect(dd.querySelectorAll('.notif-item')).toHaveLength(15);
+        expect(dd.textContent).toContain('Mostrando 15 de 20');
+        S.notifications = S.notifications.slice(0, 3);
+        window.renderNotifDropdown();
+        expect(dd.textContent).not.toContain('Mostrando');
+    });
+});
+
+describe('menu de conta dentro da gaveta (celular)', () => {
+    it('fecha a gaveta, tira o inert e foca "Abrir menu" ANTES de abrir o modal (o retorno do foco do modal)', () => {
+        document.body.innerHTML = `<nav id="sidebar" class="sidebar"><button id="toggle-sidebar"></button><button id="item-conta">Conta</button></nav>
+            <main class="main" inert><button id="abrir-menu"></button></main>`;
+        window.matchMedia = () => ({ matches: true });
+        document.getElementById('item-conta').focus();
+        const visto = {};
+        window.abrirAlgo = () => { visto.foco = document.activeElement.id; visto.inert = document.querySelector('.main').hasAttribute('inert'); };
+        window.accountMenuAction('abrirAlgo');
+        expect(document.getElementById('sidebar').classList.contains('collapsed')).toBe(true);
+        expect(visto).toEqual({ foco: 'abrir-menu', inert: false });
+        delete window.matchMedia;
+    });
+});
+
+describe('reautenticação com a gaveta aberta (celular)', () => {
+    it('fecha a gaveta antes de mostrar a entrada e o foco vai à senha', () => {
+        document.body.innerHTML = `<div id="login-overlay" class="hidden"><div id="reauth-box" style="display:none"><span id="reauth-email"></span><input id="reauth-password"></div></div>
+            <nav id="sidebar" class="sidebar"><button id="toggle-sidebar"></button></nav><main class="main" inert></main>`;
+        window.matchMedia = () => ({ matches: true });
+        window.pedirReautenticacao();
+        expect(document.getElementById('sidebar').classList.contains('collapsed')).toBe(true);
+        expect(document.activeElement.id).toBe('reauth-password');
+        delete window.matchMedia;
+    });
+});

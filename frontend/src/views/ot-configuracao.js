@@ -22,9 +22,10 @@ export async function montarSondas(c, a, p) {
     else vazio(c, sites.length ? 'Sondas indisponíveis' : 'Nenhum site no inventário', sites.length ? 'Seu papel não abre as sondas neste projeto.' : 'Cadastre um site em Sites antes de cadastrar uma sonda.');
 }
 
-export async function montarAgente(c, _a, p) {
-    const html = await cartaoAgente(p);
-    if (html) c.innerHTML = html; else vazio(c, 'Agente de coleta indisponível', 'Seu papel não liga nem emite chave do agente neste projeto, ou a leitura falhou. Tente de novo em instantes.');
+export async function montarAgente(c, a, p) {
+    let html;
+    try { html = await cartaoAgente(p); } catch (e) { falhaDeCarga(c, a, 'Não foi possível carregar o agente de coleta.', e); return; }
+    if (html) c.innerHTML = html; else vazio(c, 'Agente de coleta indisponível', 'Seu papel não liga nem emite chave do agente neste projeto.');
 }
 
 export async function montarIntegracao(c, _a, p) {
@@ -37,14 +38,16 @@ export async function montarIntegracao(c, _a, p) {
 const ESTADO = { feito: 'Feito', falta: 'Falta', opcional: 'Opcional' };
 const VALIDADE_MS = 60000;
 
-async function sitesEmImplantacao(p) {
+/** Todos os sites do painel do n.ot (área e etapa vêm do servidor); a mesma resposta guardada por 60 s serve a Implantação e a lista de Sites. */
+export async function sitesDoPainel(p) {
     S.painel = S.painel || {};
     const chave = `${S.user ? S.user.id : ''}|${p.id}|ot`;
     let dados = S.painel[chave] && Date.now() - S.painel[chave].t < VALIDADE_MS ? S.painel[chave].dados : null;
     if (!dados) { dados = await api('GET', `/api/v1/projects/${p.id}/painel?modulo=ot`); S.painel[chave] = { t: Date.now(), dados }; }
     const ot = dados && dados.modulos && dados.modulos.ot;
-    return (ot && Array.isArray(ot.por_site) ? ot.por_site : []).filter((s) => (s.area ?? areaDaFase(s.fase)) !== 'operacao');
+    return ot && Array.isArray(ot.por_site) ? ot.por_site : [];
 }
+const sitesEmImplantacao = async (p) => (await sitesDoPainel(p)).filter((s) => (s.area ?? areaDaFase(s.fase)) !== 'operacao');
 
 /** Botão do passo; sem lugar para abrir (Sondas fora do papel, governança sem módulo que a tenha), um texto no lugar. */
 function acaoDoPasso(x) {

@@ -183,6 +183,9 @@ async function handleRequestOtp(e) {
   e.preventDefault();
   const name = el('req-name').value.trim();
   const email = el('req-email').value.trim();
+  const botao = el('form-request-otp').querySelector('button[type=submit]');
+  if (botao.disabled) return; // reenvio durante o envio: não manda outro e-mail
+  botao.disabled = true;
   mostrar('msg-request', false);
 
   try {
@@ -204,9 +207,12 @@ async function handleRequestOtp(e) {
       el('otp-code').value = data.demo_otp;
     }
 
-    setTimeout(() => { showStep(2); el('otp-code').focus(); }, 1200);
+    showStep(2);
+    el('otp-code').focus();
   } catch (err) {
     aviso('msg-request', err.message, 'erro');
+  } finally {
+    botao.disabled = false;
   }
 }
 

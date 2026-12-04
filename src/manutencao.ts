@@ -48,6 +48,9 @@ const PURGA_RATE_LIMIT_SEG = 7 * 24 * 60 * 60;
  */
 const CARENCIA_TOKEN_AUDITOR_DIAS = 90;
 
+/** Anexo de questionário NUNCA enviado, cancelado ou vencido sem resposta (o enviado é evidência e fica): 30 dias de carência (a equipe pode prorrogar o vencido nesse prazo). */
+const CARENCIA_ANEXO_HOMOLOGACAO_DIAS = 30;
+
 /**
  * POLÍTICA DE RETENÇÃO (item 4.5 do `enterprise-grade-plan.md`).
  *
@@ -203,6 +206,29 @@ export async function manutencaoDiaria(env: Bindings): Promise<ResultadoManutenc
     resultado.retencao.ot_fluxos_pendentes = r.meta?.changes ?? 0;
   } catch (e) {
     resultado.falhas.push(`retencao ot_fluxos_pendentes: ${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  try {
+    // O respondido e o concluído guardam os anexos (são a evidência da avaliação; o gatilho nem deixa apagar). 500 por noite basta e limita a rodada.
+    const { results } = await env.DB.prepare(`SELECT a.id, a.r2_key FROM homologacao_anexos a JOIN homologacoes h ON h.id = a.homologacao_id
+       WHERE (h.status = 'cancelada' AND h.enviada_em IS NULL AND datetime(h.updated_at) <= datetime('now', ?1))
+          OR (h.status = 'aberta' AND h.enviada_em IS NULL AND datetime(h.expira_em) <= datetime('now', ?1)) LIMIT 500`)
+      .bind(`-${CARENCIA_ANEXO_HOMOLOGACAO_DIAS} days`).all<{ id: string; r2_key: string }>();
+    let apagados = 0;
+    for (const a of results) {
+      // um objeto que falha não para os outros: a linha fica e a próxima rodada tenta de novo
+      try {
+        // o objeto primeiro: se a linha saísse antes e o R2 falhasse, o arquivo ficaria sem dono para sempre
+        await env.STORAGE.delete(a.r2_key);
+        await env.DB.prepare('DELETE FROM homologacao_anexos WHERE id = ?').bind(a.id).run();
+        apagados++;
+      } catch (e) {
+        resultado.falhas.push(`retencao homologacao_anexos ${a.id}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    resultado.retencao.homologacao_anexos = apagados;
+  } catch (e) {
+    resultado.falhas.push(`retencao homologacao_anexos: ${e instanceof Error ? e.message : String(e)}`);
   }
 
   /*

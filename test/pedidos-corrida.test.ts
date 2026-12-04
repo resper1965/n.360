@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { env } from 'cloudflare:test';
 import app from '../src/index';
 import { hashPassword } from '../src/helpers';
-import { applySchema, sessionFor, workerEnv } from './helpers/d1';
+import { applySchema, sessionFor, workerEnv, completarRipd } from './helpers/d1';
 
 /**
  * Revisão da fatia 2, ponto 1: TOCTOU na decisão do pedido. Entre a conferência do hash e o `batch`
@@ -56,6 +56,7 @@ beforeAll(async () => {
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO projects (id, client_name, standards, org_role, status, org_id) VALUES (?, 'Cliente', 'ISO 27701', 'controller', 'Active', 'org_ness')`).bind(P),
     env.DB.prepare(`INSERT INTO dpia_assessments (id, project_id, processing_name, technical_measures, status) VALUES (?, ?, 'Folha', 'Cripto', 'Under Review')`).bind(DPIA, P),
+    completarRipd(),
     env.DB.prepare(`INSERT INTO users (id, email, password_hash, name, role, client_project_id, org_id) VALUES
       ('u-cons', 'cons@ness.lat', ?, 'Cons', 'consultor', NULL, 'org_ness'),
       ('u-dpo', 'dpo@cliente.com', ?, 'Dora DPO', 'stakeholder', ?, 'org_ness')`).bind(senha, senha, P),

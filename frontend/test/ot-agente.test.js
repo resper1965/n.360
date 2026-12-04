@@ -59,10 +59,19 @@ describe('cartão Agente de coleta', () => {
         await abrir({ [`GET ${B}/agente`]: AGENTE({ pode_emitir: false }) });
         expect(cartao()).toBeNull();
         expect(chamadas.some((x) => x.k === `GET ${B}/agente/chaves`)).toBe(false);
-        // Falha ao ler o agente: a tela diz que está indisponível, sem o cartão.
-        await abrir({});
+        // Papel sem acesso ao agente: a tela diz que está indisponível, sem o cartão.
+        await abrir({ [`GET ${B}/agente`]: AGENTE({ pode_ligar: false, pode_emitir: false }) });
         expect(cartao()).toBeNull();
         expect(el('c').textContent).toContain('Agente de coleta indisponível');
+    });
+
+    it('com a API em 500, mostra o erro com "Tentar de novo" (não o vazio de "indisponível")', async () => {
+        await abrir({ [`GET ${B}/agente`]: [500, { error: 'falha interna' }] });
+        const erro = el('c').querySelector('.error-state');
+        expect(erro).not.toBeNull();
+        expect(el('c').textContent).toContain('Não foi possível carregar o agente de coleta.');
+        expect(el('c').textContent).not.toContain('indisponível');
+        expect(erro.querySelector('[data-action="render"]').textContent).toBe('Tentar de novo');
     });
 
     it('diz o que o agente faz, com o aviso do modelo em negrito, e lista as chaves escapadas', async () => {

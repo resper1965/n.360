@@ -87,8 +87,11 @@ describe('entrada do n.privacy', () => {
         expect(botoes).toHaveLength(3);
         const nomes = botoes.map((b) => b.getAttribute('aria-label'));
         expect(new Set(nomes).size).toBe(nomes.length);
-        expect(nomes[0]).toBe('Responder os pedidos: 2 pedidos do titular atrasados');
-        expect([...el('c').querySelectorAll('.pn-gt .pn-estado')].map((x) => x.textContent)).toEqual(['Atrasado', 'Nesta semana', 'Para planejar']);
+        // Sem encarregado (art. 41) é o primeiro passo, antes dos pedidos atrasados, e a ação principal da tela (UX 3.5)
+        expect(nomes[0]).toBe('Indicar o encarregado: Nenhum encarregado indicado (LGPD, art. 41)');
+        expect(botoes[0].className).toContain('btn-primary');
+        expect(botoes.filter((b) => b.className.includes('btn-primary'))).toHaveLength(1);
+        expect([...el('c').querySelectorAll('.pn-gt .pn-estado')].map((x) => x.textContent)).toEqual(['Primeiro passo', 'Atrasado', 'Para planejar']);
     });
 
     it('nada de estado só por cor: todo marcador de estado tem texto; todo gráfico tem "Ver como tabela"; sem style= inline', async () => {
@@ -276,6 +279,20 @@ describe('início do n.360', () => {
         for (const s of c.querySelectorAll('.pn-estado')) expect(s.textContent.trim().length).toBeGreaterThan(0);
     });
 
+    it('Início da equipe (5b.3): define projeto e módulo e filtra "Só atrasados"', async () => {
+        servir({ 'GET /api/v1/carteira': CARTEIRA });
+        await abrir('n360');
+        const c = el('c');
+        expect(c.textContent).toContain('Cada projeto é o programa de um cliente');
+        const filtro = c.querySelector('#ini-projetos-f-tom');
+        expect([...filtro.options].map((o) => o.textContent)).toEqual(['Todos', 'Só atrasados']);
+        const todos = c.querySelectorAll('tbody tr').length;
+        window.listaFiltrar('ini-projetos', 'tom', 'atraso');
+        const atrasados = CARTEIRA.projetos.filter((p) => p.tom === 'atraso').length;
+        expect(c.querySelectorAll('tbody tr').length).toBe(atrasados);
+        expect(atrasados).toBeLessThan(todos);
+    });
+
     it('n.ot (P0-1): sem ele na linha da carteira, nem botão nem situação, mesmo com o projeto e a pessoa tendo o módulo', async () => {
         const semOt = { ...CARTEIRA, projetos: [{ ...CARTEIRA.projetos[1], modulos: ['iso', 'privacy'] }] };
         servir({ 'GET /api/v1/carteira': semOt, 'GET /api/v1/projects/p9/painel': PAINEL({ modulos: { iso: BLOCO(), privacy: BLOCO() } }) });
@@ -349,7 +366,7 @@ describe('início do n.360', () => {
         servir({ 'GET /api/v1/carteira': CARTEIRA });
         await abrir('n360');
         window.listaBuscar('ini-projetos', 'clinica');
-        expect(el('ini-projetos-contagem').textContent).toBe('1 de 2');
+        expect(el('ini-projetos-contagem').textContent).toBe('Projetos: 1 de 2');
         expect(el('c').querySelectorAll('tbody tr')).toHaveLength(1);
     });
 
@@ -407,10 +424,13 @@ describe('início do n.360', () => {
         afterEach(() => { delete S.totalProjetos; delete window.loadProjects; });
         it('quem cria projeto: "Nenhum projeto ainda" com "Novo projeto" (o assistente), sem chamar a API', async () => {
             S.totalProjetos = 0;
-            S.user = { id: 'u1', role: 'consultoria_admin' };
+            S.user = { id: 'u1', role: 'consultoria_admin', name: 'A. Usuário' };
             const f = servir({});
             await abrir('n360');
-            expect(el('c').querySelector('h3').textContent).toBe('Nenhum projeto ainda');
+            // Sem área comercial: trilho de um passo, sem o texto de funil (N360-inicio-02)
+            expect(el('c').querySelector('h2').textContent).toBe('Bem-vindo, A.');
+            expect(el('c').textContent).toContain('Crie o primeiro projeto');
+            expect(el('c').textContent).not.toMatch(/funil|proposta/);
             const novo = el('c').querySelector('.empty-action [data-action="abrirNovoProjeto"]');
             expect([novo.textContent, novo.className.includes('btn-primary')]).toEqual(['Novo projeto', true]);
             expect(el('h').textContent).toBe('Início');
@@ -425,7 +445,7 @@ describe('início do n.360', () => {
             S.user = { id: 'u2', role: 'org_user' };
             window.ehEquipeNess = () => false;
             await abrir('n360');
-            expect(el('c').querySelector('h3').textContent).toBe('Você ainda não tem acesso a um projeto');
+            expect(el('c').querySelector('h2').textContent).toBe('Você ainda não tem acesso a um projeto');
         });
         it('lista de projetos que falhou não vira "nenhum projeto": erro com "Tentar de novo" que pede a lista outra vez', async () => {
             S.user = { id: 'u1', role: 'consultoria_admin' };
@@ -439,7 +459,7 @@ describe('início do n.360', () => {
         });
     });
 
-    it('"Minhas aprovações" no topo quando há pedido esperando a pessoa; some sem pedido; falha dos pedidos não derruba a lista', async () => {
+    it('"Aprovações" no topo quando há pedido esperando a pessoa; some sem pedido; falha dos pedidos não derruba a lista', async () => {
         // Corpo de GET /api/v1/pedidos (src/routes/pedidos.ts:182-191).
         const PEDIDOS = { pedidos: [
             { id: 'pd1', project_id: 'p8', titulo: 'Aprovar <b>política</b>', papel_exigido: 'ciso', status: 'aberto', meu_status: 'pendente', criado_em: '2026-11-10 10:00:00' },
@@ -469,7 +489,7 @@ describe('início do n.360', () => {
     // Corpo de GET /api/v1/pedidos (src/routes/pedidos.ts:182-191).
     const PENDENTE = (i) => ({ id: `pd${i}`, project_id: 'p8', titulo: `Pedido ${i}`, papel_exigido: 'ciso', status: 'aberto', meu_status: 'pendente', criado_em: '2026-11-10 10:00:00' });
 
-    it('"Minhas aprovações": no máximo 3 itens, e "Ver todas" conta todas (5 pendentes: mostra 3 e "Ver todas (5)")', async () => {
+    it('"Aprovações": no máximo 3 itens, e "Ver todas" conta todas (5 pendentes: mostra 3 e "Ver todas (5)")', async () => {
         servir({ 'GET /api/v1/carteira': CARTEIRA, 'GET /api/v1/pedidos': { pedidos: [1, 2, 3, 4, 5].map(PENDENTE) } });
         await abrir('n360');
         const q = el('pn-aprov').closest('section');
@@ -477,7 +497,7 @@ describe('início do n.360', () => {
         expect(q.querySelector('[data-action="navigate"]').textContent).toBe('Ver todas (5)');
     });
 
-    it('"Minhas aprovações": 403 explícito em /pedidos tira só o quadro; a lista de projetos segue', async () => {
+    it('"Aprovações": 403 explícito em /pedidos tira só o quadro; a lista de projetos segue', async () => {
         const f = vi.fn(async (url) => {
             const k = new URL(url, 'http://localhost').pathname;
             if (k === '/api/v1/carteira') return resposta(CARTEIRA);

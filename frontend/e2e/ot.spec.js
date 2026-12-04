@@ -486,6 +486,39 @@ test('sondas: o consultor cria a sonda, vê a credencial uma vez e o cartão de 
   await expect(page.locator('#ot-cartoes-coleta')).toContainText('3 ativos');
 });
 
+// Celular (Etapa 1, cartões): a 375 px cada desvio é um cartão e "Tratar" e a situação (prazo do aceite) aparecem sem rolar na horizontal.
+test('375px: desvios em cartões, com "Tratar" e a situação dentro da largura da tela', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
+  const d = { id: 'd1', site_id: 's1', site_nome: 'SE Norte', tipo: 'fluxo', situacao: 'aberto', protocolo: 'modbus', porta: 502, externo: false,
+    origem: { ativo: 'CLP-01', zona: 'Supervisão' }, destino: { ativo: 'Historiador', zona: 'DMZ' }, primeira_vez: '2026-11-01T10:00:00Z', ultima_vez: '2026-11-08T10:00:00Z', ocorrencias: 3, aceito_ate: null, nota: null, achado_id: null };
+  await page.route(`**${B}/**`, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const json = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+    if (path === `${B}/desvios`) return json(new URL(route.request().url()).searchParams.get('contagem') ? { total: 1 } : { desvios: [d] });
+    if (path === `${B}/sites`) return json({ sites: [{ id: 's1', nome: 'SE Norte' }] });
+    if (/\/(lotes|levantamentos|acessos)$/.test(path)) return json({ lotes: [], levantamentos: [], acessos: [] });
+    return route.fallback();
+  });
+  await entrar(page);
+  await abrirOt(page);
+  await page.locator('#abrir-menu').click(); // a 375 px o menu é a gaveta
+  await noSite(page, 'operacao', 'Desvios');
+  const cartao = page.locator('#content .cartoes tbody tr').first();
+  await expect(cartao).toBeVisible();
+  expect((await page.locator('#content .cartoes thead').boundingBox()).width).toBeLessThanOrEqual(1); // fora da tela, só para o leitor de tela
+  for (const alvo of [cartao.locator('td.cartao-acao').getByRole('button', { name: /Tratar/ }), cartao.locator('td.cartao-prazo')]) {
+    await expect(alvo).toBeVisible();
+    const caixa = await alvo.boundingBox();
+    expect(caixa.x).toBeGreaterThanOrEqual(0);
+    expect(caixa.x + caixa.width).toBeLessThanOrEqual(375);
+  }
+  await cartao.getByRole('button', { name: /Mais ações/ }).click(); // a lista não sai cortada pela esquerda
+  const lista = await cartao.locator('.mais-acoes-lista').boundingBox();
+  expect(lista.x).toBeGreaterThanOrEqual(0);
+  expect(lista.x + lista.width).toBeLessThanOrEqual(375);
+});
+
 // Desvios (spec n-ot-desvio §5): listar, tratar (nota obrigatória) e aceitar (só o Gestor ARCiber). API mockada com estado.
 test('desvios: o gestor lista, trata com nota e aceita com prazo', async ({ page }) => {
   await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
@@ -520,7 +553,8 @@ test('desvios: o gestor lista, trata com nota e aceita com prazo', async ({ page
   await page.getByLabel('Nota').fill('Regra de firewall criada');
   await page.getByRole('button', { name: 'Tratar', exact: true }).click();
   await expect(conteudo).not.toContainText('CLP-01');
-  await page.getByRole('button', { name: /Aceitar temporariamente Fluxo/ }).click();
+  await page.getByRole('button', { name: /Mais ações: Fluxo/ }).first().click();
+  await page.getByRole('menuitem', { name: /Aceitar temporariamente/ }).click();
   await expect(page.locator('#modal-content')).toContainText('Não substitui a exceção formal 5.1.1');
   await page.getByLabel('Justificativa').fill('Janela de manutenção');
   await page.locator('#des-ate').fill(await page.locator('#des-ate').getAttribute('max'));
@@ -528,6 +562,25 @@ test('desvios: o gestor lista, trata com nota e aceita com prazo', async ({ page
   await expect(conteudo).not.toContainText('CLP-02');
   expect(posts.map((p) => p[0])).toEqual(['tratar', 'aceitar']);
   expect(posts[0][1]).toEqual({ nota: 'Regra de firewall criada' });
+});
+
+// Etapa 2 (2.1): filtrar refaz a tabela e o foco continua no select (antes caía no corpo da página).
+test('desvios: filtrar mantém o foco no select', async ({ page }) => {
+  await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
+  await page.route(`**${B}/**`, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const json = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+    if (path === `${B}/desvios`) return json(new URL(route.request().url()).searchParams.get('contagem') ? { total: 0 } : { desvios: [] });
+    if (path === `${B}/sites`) return json({ sites: [{ id: 's1', nome: 'SE Norte' }] });
+    if (/\/(lotes|levantamentos|acessos)$/.test(path)) return json({ lotes: [], levantamentos: [], acessos: [] });
+    return route.fallback();
+  });
+  await entrar(page);
+  await abrirOt(page);
+  await noSite(page, 'operacao', 'Desvios');
+  const tipo = page.getByLabel('Tipo');
+  await tipo.selectOption('ativo');
+  await expect(tipo).toBeFocused();
 });
 
 // PR4: o Painel mostra o que espera pela pessoa (calculado no servidor), e o botão da linha abre o site na aba de revisão.
@@ -577,25 +630,44 @@ test('painel: "Por site" a 1280px não estoura o quadro e o botão Abrir é clic
   await expect(page.locator('#content').getByRole('heading', { name: 'SE Norte', exact: true })).toBeVisible();
 });
 
-// Celular: o menu nasce recolhido; o conteúdo fica com a largura útil e o botão abre o menu como gaveta, sem espremer o conteúdo.
-test('375px: o menu lateral nasce recolhido e abre como gaveta sobre o conteúdo', async ({ page }) => {
+// Celular (DS 2.5): não há trilha. O menu fica escondido, o conteúdo ocupa os 375 px e "Abrir menu" abre a gaveta modal por cima.
+test('375px: sem trilha; "Abrir menu" abre a gaveta sobre o conteúdo e Esc, scrim e escolha de item a fecham', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await mockApi(page, ['iso', 'ot'], ['iso', 'ot'], 'org_admin');
   await entrar(page);
   await abrirOt(page);
   const larg = (sel) => page.locator(sel).evaluate((x) => Math.round(x.getBoundingClientRect().width));
-  expect(await larg('#sidebar')).toBeLessThanOrEqual(80);
+  const abrir = page.locator('#abrir-menu');
+  await expect(page.locator('#sidebar')).toBeHidden();
+  await expect(abrir).toHaveAccessibleName('Abrir menu');
+  await expect(abrir).toHaveAttribute('aria-expanded', 'false');
   const conteudo = await larg('#content');
-  expect(conteudo).toBeGreaterThanOrEqual(260);
-  await page.locator('#toggle-sidebar').click();
+  expect(conteudo).toBeGreaterThanOrEqual(340); // sem recuo de trilha
+  await abrir.click();
+  await expect(page.locator('#sidebar')).toBeVisible();
   expect(await larg('#sidebar')).toBeGreaterThan(200);
+  await expect(abrir).toHaveAttribute('aria-expanded', 'true');
   expect(await larg('#content')).toBe(conteudo); // a gaveta cobre, não empurra
   await page.keyboard.press('Escape');
-  expect(await larg('#sidebar')).toBeLessThanOrEqual(80); // Esc fecha
-  await expect(page.locator('#toggle-sidebar')).toBeFocused();
-  await page.locator('#toggle-sidebar').click();
+  await expect(page.locator('#sidebar')).toBeHidden(); // Esc fecha
+  await expect(abrir).toBeFocused();
+  await abrir.click();
+  await page.mouse.click(350, 400); // scrim
+  await expect(page.locator('#sidebar')).toBeHidden();
+  await expect(abrir).toBeFocused();
+  await abrir.click();
   await page.locator('#nav-ot-sites').click();
-  expect(await larg('#sidebar')).toBeLessThanOrEqual(80); // escolher um item fecha a gaveta
+  await expect(page.locator('#sidebar')).toBeHidden(); // escolher um item fecha a gaveta
+  await expect(abrir).toBeFocused();
+  // gaveta fechada não recebe foco: Shift+Tab logo após fechar (dentro dos 150 ms de saída) não entra nela
+  await abrir.click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift+Tab');
+  expect(await page.evaluate(() => !!document.activeElement.closest('#sidebar'))).toBe(false);
+  await expect(page.locator('#sidebar')).toHaveAttribute('inert', '');
+  await abrir.focus(); // o Shift+Tab deixou o foco no link "Pular para o conteúdo", que se mostra sobre o botão: abre pelo teclado
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#sidebar')).not.toHaveAttribute('inert', '');
 });
 
 // Deep link /ot/desvios/<id>: abre o site do desvio, em Operação, na aba Desvios, com a linha marcada; recarregar mantém a aba.
@@ -759,6 +831,7 @@ test('base: o consultor pede a aprovação e o gestor aprova; o site abre na Ope
   await page.reload(); // a URL já é a do site
   await page.getByRole('button', { name: 'Aprovar a base' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Confirmo que este inventário representa o site.');
+  await expect(page.getByRole('alertdialog')).toContainText(/Resumo: \d+ zonas?, \d+ ativos?, \d+ não verificados?/); // Etapa 2: as contagens antes de confirmar
   await page.getByRole('alertdialog').getByRole('button', { name: 'Aprovar a base' }).click();
   await expect(conteudo).toContainText('Operação desde');
   await expect(page.getByRole('tab', { name: 'Desvios', exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -836,7 +909,8 @@ test('desvios: Regularizar envia o achado do desvio e abre o lote', async ({ pag
   await entrar(page);
   await abrirOt(page);
   await noSite(page, 'operacao', 'Desvios');
-  await page.getByRole('button', { name: /Regularizar Fluxo/ }).click();
+  await page.getByRole('button', { name: /Mais ações: Fluxo/ }).click();
+  await page.getByRole('menuitem', { name: /Regularizar/ }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Regularizar' }).click();
   await expect(page.getByRole('tab', { name: 'Mudanças', exact: true })).toHaveAttribute('aria-selected', 'true'); // em Operação o lote abre dentro de Mudanças
   await expect(page.locator('#content')).toContainText('Lote de planilha · SE Norte');

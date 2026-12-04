@@ -73,7 +73,7 @@ describe('ativação', () => {
   it('sem senha não chama a API', async () => {
     await window.doMfaSetup();
     expect(apiMock).not.toHaveBeenCalled();
-    expect($('mfa-erro').textContent).toBe('Informe sua senha.');
+    expect($('mfa-setup-pass-erro').textContent).toBe('Informe sua senha.');
   });
 
   it('com senha pede o segredo e mostra QR + chave manual, ainda sem ativar', async () => {
@@ -91,8 +91,20 @@ describe('ativação', () => {
     apiMock.mockRejectedValue(new Error('Senha incorreta'));
     $('mfa-setup-pass').value = 'errada';
     await window.doMfaSetup();
-    expect($('mfa-erro').textContent).toBe('Senha incorreta');
+    expect($('mfa-setup-pass-erro').textContent).toBe('Senha incorreta');
     expect($('mfa-setup-pass')).toBeTruthy();
+  });
+
+  it('senha errada: o campo fica marcado, a mensagem é anunciada e o foco volta a ele', async () => {
+    apiMock.mockRejectedValue(new Error('Senha incorreta'));
+    $('mfa-setup-pass').value = 'errada';
+    await window.doMfaSetup();
+    const campo = $('mfa-setup-pass');
+    const aviso = $('mfa-setup-pass-erro');
+    expect(campo.getAttribute('aria-invalid')).toBe('true');
+    expect(campo.getAttribute('aria-describedby').split(' ')).toContain('mfa-setup-pass-erro');
+    expect(aviso.getAttribute('role')).toBe('alert');
+    expect(document.activeElement).toBe(campo);
   });
 
   async function ateOCodigo() {
@@ -107,7 +119,7 @@ describe('ativação', () => {
     $('mfa-codigo').value = '12345';
     await window.doMfaActivate();
     expect(apiMock).not.toHaveBeenCalled();
-    expect($('mfa-erro').textContent).toBe('O código tem 6 dígitos.');
+    expect($('mfa-codigo-erro').textContent).toBe('O código tem 6 dígitos.');
   });
 
   it.each([
@@ -138,7 +150,7 @@ describe('ativação', () => {
     apiMock.mockRejectedValue(new Error('Código inválido'));
     $('mfa-codigo').value = '000000';
     await window.doMfaActivate();
-    expect($('mfa-erro').textContent).toBe('Código inválido');
+    expect($('mfa-codigo-erro').textContent).toBe('Código inválido');
   });
 
   it('códigos de recuperação são escapados', async () => {
@@ -167,7 +179,7 @@ describe('desativação', () => {
   it('sem senha não chama a API', async () => {
     await window.doMfaDisable();
     expect(apiMock).not.toHaveBeenCalled();
-    expect($('mfa-erro').textContent).toBe('Informe sua senha.');
+    expect($('mfa-off-pass-erro').textContent).toBe('Informe sua senha.');
     expect(window.doLogout).not.toHaveBeenCalled();
   });
 
@@ -184,7 +196,7 @@ describe('desativação', () => {
     apiMock.mockRejectedValue(new Error('Senha incorreta'));
     $('mfa-off-pass').value = 'errada';
     await window.doMfaDisable();
-    expect($('mfa-erro').textContent).toBe('Senha incorreta');
+    expect($('mfa-off-pass-erro').textContent).toBe('Senha incorreta');
     expect(window.doLogout).not.toHaveBeenCalled();
   });
 });

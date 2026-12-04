@@ -9,6 +9,7 @@ import {
     renderStatCards,
     renderStatusBadge,
     renderDataTable,
+    renderCartoes,
     showToast,
     TOAST_MS,
     traduzStatus,
@@ -189,8 +190,8 @@ describe('renderDataTable()', () => {
     ];
 
     it('sem linhas mostra o estado vazio padrao', () => {
-        expect(renderDataTable(colunas, [])).toContain('Nenhum registro encontrado.');
-        expect(renderDataTable(colunas, null)).toContain('Nenhum registro encontrado.');
+        expect(renderDataTable(colunas, [])).toContain('Nenhum registro.');
+        expect(renderDataTable(colunas, null)).toContain('Nenhum registro.');
     });
 
     it('aceita emptyState e emptyMessage, e escapa a mensagem', () => {
@@ -441,7 +442,7 @@ describe('renderEmptyState(): o estado vazio único', () => {
         d.innerHTML = renderEmptyState({ titulo: 'Nada <b>', texto: 'ISO 27001, 7.5 <i>', acao: '<button class="btn" data-action="x">Criar</button>' });
         const caixa = d.querySelector('.empty-state');
         expect(caixa.hasAttribute('style')).toBe(false);
-        expect(caixa.querySelector('h3').textContent).toBe('Nada <b>');
+        expect(caixa.querySelector('h2').textContent).toBe('Nada <b>');
         expect(caixa.querySelector('.empty-hint').textContent).toBe('ISO 27001, 7.5 <i>');
         expect(caixa.querySelector('b, i')).toBeNull();
         expect(caixa.querySelector('.empty-action [data-action="x"]').textContent).toBe('Criar');
@@ -469,9 +470,69 @@ describe('renderEmptyState(): o estado vazio único', () => {
     it('renderDataTable usa o mesmo primitivo', async () => {
         const d = document.createElement('div');
         d.innerHTML = renderDataTable(['A'], [], { emptyState: 'Sem linhas', emptyHint: 'Dica', emptyAction: '<button data-action="y"></button>' });
-        expect(d.querySelector('.empty-state h3').textContent).toBe('Sem linhas');
+        expect(d.querySelector('.empty-state h2').textContent).toBe('Sem linhas');
         expect(d.querySelector('.empty-state .empty-hint').textContent).toBe('Dica');
         expect(d.querySelector('.empty-state .empty-action [data-action="y"]')).not.toBeNull();
+    });
+});
+
+describe('contrato dos estados (C2): vazio, erro e carregando', () => {
+    it('vazio e erro emitem h2 e nenhum h3 (sob o h1 não se salta nível)', async () => {
+        const { renderEmptyState, renderErrorState } = await import('../src/ui.js');
+        const d = document.createElement('div');
+        d.innerHTML = renderEmptyState({ titulo: 'Vazio' }) + renderErrorState('Falhou');
+        expect([...d.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['Vazio', 'Falhou']);
+        expect(d.querySelector('h3')).toBeNull();
+    });
+    it('erro sempre tem "Tentar de novo", menos no 403 (não há o que tentar)', async () => {
+        const { renderErrorState } = await import('../src/ui.js');
+        const d = document.createElement('div');
+        for (const erro of [null, { status: 500 }, { status: 404 }, { status: undefined }]) {
+            d.innerHTML = renderErrorState('Falhou', { erro });
+            expect(d.querySelector('button[data-action="render"]').textContent, JSON.stringify(erro)).toBe('Tentar de novo');
+        }
+        d.innerHTML = renderErrorState('Falhou', { erro: { status: 403 } });
+        expect(d.querySelector('button')).toBeNull();
+        expect(d.textContent).toContain('neste projeto');
+        d.innerHTML = renderErrorState('Falhou', { erro: { status: 403 }, escopo: 'org' });
+        expect(d.textContent).not.toContain('neste projeto');
+    });
+    it('erro mostra um código curto (status e início do request_id), nunca a mensagem nem o corpo do servidor', async () => {
+        const { renderErrorState } = await import('../src/ui.js');
+        const d = document.createElement('div');
+        const erro = Object.assign(new Error('SQLITE_ERROR: no such table x'), { status: 500, body: { error: 'SQLITE_ERROR: no such table x', request_id: 'abcdef12-3456-7890-aaaa-bbbbbbbbbbbb' } });
+        d.innerHTML = renderErrorState('Falhou', { erro });
+        expect(d.querySelector('.error-codigo').textContent).toBe('Código 500 · abcdef12');
+        expect(d.textContent).not.toMatch(/SQLITE|no such table/);
+        d.innerHTML = renderErrorState('Falhou', { erro: new Error('sem rede') });
+        expect(d.querySelector('.error-codigo')).toBeNull();
+        d.innerHTML = renderErrorState('Falhou', { erro: { status: 500, body: { request_id: '<img src=x onerror=1>' } } });
+        expect(d.querySelector('img')).toBeNull();
+        expect(d.querySelector('.error-codigo').textContent).toBe('Código 500');
+    });
+    it('carregando é skeleton com role=status e texto "Carregando X…", sem spinner', async () => {
+        const { renderCarregando } = await import('../src/ui.js');
+        const d = document.createElement('div');
+        d.innerHTML = renderCarregando('os riscos <b>');
+        const c = d.querySelector('.carregando');
+        expect(c.getAttribute('role')).toBe('status');
+        expect(c.hasAttribute('aria-busy')).toBe(false); // um comportamento só: role=status com o texto
+        expect(c.textContent).toContain('Carregando os riscos <b>…');
+        expect(c.querySelector('b')).toBeNull();
+        expect(c.querySelectorAll('.pn-esq').length).toBeGreaterThan(2);
+        expect(d.querySelector('.loading')).toBeNull();
+        d.innerHTML = renderCarregando();
+        expect(d.textContent).toContain('Carregando…');
+    });
+    it('o CSS não deixa spinner nem seletor h3 de estado', () => {
+        const css = Object.values(import.meta.glob('../src/style.css', { query: '?raw', import: 'default', eager: true }))[0].replace(/\/\*[\s\S]*?\*\//g, '');
+        expect(css).not.toMatch(/animation:\s*spin\b|@keyframes spin\b/);
+        expect(css).not.toMatch(/\.(empty|error)-state h3/);
+        // Dentro do modal (fundo --surface-2) as barras têm de ter outra cor, senão o skeleton some.
+        expect(css).toMatch(/\.modal \.loading::after[^{]*\{[^}]*color-mix\(in oklab, var\(--text-dim\)/);
+        expect(css).toMatch(/\.modal \.pn-esq\s*\{[^}]*color-mix\(in oklab, var\(--text-dim\)/);
+        expect(css).toMatch(/@media print \{[^@]*\.carregando[^{]*\{[^}]*display:\s*none/);
+        expect(css).not.toMatch(/\.error-codigo[^}]*font-size:\s*12px/);
     });
 });
 
@@ -568,5 +629,26 @@ describe('confirmar() e pedirTexto(): pergunta na própria tela, sem window.conf
         document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         expect(global).toHaveBeenCalledOnce();
         document.removeEventListener('keydown', global);
+    });
+});
+
+describe('renderCartoes()', () => {
+    const cols = ['Arquivo', 'Validade', 'Ações'];
+    const linhas = [['<strong>a.pdf</strong>', '01/12/2026', '<button class="btn">Assinar</button>']];
+
+    it('marca contêiner, rótulo de cada célula, prazo e ação (a tabela segue a mesma, só o CSS ≤640 px a vira cartão)', () => {
+        const h = renderCartoes(cols, linhas, { acao: 2, prazo: 1, rotulo: 'Evidências' });
+        document.body.innerHTML = h;
+        expect(document.querySelector('.table-container.cartoes')).not.toBeNull();
+        const tds = [...document.querySelectorAll('tbody td')];
+        expect(tds.map((t) => t.dataset.rotulo)).toEqual(['Arquivo', 'Validade', 'Ações']);
+        expect(tds[1].classList.contains('cartao-prazo')).toBe(true);
+        expect(tds[2].classList.contains('cartao-acao')).toBe(true);
+        expect(tds[2].querySelector('button').textContent).toBe('Assinar');
+    });
+
+    it('sem acao e prazo só rotula; sem linhas cai no estado vazio da tabela', () => {
+        expect(renderCartoes(cols, linhas)).not.toContain('cartao-acao');
+        expect(renderCartoes(cols, [], { emptyState: 'Nada aqui' })).toContain('Nada aqui');
     });
 });

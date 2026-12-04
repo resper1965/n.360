@@ -68,7 +68,7 @@ const exportar = () => document.querySelector('#c [data-action="listaExportar"]'
 describe('outras listas do n.iso', () => {
     it('Ativos: busca pelo responsável, filtros com rótulo, exportar pela lista (não no topo)', async () => {
         await tela('renderAssets');
-        expect(contagem('ativos')).toBe('3');
+        expect(contagem('ativos')).toBe('Ativos: 3');
         digitar('#ativos-busca', 'bruno');
         expect(linhas()).toEqual([expect.stringContaining('Notebook')]);
         digitar('#ativos-busca', '');
@@ -77,15 +77,24 @@ describe('outras listas do n.iso', () => {
         expect(opcoes('#ativos-f-criticidade')).toEqual(['Todos', 'Alto', 'Baixo', 'Médio']);
         escolher('#ativos-f-criticidade', 'Medium');
         expect(linhas()).toEqual([expect.stringContaining('Contratos')]);
-        expect(contagem('ativos')).toBe('1 de 3');
+        expect(contagem('ativos')).toBe('Ativos: 1 de 3');
         exportar().click();
         expect(baixarArquivo).toHaveBeenCalledWith('/api/v1/projects/p1/export/assets');
         expect(document.getElementById('a').textContent).not.toMatch(/Exportar/);
     });
 
+    it('Evidências: em ≤640 px a linha é cartão com Validade e a ação (Revisar/Assinar) marcadas', async () => {
+        await tela('renderEvidence');
+        expect(document.querySelector('#c .table-container.cartoes')).not.toBeNull();
+        for (const tr of document.querySelectorAll('#c tbody tr')) {
+            expect(tr.querySelector('td.cartao-prazo').dataset.rotulo).toBe('Validade');
+            expect(tr.querySelector('td.cartao-acao button')).not.toBeNull();
+        }
+    });
+
     it('Evidências: busca pelo controle, filtros de avaliação e validade, sem exportar', async () => {
         await tela('renderEvidence');
-        expect(contagem('evidencias')).toBe('3');
+        expect(contagem('evidencias')).toBe('Evidências: 3');
         digitar('#evidencias-busca', 'autenticacao');
         expect(linhas()).toEqual([expect.stringContaining('mfa.png')]);
         digitar('#evidencias-busca', '');
@@ -108,14 +117,14 @@ describe('outras listas do n.iso', () => {
         digitar('#documentos-busca', '');
         expect(opcoes('#documentos-f-tipo')).toEqual(['Todos', 'Norma', 'Política']);
         escolher('#documentos-f-situacao', 'vigente');
-        expect(contagem('documentos')).toBe('2 de 3');
+        expect(contagem('documentos')).toBe('Documentos: 2 de 3');
         escolher('#documentos-f-tipo', 'norma');
         expect(document.getElementById('c').textContent).toContain('Nada encontrado com a busca ou o filtro.');
     });
 
     it('Partes: partes com busca pelo e-mail e filtros', async () => {
         await tela('renderPartes');
-        expect(contagem('partes')).toBe('2');
+        expect(contagem('partes')).toBe('Partes: 2');
         digitar('#partes-busca', 'ana@');
         expect(linhas('#partes-corpo')).toEqual([expect.stringContaining('Ana Exemplo')]);
         digitar('#partes-busca', '');

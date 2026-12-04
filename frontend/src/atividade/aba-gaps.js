@@ -48,6 +48,7 @@ function desenhar() {
                 <button type="button" class="btn btn-sm" data-action="atGapAbrir" data-args='${args(g.id)}' aria-label="${escapeHTML(`Editar o gap: ${g.gap.slice(0, 80)}`)}">Editar</button>
                 <button type="button" class="btn btn-sm btn-ghost t-perigo" data-action="atGapRemover" data-args='${args(g.id)}' aria-label="${escapeHTML(`Remover o gap: ${g.gap.slice(0, 80)}`)}">Remover</button>` : ''}</span></li>`).join('')}</ul>`
         : renderEmptyState({
+            nivel: 3,
             titulo: na ? 'Atividade marcada como sem gaps.' : 'Nenhum gap registrado.',
             texto: na ? 'Desmarque Não Aplicável para registrar um gap.' : 'Gap é uma lacuna entre o que a atividade faz e o que a lei ou a norma pede. Registre cada um com o responsável e o plano de ação.',
             acao: ed && !na ? '<button type="button" class="btn btn-sm" data-action="atGapAbrir" data-args=\'[null]\'>+ Gaps</button>' : '', compacto: true });

@@ -18,7 +18,7 @@ beforeEach(() => { S.user = { role: 'platform_admin' }; S.activeProject = null; 
 afterEach(() => ir('/'));
 
 describe('n.360: menu de hub', () => {
-    it('só Início, Minhas aprovações, Conta e acessos, Segurança do projeto e Trilha de auditoria; o n.ot não é item do hub', () => {
+    it('só Início, Aprovações, Conta e acessos, Segurança do projeto e Trilha de auditoria; o n.ot não é item do hub', () => {
         montarApp();
         aplicarCasca('n360');
         expect(new Set(visiveis())).toEqual(new Set(['nav-inicio', 'nav-meus', ...SO_N360, 'nav-seguranca-projeto', 'nav-audit-trail']));
@@ -54,7 +54,7 @@ const estrutura = () => [...document.querySelector('.sidebar-nav-list').children
         : n.matches('.sidebar-group') ? `${n.id}${n.classList.contains('expanded') ? ' (aberto)' : ''}: ${[...n.querySelectorAll('.sidebar-nav')].filter((i) => i.dataset.foraDoProduto !== '1').map((i) => `${i.id}=${i.querySelector('.sidebar-nav-text').textContent.trim()}`).join(', ')}`
         : `${n.id}=${n.querySelector('.sidebar-nav-text').textContent.trim()}`));
 const ESTRUTURA_ISO = [
-    'nav-meus=Minhas aprovações',
+    'nav-meus=Aprovações',
     'nav-dashboard=Painel',
     '[Comercial] true',
     'group-sales (aberto): nav-comercial=Comercial, nav-leads=Leads, nav-assessments=Levantamentos, nav-proposals=Propostas, nav-catalogo=Catálogo, nav-config=Configuração comercial',
@@ -71,9 +71,9 @@ const ESTRUTURA_ISO = [
 ];
 const ESTRUTURA_N360 = [
     'nav-inicio=Início',
-    'nav-meus=Minhas aprovações',
+    'nav-meus=Aprovações',
     '[Conta e acessos] true',
-    'group-conta (aberto): nav-projects=Projetos, nav-users=Usuários, nav-organizacoes=Organizações, nav-identidade=Identidade da consultoria, nav-seguranca-projeto=Segurança do projeto, nav-modelos-fornecedor=Modelos de avaliação de fornecedor, nav-api-keys=Chaves de API, nav-conectar-agente=Agentes',
+    'group-conta (aberto): nav-projects=Projetos, nav-users=Usuários, nav-organizacoes=Organizações, nav-identidade=Identidade da consultoria, nav-seguranca-projeto=Segurança do projeto, nav-modelos-fornecedor=Modelos de fornecedor, nav-api-keys=Chaves de API, nav-conectar-agente=Agentes',
     '[Sistema] false',
     'group-system-config: nav-audit-trail=Trilha de auditoria',
 ];
@@ -129,7 +129,7 @@ describe('n.privacy: menu em seções fixas (legado de 19/10/2026, revisto em 11
         const rotulos = [...document.querySelectorAll('.sidebar-label')].filter((r) => r.dataset.foraDoProduto !== '1');
         expect(rotulos.map((r) => r.textContent)).toEqual([]);
     });
-    it('28 destinos, todos à vista; Minhas aprovações, Trilha de auditoria e Preços e margens ficam fora do menu do módulo', () => {
+    it('28 destinos, todos à vista; Aprovações, Trilha de auditoria e Preços e margens ficam fora do menu do módulo', () => {
         montarApp();
         aplicarCasca('privacy');
         const destinos = [...el('secoes-privacy').querySelectorAll('.sidebar-nav')].map((n) => n.id);
@@ -161,7 +161,7 @@ describe('n.privacy: menu em seções fixas (legado de 19/10/2026, revisto em 11
         const texto = (id) => el(id).querySelector('.sidebar-nav-text').textContent.trim();
         expect(Object.fromEntries([...el('secoes-privacy').querySelectorAll('.sidebar-nav')].map((n) => [n.id, texto(n.id)]))).toEqual({
             'nav-encarregado': 'Painel', 'nav-empresas': 'Empresas', 'nav-areas': 'Áreas', 'nav-sistemas': 'Ativos', 'nav-titulares': 'Titulares',
-            'nav-dados-titular': 'Dados de titular', 'nav-parceiros': 'Parceiros', 'nav-partes': 'Pessoas', 'nav-ropa': 'Atividades', 'nav-dpia': 'RIPD', 'nav-lia': 'LIA',
+            'nav-dados-titular': 'Dados de titular', 'nav-parceiros': 'Parceiros', 'nav-partes': 'Pessoas', 'nav-ropa': 'Atividades de tratamento', 'nav-dpia': 'RIPD', 'nav-lia': 'LIA',
             'nav-gaps': 'Gaps', 'nav-mapa-de-risco': 'Riscos', 'nav-terceiros': 'Fornecedores', 'nav-avaliacoes-terceiros': 'Avaliações', 'nav-questionarios-fornecedor': 'Questionários', 'nav-documentos-arquivo': 'Arquivos', 'nav-titular': 'Solicitações',
             'nav-referencia-juridica': 'Referência jurídica', 'nav-incidentes-privacy': 'Incidentes', 'nav-consentimentos': 'Consentimentos', 'nav-requisitos': 'Cobertura da LGPD', 'nav-documentos': 'Políticas e normas',
             'nav-evidence': 'Evidências', 'nav-training': 'Treinamento', 'nav-governance': 'Papéis e comitê', 'nav-importacao': 'Importar programa', 'nav-ai': 'Assistente',
@@ -189,7 +189,7 @@ describe('n.privacy: menu em seções fixas (legado de 19/10/2026, revisto em 11
             montarApp();
             aplicarCasca(produto);
             expect([texto('nav-governance'), texto('nav-partes'), texto('nav-ropa'), texto('nav-dpia'), texto('nav-requisitos'), texto('nav-meus')], produto)
-                .toEqual(['Papéis e comitê', 'Pessoas e parceiros', 'Tratamentos (RoPA)', 'RIPD', 'Requisitos', 'Minhas aprovações']);
+                .toEqual(['Papéis e comitê', 'Pessoas e parceiros', 'Tratamentos (RoPA)', 'RIPD', 'Requisitos', 'Aprovações']);
         }
     });
     it('n.privacy: políticas com o mesmo nome do n.iso, e Pessoas separado de Parceiros', () => {
@@ -264,11 +264,11 @@ describe('menu: AI Assistant virou Assistente', () => {
 });
 
 describe('teclado na barra lateral', () => {
-    it('todo item e todo rótulo de grupo recebe foco e tem papel', () => {
+    it('todo item é um link real (foco e Enter nativos) e todo rótulo de grupo recebe foco e tem papel', () => {
         montarApp();
         for (const n of document.querySelectorAll('.sidebar-nav[id^="nav-"]')) {
-            expect(n.getAttribute('tabindex'), n.id).toBe('0');
-            expect(n.getAttribute('role'), n.id).toBe('link');
+            expect(n.tagName, n.id).toBe('A');
+            expect(n.hasAttribute('href'), n.id).toBe(true);
         }
         for (const l of document.querySelectorAll('.sidebar-label')) {
             expect(l.getAttribute('tabindex'), l.textContent).toBe('0');

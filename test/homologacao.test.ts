@@ -4,7 +4,8 @@ import { env } from 'cloudflare:test';
 import app from '../src/index';
 import { applySchema, sessionFor, workerEnv, habilitarPrivacy, concederModulos } from './helpers/d1';
 import { sha256Hex } from '../src/helpers';
-import { PERGUNTAS_PADRAO, percentual, lerCongelado } from '../src/services/homologacao';
+import { percentual, lerCongelado } from '../src/services/homologacao';
+import { perguntasPadraoDoTipo } from '../src/services/fornecedor-modelos';
 import { itensDoDia, hojeEmSaoPaulo, somarDias } from '../src/services/avisos-prazo';
 
 /** F5: homologação de fornecedor por questionário. Dados fictícios. */
@@ -59,13 +60,13 @@ describe('perguntas do projeto', () => {
   it('o questionário do tipo vem do modelo vivo da consultoria, semeado uma vez, a validar; nada é semeado no projeto', async () => {
     type R = { a_validar: boolean; prazo_meses: number; perguntas: { id: string; origem: string; ativa: number; fonte: string; usada: boolean }[] };
     const r = await json<R>(await chamar(consultor, 'GET', `${base}/perguntas?tipo=medio`));
-    expect(r.perguntas).toHaveLength(PERGUNTAS_PADRAO.length);
+    expect(r.perguntas).toHaveLength(perguntasPadraoDoTipo('medio').length);
     expect(r.a_validar).toBe(true);
     expect(r.prazo_meses).toBe(24);
     expect(r.perguntas.every((p) => p.fonte === 'modelo' && p.origem === 'padrao' && p.usada)).toBe(true);
     await chamar(consultor, 'GET', `${base}/perguntas?tipo=medio`);
     const n = (sql: string) => env.DB.prepare(sql).first<number>('n');
-    expect(await n(`SELECT count(*) AS n FROM fornecedor_modelo_perguntas p JOIN fornecedor_modelos m ON m.id = p.modelo_id WHERE m.org_id = 'org_ness' AND m.tipo = 'medio'`)).toBe(PERGUNTAS_PADRAO.length);
+    expect(await n(`SELECT count(*) AS n FROM fornecedor_modelo_perguntas p JOIN fornecedor_modelos m ON m.id = p.modelo_id WHERE m.org_id = 'org_ness' AND m.tipo = 'medio'`)).toBe(perguntasPadraoDoTipo('medio').length);
     expect(await n(`SELECT count(*) AS n FROM homologacao_perguntas WHERE project_id = '${P}'`)).toBe(0);
     // grande provedor: o roteiro do trust center (só do modelo, sem pergunta do projeto); tipo fora da lista é 400
     const roteiro = await json<R>(await chamar(consultor, 'GET', `${base}/perguntas?tipo=grande_provedor`));
@@ -102,6 +103,13 @@ describe('perguntas do projeto', () => {
 describe('fluxo da homologação', () => {
   let id = '';
   let token = '';
+  // O fluxo testa a mecânica do link (salvar, enviar, concluir) com perguntas de escolha sem condição; forma, anexo e condição têm
+  // testes próprios (homologacao-formas, homologacao-anexos, homologacao-condicao-envio). Aqui o modelo médio fica só com essas.
+  const SIMPLES = perguntasPadraoDoTipo('medio').filter((p) => p.forma === 'escolha' && !p.depende_de).length;
+  beforeAll(async () => {
+    await env.DB.prepare(`UPDATE fornecedor_modelo_perguntas SET ativa = 0
+      WHERE modelo_id IN (SELECT id FROM fornecedor_modelos WHERE org_id = 'org_ness' AND tipo = 'medio') AND (forma <> 'escolha' OR depende_de IS NOT NULL)`).run();
+  });
 
   it('criar: link uma vez, só o hash no banco, perguntas ativas congeladas', async () => {
     const r = await criar({ dias: 10 });
@@ -114,7 +122,7 @@ describe('fluxo da homologação', () => {
     const linha = await env.DB.prepare('SELECT token_hash, perguntas_json, status FROM homologacoes WHERE id = ?').bind(id).first<{ token_hash: string; perguntas_json: string; status: string }>();
     expect(linha!.token_hash).toBe(await sha256Hex(token));
     expect(JSON.stringify(linha)).not.toContain(token);
-    expect(JSON.parse(linha!.perguntas_json).perguntas).toHaveLength(PERGUNTAS_PADRAO.length); // a pergunta desativada não vai
+    expect(JSON.parse(linha!.perguntas_json).perguntas).toHaveLength(SIMPLES); // a pergunta desativada não vai
     const lista = await json<{ id: string; status: string; percentual: number; token_hash?: string }[]>(await chamar(consultor, 'GET', `${base}?parte_id=hm-medio`));
     expect(lista.find((h) => h.id === id)).toMatchObject({ status: 'aberta', percentual: 0 });
     expect(JSON.stringify(lista)).not.toContain(linha!.token_hash);
@@ -154,7 +162,7 @@ describe('fluxo da homologação', () => {
     expect(r.status).toBe(200);
     const d = await json<{ cliente: string; fornecedor: string; perguntas: { id: string; tema: string; texto: string }[]; respostas: object; percentual: number }>(r);
     expect(d).toMatchObject({ cliente: 'Cliente Ficticio', fornecedor: 'Fornecedor Medio', respostas: {}, percentual: 0 });
-    expect(Object.keys(d.perguntas[0]).sort()).toEqual(['id', 'tema', 'texto']);
+    expect(Object.keys(d.perguntas[0]).sort()).toEqual(['abre_com', 'depende_de', 'forma', 'id', 'tema', 'texto']);
     expect(JSON.stringify(d)).not.toMatch(/token_hash|project_id|hm-proj|cons@hm/);
   });
 
@@ -187,7 +195,7 @@ describe('fluxo da homologação', () => {
     expect((await publico('salvar', { token, respostas: { 'outra-pergunta': { resposta: 'sim' } } })).status).toBe(400);
     expect((await publico('salvar', { token, respostas: { [ids[0]]: { resposta: 'talvez' } } })).status).toBe(400);
     expect((await publico('salvar', { token, respostas: {}, extra: 1 })).status).toBe(400);
-    expect((await publico('salvar', { token, respostas: { [ids[0]]: { resposta: 'sim', justificativa: 'x'.repeat(1001) } } })).status).toBe(400);
+    expect((await publico('salvar', { token, respostas: { [ids[0]]: { resposta: 'sim', justificativa: 'x'.repeat(2001) } } })).status).toBe(400);
     const d = await json<{ respostas: Record<string, { resposta: string }> }>(await publico('ver', { token }));
     expect(d.respostas[ids[0]].resposta).toBe('sim');
     expect(d.respostas[ids[1]].resposta).toBe('parcial');

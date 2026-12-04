@@ -1,17 +1,18 @@
 import { Hono } from 'hono';
 import type { Bindings, Variables } from '../index';
-import { ehEquipeNess, erro500, sendEmail } from '../helpers';
+import { ehEquipeNess, erro500, logAudit, sendEmail } from '../helpers';
+import { baixarAnexoDaHomologacao } from '../services/homologacao-anexos';
 import { remetente } from '../services/email-layout';
 import { emailHomologacao } from '../services/emails';
 import { appUrl } from '../config/url';
 import {
   atualizarPergunta, cancelarHomologacao, concluirHomologacao, criarHomologacao, criarPergunta, lerHomologacao, listarHomologacoes, listarPerguntas,
-  novoLinkHomologacao, prorrogarHomologacao,
+  moverPergunta, novoLinkHomologacao, perguntasParaEnvio, prorrogarHomologacao,
 } from '../services/homologacao';
-import { TIPOS_MODELO, ajustarPerguntaDoModelo, type TipoModelo } from '../services/fornecedor-modelos';
+import { TIPOS_MODELO, ajustarPerguntaDoModelo, type TipoModelo, type TipoQuestionario } from '../services/fornecedor-modelos';
 import type { Context } from 'hono';
 import {
-  validateBody, homologacaoAjusteSchema, homologacaoConcluirSchema, homologacaoCriarSchema, homologacaoNovoLinkSchema, homologacaoPerguntaAtualizarSchema,
+  validateBody, homologacaoAjusteSchema, homologacaoConcluirSchema, homologacaoCriarSchema, homologacaoNovoLinkSchema, homologacaoPerguntaAtualizarSchema, perguntaMoverSchema,
   homologacaoPerguntaCriarSchema, homologacaoPrazoSchema,
 } from '../schemas';
 
@@ -26,6 +27,15 @@ const SO_CONSULTORIA = { error: 'Somente a consultoria conduz a homologação de
 const pid = (c: { req: { param: (k: string) => string | undefined } }) => c.req.param('projectId')!;
 
 // O questionário de um tipo (crítico, médio ou pequeno): o modelo vivo da consultoria, os ajustes e as perguntas próprias do projeto.
+homologacoesApp.get('/perguntas/previa', async (c) => {
+  try {
+    const tipo = c.req.query('tipo') || 'medio';
+    if (!['critico', 'medio', 'pequeno'].includes(tipo)) return c.json({ error: 'tipo deve ser critico, medio ou pequeno' }, 400);
+    // sem as perguntas de OT: elas dependem de o fornecedor estar ligado ao n.ot, e a tela não escolhe fornecedor
+    return c.json({ perguntas: await perguntasParaEnvio(c.env.DB, pid(c), tipo as TipoQuestionario, false) });
+  } catch (e) { return erro500(c, 'Falha ao montar a pré-visualização', e); }
+});
+
 homologacoesApp.get('/perguntas', async (c) => {
   try {
     // grande_provedor devolve o roteiro de conferência do trust center (só do modelo), que a ficha mostra
@@ -40,7 +50,8 @@ homologacoesApp.post('/perguntas', async (c) => {
     if (!ehEquipeNess(c.get('user'))) return c.json(SO_CONSULTORIA, 403);
     const v = await validateBody(c, homologacaoPerguntaCriarSchema);
     if (!v.success) return v.response;
-    return c.json(await criarPergunta(c.env.DB, pid(c), c.get('user').email, v.data), 201);
+    const r = await criarPergunta(c.env.DB, pid(c), c.get('user').email, v.data);
+    return r.ok ? c.json({ id: r.id }, 201) : c.json({ error: r.error }, r.status);
   } catch (e) { return erro500(c, 'Falha ao criar a pergunta', e); }
 });
 
@@ -55,13 +66,25 @@ homologacoesApp.put('/perguntas/modelo/:perguntaId', async (c) => {
   } catch (e) { return erro500(c, 'Falha ao ajustar a pergunta', e); }
 });
 
+homologacoesApp.post('/perguntas/:perguntaId/mover', async (c) => {
+  try {
+    if (!ehEquipeNess(c.get('user'))) return c.json(SO_CONSULTORIA, 403);
+    const v = await validateBody(c, perguntaMoverSchema);
+    if (!v.success) return v.response;
+    const r = await moverPergunta(c.env.DB, pid(c), c.req.param('perguntaId'), v.data.depois_de, c.get('user').email);
+    if (!r) return c.json({ error: 'Pergunta não encontrada' }, 404);
+    return r.ok ? c.json({ ok: true }) : c.json({ error: r.error }, r.status);
+  } catch (e) { return erro500(c, 'Falha ao mover a pergunta', e); }
+});
+
 homologacoesApp.put('/perguntas/:perguntaId', async (c) => {
   try {
     if (!ehEquipeNess(c.get('user'))) return c.json(SO_CONSULTORIA, 403);
     const v = await validateBody(c, homologacaoPerguntaAtualizarSchema);
     if (!v.success) return v.response;
-    const ok = await atualizarPergunta(c.env.DB, pid(c), c.req.param('perguntaId'), c.get('user').email, v.data);
-    return ok ? c.json({ ok: true }) : c.json({ error: 'Pergunta não encontrada' }, 404);
+    const r = await atualizarPergunta(c.env.DB, pid(c), c.req.param('perguntaId'), c.get('user').email, v.data);
+    if (!r) return c.json({ error: 'Pergunta não encontrada' }, 404);
+    return r.ok ? c.json({ ok: true }) : c.json({ error: r.error }, r.status);
   } catch (e) { return erro500(c, 'Falha ao alterar a pergunta', e); }
 });
 
@@ -104,6 +127,16 @@ homologacoesApp.get('/:id', async (c) => {
     const h = await lerHomologacao(c.env.DB, pid(c), c.req.param('id'));
     return h ? c.json(h) : c.json({ error: 'Homologação não encontrada' }, 404);
   } catch (e) { return erro500(c, 'Falha ao abrir a homologação', e); }
+});
+
+/** O arquivo que o fornecedor anexou. Lê quem lê a homologação; sai sempre como download. Fora do agente (`FORA_DO_AGENTE`). */
+homologacoesApp.get('/:id/anexos/:anexoId', async (c) => {
+  try {
+    const r = await baixarAnexoDaHomologacao(c.env, pid(c), c.req.param('id'), c.req.param('anexoId'));
+    if (!r) return c.json({ error: 'Anexo não encontrado' }, 404);
+    await logAudit(c.env.DB, 'homologacao.anexo_baixado', c.get('user').email, `Anexo ${c.req.param('anexoId')} da homologação ${c.req.param('id')} baixado`, '', '', pid(c));
+    return r;
+  } catch (e) { return erro500(c, 'Falha ao baixar o anexo', e); }
 });
 
 homologacoesApp.post('/:id/concluir', async (c) => {

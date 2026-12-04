@@ -92,6 +92,15 @@ describe('faixa de abas', () => {
     expect(window.history.length).toBe(antes);
   });
 
+  it('?ropa=<id> abre a ficha pelo link, sem ter passado pela lista, e o endereço fica com a atividade (UX 3.4)', async () => {
+    S.atividade = null;
+    window.history.replaceState(null, '', '/?tela=ropa-atividade&ropa=r1&aba=riscos');
+    const f = await abrir(renderAtividade);
+    expect(chamadas(f)).toContain(`GET ${B}/ficha`);
+    expect(ativa().id).toBe('at-aba-riscos');
+    expect(new URLSearchParams(window.location.search).get('ropa')).toBe('r1');
+  });
+
   it('?aba= inválida cai em Escopo', async () => {
     window.history.replaceState(null, '', '/?aba=xx');
     await abrir(renderAtividade);

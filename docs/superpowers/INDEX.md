@@ -60,6 +60,8 @@ de apoio, não desenho de construção), **substituída**.
 | 2026-11-19 | [Canal do titular](specs/2026-11-19-canal-do-titular-design.md) | parcialmente construída (PR1 a PR3; PR4 a executar) | #597, #599, #600 (`14a89d5`, `be6ec3a`, `d04a2e0`); migration 0117 | [`plans/2026-11-19-canal-do-titular.md`](plans/2026-11-19-canal-do-titular.md) (Task 8 substituída por [`plans/2026-11-20-lote3-e-canal-pr4.md`](plans/2026-11-20-lote3-e-canal-pr4.md)) |
 | 2026-11-19 | [Painéis do n.ot](specs/2026-11-19-paineis-do-n-ot-design.md) | construída (PR 1 a 4; o PR 5, plano por onda, não será feito por ora: fora da spec de 26/11) | #611 (`2cda0ae`), #616 (`20b1dba`), #618 (`f6bdb22`), #619 (`597e503`); `src/services/painel-ot-quadros.ts` | [`plans/2026-11-20-paineis-do-n-ot.md`](plans/2026-11-20-paineis-do-n-ot.md) |
 | 2026-11-26 | [n.ot: Implantação e Operação](specs/2026-11-26-n-ot-implantacao-e-operacao-design.md) | construída (PR1a a PR8 e documentação; sem migration) | #631 (docs), #633 (PR1a + PR1b), #634 (PR2), #635 (PR3a), #636 (PR3b), #637 (PR3c), #638 (PR3d), #639 (PR4), #640 (PR5), #641 (PR6), #642 (PR7), #643 (PR8); PR9 (docs) sem número até a abertura; `src/services/ot-permissoes.ts`, `src/services/ot-implantacao.ts`, `frontend/src/views/ot-configuracao.js` | [`arquivo/planos/2026-11-26-n-ot-implantacao-e-operacao.md`](../arquivo/planos/2026-11-26-n-ot-implantacao-e-operacao.md) |
+| 2026-11-30 | [Questionário do fornecedor: pergunta condicionada e anexo](specs/2026-11-30-questionario-condicionado-e-anexo-design.md) | construída (fatias 1 a 3: pergunta condicionada, formas de resposta e anexo, catálogo padrão da planilha) | #648 (`3d486f9`, fatias 1 e 2); fatia 3 no PR seguinte; migration 0123 (aplicada em produção em 01/12/2026) | [`arquivo/planos/2026-11-30-questionario-condicionado-e-anexo.md`](../arquivo/planos/2026-11-30-questionario-condicionado-e-anexo.md) (executado) |
+| 2026-12-02 | [Editor do questionário de fornecedor: ler, editar e ver como o fornecedor](specs/2026-12-02-editor-questionario-fornecedor-design.md) | construída | [#665](https://github.com/resper1965/n.360/pull/665) | `arquivo/planos/2026-12-02-editor-questionario-fornecedor.md` |
 
 ## Planos em `plans/` sem spec própria
 
@@ -70,5 +72,6 @@ de apoio, não desenho de construção), **substituída**.
 | 2026-11-19 | [Saída do GitHub Actions](plans/2026-11-19-saida-do-github-actions.md) | para aprovação, não executado | `deploy.yml` e `db-migrate.yml` seguem ativos |
 | 2026-11-20 | [Lote 3 dos pontos menores e PR4 do canal](plans/2026-11-20-lote3-e-canal-pr4.md) | aprovado, a executar | #604 (`5b17283`) |
 | 2026-11-20 | [Painéis do n.ot](plans/2026-11-20-paineis-do-n-ot.md) | PR 1 a 4 construídos; PR 5 é esboço, não executado | #611, #616, #618, #619; spec acima |
+| 2026-12-04 | [UX/UI: plano de execução](plans/2026-12-04-ux-execucao.md) | em execução: painel na seção 1 do plano | auditoria em [`../auditoria-ux/`](../auditoria-ux/PLANO-UX-UI.md); #657, #659, #662, #663, #667, #668 |
 
 Planos executados de outubro e novembro: [`../arquivo/README.md`](../arquivo/README.md).

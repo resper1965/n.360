@@ -2,6 +2,7 @@
 // com a fase esperada no WHERE (atômico): 0 linhas alteradas = 409. As condições da base são reconferidas a cada pedido e a cada aprovação.
 
 import { diaMaisSP, hojeEmSaoPaulo } from './hoje';
+import { CARGO_GESTOR_ARCIBER } from './ot-inventario';
 
 export type Fase = 'em_levantamento' | 'base_em_aprovacao' | 'em_operacao' | 'em_obra';
 export type ProximoPasso = 'comecar' | 'revisar' | 'aguardar_lote' | 'levantar' | 'pedir_base' | 'aguardar_base' | 'em_operacao' | 'revalidar';
@@ -10,7 +11,7 @@ export interface SituacaoSite {
   rascunhos: number; rascunhos_bloqueiam: number; lotes_em_revisao: number; zonas_4_1_1: boolean; tem_conteudo: boolean;
   proximo_passo: ProximoPasso; lote_em_revisao_id: string | null;
   obra: { ate: string; renovada: boolean; justificativa: string | null } | null; revalidar_em: string | null;
-  eu_pedi_a_base: boolean; base_devolvida_em: string | null; base_devolvida_motivo: string | null;
+  gestor_nome: string | null; eu_pedi_a_base: boolean; base_devolvida_em: string | null; base_devolvida_motivo: string | null;
   area: Area; etapa: 1 | 2 | 3 | 4 | null; falta: string[]; ativos: number;
 }
 type Ator = { id: string };
@@ -100,6 +101,10 @@ export async function situacaoDoSite(db: D1Database, projectId: string, siteId: 
       .bind(projectId, siteId).first<{ em: string | null }>(),
   ]);
   const revalidar_em = rev?.em ?? null;
+  // quem decide a base: o consultor que pediu lê o nome em vez de "o Gestor"
+  const gestor_nome = row.fase === 'base_em_aprovacao'
+    ? (await db.prepare(`SELECT name FROM project_governance WHERE project_id = ? AND ${CARGO_GESTOR_ARCIBER} AND coalesce(trim(email), '') <> ''
+      AND lower(trim(email)) NOT IN (SELECT lower(trim(email)) FROM users WHERE id = ? AND email IS NOT NULL) ORDER BY is_primary DESC LIMIT 1`).bind(projectId, row.base_pedida_por ?? '').first<{ name: string }>())?.name ?? null : null;
   const zonas_4_1_1 = !!zonas;
   const ativos = conteudo?.ativos ?? 0;
   const tem_conteudo = !!conteudo?.lev || ativos > 0;
@@ -108,7 +113,7 @@ export async function situacaoDoSite(db: D1Database, projectId: string, siteId: 
   const e = { fase: site.fase, obra_ate: row.obra_ate, ativos, zonas_4_1_1, rascunhos_bloqueiam, lotes_em_revisao };
   return { ...site, rascunhos, rascunhos_bloqueiam, lotes_em_revisao, zonas_4_1_1, tem_conteudo, proximo_passo, lote_em_revisao_id: lotes?.primeiro ?? null, obra, revalidar_em,
     base_devolvida_em: devolvida?.created_at ?? null, base_devolvida_motivo: devolvida?.justification ?? null,
-    eu_pedi_a_base: !!quemId && row.fase === 'base_em_aprovacao' && row.base_pedida_por === quemId, ...areaEEtapa(e), falta: faltaParaAvancar(e), ativos };
+    gestor_nome, eu_pedi_a_base: !!quemId && row.fase === 'base_em_aprovacao' && row.base_pedida_por === quemId, ...areaEEtapa(e), falta: faltaParaAvancar(e), ativos };
 }
 
 /** A primeira condição da base que falha, em texto para a tela; null se todas valem (o ativo é a última: as mensagens de hoje vêm antes). */

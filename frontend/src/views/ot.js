@@ -1,6 +1,6 @@
 import { S } from '../state.js';
 import { api } from '../api.js';
-import { escapeHTML, renderEmptyState, renderSemProjeto, renderDataTable, falhaDeCarga, renderMaisAcoes, renderStatusBadge,
+import { escapeHTML, renderEmptyState, renderSemProjeto, renderDataTable, renderCartoes, falhaDeCarga, renderMaisAcoes, renderStatusBadge,
     openModal, forceCloseModal, showToast, confirmar, pedirTexto, formatarData } from '../ui.js';
 import { podeEditarOt, podeCriarLote, podeAprovarOt, podeRevelar, carregarPermissoes, pode, mensagemDeErro, comStepUp, lista, opcoes, nomeDe,
     nomesDeAtivos, TIPOS_SITE, CRITICIDADE, TIPOS_ZONA, CATEGORIAS, classePrimario } from '../ot-comum.js';
@@ -13,6 +13,7 @@ import { montarFornecedoresOt } from './ot-fornecedores.js';
 import { montarSites, montarSite, resolverDesvio } from './ot-site.js';
 import { itemVisivel, enderecoDoProduto, modulosVisiveis, atualizarItemOt } from '../produto.js';
 import { lerEndereco, escreverEndereco } from '../ot-navegacao.js';
+import { nomeDoMenu } from '../rotulos.js';
 import { renderPainel } from './painel.js';
 
 // n.ot (spec 2026-10-30-n-ot-modulo-n360-design): a casca /ot em abas. Catálogo RO-CB.BR.01 (N1), inventário, fluxos e acesso por
@@ -181,10 +182,10 @@ export async function montarInventario(c, a, p, { siteFixo, semPrimario, somente
     const sites = S.otSite ? D.sites.filter((s) => s.id === S.otSite) : D.sites;
     const mais = (rota, x, extra = []) => linhaMais([...extra, { rotulo: 'Remover', action: 'otRemover', args: [rota, x.id], perigo: true }], x.nome);
 
-    const tabelaSites = renderDataTable(['Site', 'Tipo', 'Criticidade', 'Localização', ...(editar ? ['Ações'] : [])], sites.map((s) => [
+    const tabelaSites = renderCartoes(['Site', 'Tipo', 'Criticidade', 'Localização', ...(editar ? ['Ações'] : [])], sites.map((s) => [
         `<strong>${escapeHTML(s.nome)}</strong>`, escapeHTML(TIPOS_SITE[s.tipo] || s.tipo), escapeHTML(CRITICIDADE[s.criticidade] || '—'), escapeHTML(s.localizacao || '—'),
         ...(editar ? [`<div class="d-flex gap-2"><button class="btn btn-sm" data-action="otEditarSite" data-args='${args(s.id)}' aria-label="${escapeHTML(`Editar ${s.nome}`)}">Editar</button>${mais('sites', s)}</div>`] : []),
-    ]));
+    ]), { acao: 4, rotulo: 'Sites' });
     const tabelaZonas = tabelaDeZonas(editar && !zonasSomenteLeitura);
     const acoesAtivo = (x) => {
         if (!editar && !propor) return [];
@@ -426,7 +427,7 @@ window.otNovoAcesso = () => {
     openModal(`<div class="modal-header"><span class="modal-title">Conceder acesso a um site</span></div>
         <div class="form-group"><label class="form-label" for="ot-ac-site">Site</label><select class="form-input" id="ot-ac-site">${opcoes(D.sites.map((s) => [s.id, s.nome]), '')}</select></div>
         ${tecnicos.length ? `<div class="form-group"><label class="form-label" for="ot-ac-user">Técnico</label><select class="form-input" id="ot-ac-user">${opcoes(tecnicos.map((u) => [u.id, u.email]), '')}</select></div>`
-        : renderEmptyState({ titulo: 'Nenhum técnico neste projeto.', texto: 'Crie a conta de usuário do cliente na tela Usuários e dê a ela o módulo n.ot.', compacto: true })}${itemVisivel(document, 'nav-users') ? `<p><a class="btn" href="${enderecoDoProduto('n360')}?tela=users">Abrir Usuários (n.360)</a></p>` : ''}
+        : renderEmptyState({ titulo: 'Nenhum técnico neste projeto.', texto: `Crie a conta de usuário do cliente na tela ${nomeDoMenu('nav-users', S.user)} e dê a ela o módulo n.ot.`, compacto: true })}${itemVisivel(document, 'nav-users') ? `<p><a class="btn" href="${enderecoDoProduto('n360')}?tela=users">Abrir Usuários (n.360)</a></p>` : ''}
         <div class="acoes-rodape"><button class="btn" data-action="closeModal">Cancelar</button>${tecnicos.length ? '<button class="btn btn-primary" data-action="otSalvarAcesso">Conceder</button>' : ''}</div>`);
 };
 window.otSalvarAcesso = async () => {

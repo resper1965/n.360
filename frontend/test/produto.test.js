@@ -403,7 +403,7 @@ describe('sem acesso e links entre módulos', () => {
         try {
             S.user = { role: 'platform_admin', comercial_ativo: true };
             semAcesso(el('c'), 'privacy');
-            expect(el('c').querySelector('h3').textContent).toBe('Nenhum projeto ainda');
+            expect(el('c').querySelector('h2').textContent).toBe('Nenhum projeto ainda');
             // Quem pode criar projeto vê "Novo projeto" (primário) e, com a área comercial ligada, o funil como secundário.
             const links = [...el('c').querySelectorAll('.empty-action a')];
             expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Criar projeto', '/iso?tela=leads'], ['Ver organizações', '/?tela=organizacoes']]);
@@ -420,11 +420,11 @@ describe('sem acesso e links entre módulos', () => {
             // consultor: não abre o funil comercial nem as organizações; fica o texto
             S.user = { role: 'consultor' };
             semAcesso(el('c'), 'n360');
-            expect(el('c').querySelector('h3').textContent).toBe('Nenhum projeto ainda');
+            expect(el('c').querySelector('h2').textContent).toBe('Nenhum projeto ainda');
             expect(el('c').querySelector('a')).toBeNull();
             S.user = { role: 'org_user' };
             semAcesso(el('c'), 'iso');
-            expect(el('c').querySelector('h3').textContent).toBe('Você ainda não tem acesso a um projeto');
+            expect(el('c').querySelector('h2').textContent).toBe('Você ainda não tem acesso a um projeto');
             expect(el('c').textContent).toMatch(/consultoria|administrador/);
             expect(el('c').querySelector('a, button')).toBeNull();
             // Área comercial desligada: "Novo projeto" abre o assistente ali mesmo, para quem cria projeto.
@@ -462,10 +462,11 @@ describe('sem acesso e links entre módulos', () => {
         atualizarLinkCruzado();
         expect(el('link-outro-produto')).toBeNull();
     });
-    it('seletor de módulo no cabeçalho: só com dois módulos visíveis, o atual marcado, e some no n.360', () => {
-        document.body.innerHTML = '<div class="header-left"><h1 id="header-title"></h1></div>';
+    it('seletor de módulo na barra lateral: em toda tela, só com dois módulos visíveis, o atual marcado, e some no n.360', () => {
+        document.body.innerHTML = '<nav id="sidebar"><div id="sidebar-project-selector-container"></div></nav>';
         const itens = () => [...document.querySelectorAll('#modulo-seletor a')].map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')]);
         ir('/privacy');
+        S.projects = [];
         S.activeProject = { id: 'c', modulos: ['iso', 'privacy'] };
         S.view = 'encarregado'; // o Painel do n.privacy
         atualizarSeletorDeModulo();
@@ -474,11 +475,10 @@ describe('sem acesso e links entre módulos', () => {
         expect(itens()).toEqual([['n.iso', '/iso', null], ['n.privacy', '/privacy', 'page']]);
         atualizarSeletorDeModulo();
         expect(document.querySelectorAll('#modulo-seletor').length).toBe(1);
-        // fora do Painel some (em toda tela confundia)
+        // em toda tela de módulo (decisão de 19/10 revogada em E-3)
         S.view = 'ropa';
         atualizarSeletorDeModulo();
-        expect(el('modulo-seletor').hidden).toBe(true);
-        S.view = 'encarregado';
+        expect(el('modulo-seletor').hidden).toBe(false);
         // a pessoa só tem o n.privacy: nada a escolher
         S.user = { role: 'consultor', modulos: ['privacy'] };
         atualizarSeletorDeModulo();

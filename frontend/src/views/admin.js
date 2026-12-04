@@ -2,6 +2,7 @@ import { S } from '../state.js';
 import { api } from '../api.js';
 import { showToast, openModal, closeModal, forceCloseModal, escapeHTML, formatarData, tituloDaTela } from '../ui.js';
 import { render } from '../router.js';
+import { rotuloDoPapel } from '../rotulos.js';
 
 // S2: wrappers para os handlers COMPOSTOS (a delegação chama uma função só).
 window.__adminFecharConcluir = () => { window.forceCloseModal(); window.render(); };
@@ -97,7 +98,7 @@ window.__adminCopiarApiKey = () => {
             `;
         } catch(e) {
             console.error('Tabela de preços:', e);
-            c.innerHTML = window.renderEmptyState({ titulo: 'Não foi possível carregar a tabela de preços', texto: 'Tente de novo; se persistir, avise o suporte.', acao: `<button class="btn btn-secondary" data-action="navigate" data-args='["settings"]'>Tentar de novo</button>` });
+            window.falhaDeCarga(c, a, 'Não foi possível carregar a tabela de preços.', e, { escopo: 'org' });
         }
     }
 
@@ -140,7 +141,7 @@ window.__adminCopiarApiKey = () => {
     const propria = (u) => !!(S.user && S.user.id && String(S.user.id) === String(u.id));
 
     async function renderUsers(c, h, a) {
-        h.textContent = 'Usuários';
+        h.textContent = tituloDaTela('nav-users', 'Usuários');
         a.innerHTML = `<button class="btn btn-ghost" data-action="alternarDesativadas">${mostrarDesativadas ? 'Ocultar desativadas' : 'Mostrar desativadas'}</button>
             <button class="btn btn-primary" data-action="openUserModal">Novo usuário</button>`;
         c.innerHTML = '<div class="loading"></div>';
@@ -174,13 +175,7 @@ window.__adminCopiarApiKey = () => {
                 ['Nome', 'E-mail', 'Papel', 'Projeto', 'Consultoria', 'Módulos', 'Situação', 'Ações'],
                 userArr.map(u => {
                     const projectName = u.client_project_id ? (projMap[u.client_project_id] || u.client_project_id) : '—';
-                    const roleLabel = u.role === 'platform_admin' ? 'Admin Plataforma' : 
-                                      u.role === 'consultant' || u.role === 'consultor' ? 'Consultor' :
-                                      u.role === 'comercial' ? 'Comercial' :
-                                      u.role === 'consultoria_admin' ? 'Admin da consultoria' :
-                                      u.role === 'stakeholder' ? 'Stakeholder' :
-                                      u.role === 'org_admin' ? 'Gestor Cliente' : 
-                                      u.role === 'org_user' ? 'Colaborador Cliente' : u.role;
+                    const roleLabel = rotuloDoPapel(u.role);
                     return [
                         `<strong>${escapeHTML(u.name)}</strong>`,
                         escapeHTML(u.email),

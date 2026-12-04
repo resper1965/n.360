@@ -37,6 +37,30 @@
         $('sl-estado-titulo').focus();
     }
 
+    /** Valida o link ANTES do formulário e mostra a quem os dados vão e até quando a resposta é esperada (LGPD, arts. 19 e 41 §1º). */
+    async function abrirCanal() {
+        let r;
+        try {
+            r = await fetch('/api/v1/public/titular-pedidos/portal', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }), credentials: 'omit', cache: 'no-store',
+            });
+        } catch {
+            return estado('Não foi possível abrir esta página', 'Verifique sua conexão e abra o link de novo.');
+        }
+        if (r.status === 404) return estado(INVALIDO.titulo, INVALIDO.texto);
+        let d = {};
+        try { d = await r.json(); } catch { /* corpo não-JSON */ }
+        if (!r.ok) return estado('Não foi possível abrir esta página', 'Tente de novo em alguns minutos.');
+        mostrarFormulario();
+        const dl = $('sl-quem');
+        dl.innerHTML = '';
+        linha(dl, 'Controlador dos dados', d.controlador || 'Não informado');
+        linha(dl, 'Encarregado (DPO)', d.encarregado ? [d.encarregado.nome, d.encarregado.email].filter(Boolean).join(' · ') : 'Ainda não indicado: sua solicitação vai à equipe responsável');
+        if (d.prazoPrevisto) linha(dl, 'Resposta prevista até', data(d.prazoPrevisto));
+        $('sl-quem-bloco').hidden = false;
+        $('sl-form').addEventListener('submit', enviar);
+    }
+
     function mostrarFormulario() {
         $('sl-estado').hidden = true;
         $('sl-ok').hidden = true;
@@ -44,6 +68,10 @@
         $('sl-form').hidden = false;
         const sel = $('sl-tipo');
         sel.innerHTML = '';
+        const vazio = document.createElement('option');
+        vazio.value = '';
+        vazio.textContent = 'Escolha o tipo';
+        sel.appendChild(vazio);
         for (const [v, rot] of TIPOS) {
             const o = document.createElement('option');
             o.value = v;
@@ -64,6 +92,10 @@
             titular_contato: $('sl-contato').value.trim(),
             descricao: $('sl-descricao').value.trim(),
         };
+        if (!corpo.tipo) {
+            erro.textContent = 'Escolha o tipo da solicitação.';
+            return;
+        }
         if (!corpo.titular_nome || !corpo.titular_contato || !corpo.descricao) {
             erro.textContent = 'Preencha seu nome, seu e-mail e a descrição do pedido.';
             return;
@@ -92,7 +124,7 @@
         try { dados = await res.json(); } catch { /* corpo não-JSON */ }
         if (!res.ok) {
             botao.disabled = false;
-            erro.textContent = (dados && dados.error) || 'Não foi possível registrar a solicitação. Tente de novo.';
+            erro.textContent = res.status === 400 ? 'Confira os campos e tente de novo.' : (dados && dados.error) || 'Não foi possível registrar a solicitação. Tente de novo.';
             return;
         }
         $('sl-form').hidden = true;
@@ -145,7 +177,7 @@
         botao.disabled = false;
         let d = {};
         try { d = await r.json(); } catch { /* corpo não-JSON */ }
-        if (!r.ok) { erro.textContent = (d && d.error) || 'Não foi possível consultar. Tente de novo.'; return; }
+        if (!r.ok) { erro.textContent = r.status === 400 ? 'Confira o protocolo (ex.: PT-2026-0001) e o código de acompanhamento.' : (d && d.error) || 'Não foi possível consultar. Tente de novo.'; return; }
         res.innerHTML = '';
         linha(res, 'Protocolo', d.protocolo);
         linha(res, 'Situação', SITUACAO[d.status] || d.status);
@@ -178,8 +210,7 @@
             token = guardado();
         }
         if (!token) return estado(INVALIDO.titulo, 'Abra o link que a organização forneceu para enviar sua solicitação, ou acompanhe uma solicitação já aberta.');
-        mostrarFormulario();
-        $('sl-form').addEventListener('submit', enviar);
+        abrirCanal();
     }
 
     window.solicitacaoPublica = { iniciar };

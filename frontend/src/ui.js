@@ -35,10 +35,18 @@ export function openModal(html, extraClass) {
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('tabindex', '-1');
+    // Cabeçalho (DS 2.5): título e "Fechar" na mesma linha, fixos ao rolar. O título do conteúdo fica só para o leitor de tela (é ele que dá nome ao diálogo); a cópia é visual.
+    modal.querySelector(':scope > .modal-cab-titulo')?.remove();
     const titulo = modalContent.querySelector('.modal-title, h1, h2, h3');
     if (titulo) {
         if (!titulo.id) titulo.id = 'modal-titulo';
         modal.setAttribute('aria-labelledby', titulo.id);
+        const cab = document.createElement('span');
+        cab.className = 'modal-cab-titulo';
+        cab.setAttribute('aria-hidden', 'true');
+        cab.textContent = titulo.textContent.trim();
+        modal.prepend(cab);
+        titulo.classList.add('sr-only');
     } else modal.removeAttribute('aria-labelledby');
     overlay.classList.add('open');
     const auto = modalContent.querySelector('[autofocus]');
@@ -90,6 +98,9 @@ export function closeModal(e) {
     else fecharDeFato();
 }
 
+/** O modal está aberto com campo alterado e não salvo (a troca de conteúdo dele descartaria o que foi digitado). */
+export const modalComAlteracao = () => modalAlterado && !!document.getElementById('modal-overlay')?.classList.contains('open');
+
 export function forceCloseModal() {
     if (pedidoPelaPessoa(this)) pedirFecharModal();
     else fecharDeFato();
@@ -103,6 +114,10 @@ window.continuarEditandoModal = function continuarEditandoModal() {
 window.descartarModal = function descartarModal() { fecharDeFato(); };
 
 if (typeof document !== 'undefined') {
+    // Entrada atual (DS 2.5): a saída animada de modal, gaveta e menus só vale com ponteiro; o teclado fecha sem animação (CSS lê data-entrada).
+    const entrada = (v) => () => { document.documentElement.dataset.entrada = v; };
+    document.addEventListener('keydown', entrada('teclado'), true);
+    document.addEventListener('pointerdown', entrada('ponteiro'), true);
     // Campo alterado dentro do modal (o que se perde ao fechar). `data-sem-rascunho` marca filtro/busca, que não conta.
     const marcar = (e) => {
         const t = e.target;
@@ -365,7 +380,7 @@ export function renderStatusBadge(arg1, arg2) {
  * houver) e a ação que o usuário pode tomar. Título e texto são texto (escapados); `acao` é HTML de
  * botão montado por quem chama. A aparência vive em `.empty-state` (style.css), nunca inline.
  */
-export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', itens = [], compacto = false } = {}) {
+export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', itens = [], compacto = false, nivel = 2 } = {}) {
     // `compacto`: o vazio de uma seção dentro de cartão, modal ou ficha (uma linha, sem moldura). Mesmo padrão: o que falta,
     // o que fazer (texto) e a ação.
     if (compacto) {
@@ -377,7 +392,7 @@ export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', 
         return `<li><span>${escapeHTML(t)}</span>${ac || ''}</li>`;
     }).join('')}</ul>` : '';
     return `<div class="empty-state fade-in"${id ? ` id="${escapeHTML(id)}"` : ''}>`
-        + (titulo ? `<h3>${escapeHTML(titulo)}</h3>` : '')
+        + (titulo ? `<h${nivel}>${escapeHTML(titulo)}</h${nivel}>` : '')
         + (texto ? `<p class="empty-hint">${escapeHTML(texto)}</p>` : '')
         + lista
         + (acao ? `<div class="empty-action">${acao}</div>` : '')
@@ -386,18 +401,34 @@ export function renderEmptyState({ titulo = '', texto = '', acao = '', id = '', 
 
 const TEXTO_FALHA = 'Nada foi apagado nem alterado: a falha foi ao buscar os dados. Tente de novo; se continuar, avise o suporte da ness.';
 const TEXTO_SEM_ACESSO = 'O seu acesso não alcança estes dados neste projeto. Se precisar deles, fale com quem administra o projeto.';
+const TEXTO_SEM_ACESSO_ORG = 'O seu acesso não alcança estes dados. Se precisar deles, fale com quem administra a conta.';
 
 /**
  * Estado de erro único do app: a carga falhou, e isso NUNCA se mostra como o estado vazio (o vazio diria "não há riscos"
  * quando há). `mensagem` diz o que não carregou, em linguagem do usuário; o detalhe técnico fica no console. "Tentar de
  * novo" é `data-action` (padrão `render`, que refaz a tela atual). Com `erro.status === 403` não há o que tentar de novo.
  */
-export function renderErrorState(mensagem, { texto = '', acao = 'render', args = null, erro = null } = {}) {
+export function renderErrorState(mensagem, { texto = '', acao = 'render', args = null, erro = null, escopo = 'projeto' } = {}) {
     const semAcesso = !!erro && erro.status === 403;
     const botao = semAcesso || !acao ? ''
         : `<div class="empty-action"><button type="button" class="btn btn-primary" data-action="${escapeHTML(acao)}"${args ? ` data-args='${escapeHTML(JSON.stringify(args))}'` : ''}>Tentar de novo</button></div>`;
-    return `<div class="error-state" role="alert"><h3>${escapeHTML(mensagem)}</h3>`
-        + `<p>${escapeHTML(semAcesso ? TEXTO_SEM_ACESSO : (texto || TEXTO_FALHA))}</p>${botao}</div>`;
+    return `<div class="error-state" role="alert"><h2>${escapeHTML(mensagem)}</h2>`
+        + `<p>${escapeHTML(semAcesso ? (escopo === 'org' ? TEXTO_SEM_ACESSO_ORG : TEXTO_SEM_ACESSO) : (texto || TEXTO_FALHA))}</p>${codigoDoErro(erro)}${botao}</div>`;
+}
+
+// Código curto para o usuário citar ao suporte: status e início do request_id do servidor. Nunca a mensagem nem o corpo.
+function codigoDoErro(erro) {
+    const status = Number.isInteger(erro?.status) ? erro.status : 0;
+    const rid = String(erro?.body?.request_id ?? '').match(/^[0-9a-f]{8}/i)?.[0] || '';
+    const cod = [status ? `Código ${status}` : '', rid].filter(Boolean).join(' · ');
+    return cod ? `<p class="error-codigo">${escapeHTML(cod)}</p>` : '';
+}
+
+/** Carregando é skeleton (o desenho da tela final, DS 2.5), nunca spinner. `o` diz o quê: "Carregando os riscos…". */
+export function renderCarregando(o = '') {
+    const b = (cls) => `<div class="pn-esq ${cls}"></div>`;
+    return `<div class="carregando" role="status"><p class="carregando-texto">Carregando${o ? ` ${escapeHTML(o)}` : ''}…</p>`
+        + `${b('pn-esq-titulo')}${b('pn-esq-texto')}${b('pn-esq-linha')}${b('pn-esq-linha')}${b('pn-esq-linha')}</div>`;
 }
 
 /** A carga principal da tela falhou: limpa as ações do cabeçalho ("Novo…" sobre dado que não carregou) e mostra o erro. */
@@ -446,10 +477,10 @@ export function renderSemProjeto(texto = 'Selecione um projeto para continuar.')
 }
 
 export function renderDataTable(columns, rows, options = {}) {
-    const emptyMessage = options.emptyState || options.emptyMessage || 'Nenhum registro encontrado.';
+    const emptyMessage = options.emptyState || options.emptyMessage || 'Nenhum registro.';
     if (!rows || rows.length === 0) {
         // emptyHint é texto (a obrigação ou o próximo passo); emptyAction é HTML de botão montado por quem chama.
-        return renderEmptyState({ titulo: emptyMessage, texto: options.emptyHint, acao: options.emptyAction, itens: options.emptyItens });
+        return renderEmptyState({ titulo: emptyMessage, texto: options.emptyHint, acao: options.emptyAction, itens: options.emptyItens, nivel: options.emptyNivel });
     }
 
     // Normalize column headers. `numeric` liga tabular-nums; alinhar à direita
@@ -461,22 +492,35 @@ export function renderDataTable(columns, rows, options = {}) {
             label: c.label || '',
             align: c.align || 'left',
             key: c.key,
+            code: !!c.code,
             render: c.render,
             sort: c.sort,
             numeric: c.numeric !== undefined ? c.numeric : c.align === 'right'
         };
     });
 
+    // DS 2.5: número com ponto no milhar; ausente ou inválido vira "—" (e "sem valor" para o leitor de tela). Texto/HTML passa como veio.
+    const celula = (v, esc) => (v == null || (typeof v === 'number' && !Number.isFinite(v))
+        ? '<span aria-hidden="true">—</span><span class="sr-only">sem valor</span>'
+        : typeof v === 'number' ? v.toLocaleString('pt-BR') : esc ? escapeHTML(String(v)) : v);
+    // `cartoes` ({acao, prazo}: índices de coluna): cada célula leva o rótulo (data-rotulo) e a ação e o prazo levam classe;
+    // o CSS de ≤640 px vira a linha em cartão. Sem a opção, a marcação é a de sempre.
+    const cartoes = options.cartoes;
+    const tdAbre = (c, i) => {
+        const cls = [c.code && 'tbl-code', cartoes && i === cartoes.acao && 'cartao-acao', cartoes && i === cartoes.prazo && 'cartao-prazo'].filter(Boolean).join(' ');
+        return `<td${cls ? ` class="${cls}"` : ''}${cartoes ? ` data-rotulo="${escapeHTML(c.label)}"` : ''}`;
+    };
+
     const numCell = c => (c.numeric ? ' font-variant-numeric:tabular-nums;' : '');
 
-    // Cabeçalho sticky. `top:0` e não `var(--hdr-h)`: aqui quem rola é
-    // `.content`, que já começa ABAIXO da banda de título — descontar 64px de
-    // novo abriria uma faixa por onde as linhas passariam. O fundo opaco e o
+    // Cabeçalho sticky. `top:0` e não `var(--hdr-h)`: quem rola é `.table-container`
+    // (overflow:auto, max-height:70vh), que começa na própria tabela — não há banda
+    // a descontar. Tabela mais baixa que 70vh não rola na vertical e a th nem se move. O fundo opaco e o
     // z-index valem para TODA th, inclusive a de seleção: uma th sem essa base
     // vira buraco transparente no cabeçalho fixo.
     const ths = cols.map(c => {
         const sorted = c.sort ? ` aria-sort="${escapeHTML(c.sort)}"` : '';
-        return `<th scope="col"${sorted} style="text-align:${c.align}; position:sticky; top:0; z-index:3; background:var(--bg); padding:14px 10px 10px; color:var(--text-faint); font:500 var(--fs-xs)/1 var(--font-mono); text-transform:uppercase; letter-spacing:0.06em; border-bottom:1px solid var(--border);${numCell(c)}">${escapeHTML(c.label)}</th>`;
+        return `<th scope="col"${sorted} style="text-align:${c.align}; position:sticky; top:0; z-index:3; background:var(--bg); padding:14px 10px 10px; color:var(--text-faint); font:500 var(--fs-xs)/1 var(--font-mono); text-transform:uppercase; letter-spacing:0.06em; border-bottom:1px solid var(--border);${numCell(c)}"><span class="th-rot" title="${escapeHTML(c.label)}">${escapeHTML(c.label)}</span></th>`;
     }).join('');
 
     const pad = options.dense ? '7px 10px' : '12px 10px';
@@ -491,26 +535,33 @@ export function renderDataTable(columns, rows, options = {}) {
             // Row is an array of cell HTML strings
             tds = r.map((cellVal, idx) => {
                 const c = cols[idx] || { align: 'left', numeric: false };
-                return `<td style="${td(c.align, numCell(c))}">${cellVal ?? ''}</td>`;
+                return `${tdAbre(c, idx)} style="${td(c.align, numCell(c))}">${celula(cellVal)}</td>`;
             }).join('');
         } else {
             // Row is an object
-            tds = cols.map(c => {
-                const val = c.render ? c.render(r) : escapeHTML(String(r[c.key] ?? ''));
-                return `<td style="${td(c.align, numCell(c))}">${val}</td>`;
+            tds = cols.map((c, i) => {
+                const val = c.render ? c.render(r) : celula(r[c.key], true);
+                return `${tdAbre(c, i)} style="${td(c.align, numCell(c))}">${val}</td>`;
             }).join('');
         }
         return `<tr>${tds}</tr>`;
     }).join('');
 
-    return `
-        <div class="table-container" style="border:1px solid var(--border);">
-            <table style="width:100%; border-collapse:collapse; text-align:left;">
+    const html = `
+        <div class="table-container${cartoes ? ' cartoes' : ''}" role="region" tabindex="0" aria-label="${escapeHTML(options.rotulo || 'Tabela de dados')}">
+            <table>
                 <thead><tr>${ths}</tr></thead>
                 <tbody>${trs}</tbody>
             </table>
         </div>
     `;
+    // Cartão: display:block tira os papéis de tabela no WebKit; declarados à mão, o leitor de tela segue lendo linhas e colunas.
+    return cartoes ? html.replace('<table>', '<table role="table">').replace(/<tr>/g, '<tr role="row">').replace(/<th([ >])/g, '<th role="columnheader"$1').replace(/<td([ >])/g, '<td role="cell"$1') : html;
+}
+
+/** Tabela que, em ≤640 px, vira uma pilha de cartões com a ação principal (`acao`) e o prazo (`prazo`) à vista; acima disso é a renderDataTable. */
+export function renderCartoes(columns, rows, options = {}) {
+    return renderDataTable(columns, rows, { ...options, cartoes: { acao: options.acao, prazo: options.prazo } });
 }
 
 /**
@@ -570,7 +621,7 @@ function abrirMaisAcoes(botao, ultimo = false) {
     const alto = lista.offsetHeight;
     const acima = r.bottom + 4 + alto > window.innerHeight && r.top - 4 - alto > 0;
     lista.style.top = `${acima ? r.top - 4 - alto : r.bottom + 4}px`;
-    lista.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+    lista.style.right = `${Math.min(Math.max(8, window.innerWidth - r.right), window.innerWidth - lista.offsetWidth - 8)}px`;
     const todos = lista.querySelectorAll('[role="menuitem"]');
     const alvo = ultimo ? todos[todos.length - 1] : todos[0];
     if (alvo) alvo.focus();
@@ -633,6 +684,7 @@ window.renderStatusBadge = renderStatusBadge;
 window.traduzStatus = traduzStatus;
 window.formatarData = formatarData;
 window.renderDataTable = renderDataTable;
+window.renderCartoes = renderCartoes;
 window.renderEmptyState = renderEmptyState;
 window.renderSemProjeto = renderSemProjeto;
 window.renderErrorState = renderErrorState;
@@ -640,3 +692,38 @@ window.falhaDeCarga = falhaDeCarga;
 window.markdownSeguro = markdownSeguro;
 window.confirmar = confirmar;
 window.pedirTexto = pedirTexto;
+
+// ——— Entrada (Etapa 1, grupo B): erro junto do campo ————————————————————————————
+/**
+ * Erro de um campo: `aria-invalid`, mensagem ligada por `aria-describedby` com `role="alert"`
+ * (anunciada), foco de volta ao campo. Usa o aviso que a página já tiver (`<id>-erro`) ou cria um logo depois do campo.
+ */
+export function marcarErro(campo, mensagem) {
+    const id = `${campo.id}-erro`;
+    let aviso = document.getElementById(id);
+    if (!aviso) {
+        aviso = document.createElement('p');
+        aviso.id = id;
+        aviso.setAttribute('role', 'alert');
+        aviso.style.cssText = 'color:var(--danger-ink);font-size:0.75rem;margin:0.5rem 0 0;min-height:1rem';
+        campo.insertAdjacentElement('afterend', aviso);
+    }
+    aviso.textContent = mensagem;
+    campo.setAttribute('aria-invalid', 'true');
+    const ids = new Set((campo.getAttribute('aria-describedby') || '').split(' ').filter(Boolean));
+    ids.add(id);
+    campo.setAttribute('aria-describedby', [...ids].join(' '));
+    campo.focus();
+    return aviso;
+}
+
+/** Tira o erro de `marcarErro`: campo sem `aria-invalid`, mensagem esvaziada, id fora de `aria-describedby`. */
+export function limparErro(campo) {
+    const id = `${campo.id}-erro`;
+    const aviso = document.getElementById(id);
+    if (aviso) aviso.textContent = '';
+    campo.removeAttribute('aria-invalid');
+    const ids = (campo.getAttribute('aria-describedby') || '').split(' ').filter((x) => x && x !== id);
+    if (ids.length) campo.setAttribute('aria-describedby', ids.join(' '));
+    else campo.removeAttribute('aria-describedby');
+}

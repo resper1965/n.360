@@ -107,13 +107,16 @@ export function montarContexto(
   comercial = false
 ): string {
   // `modulos` vem de GET /projects/:id já como lista ordenada (redactProject).
-  const modulos = (projeto.modulos ?? []).map((m) => NOME_DO_PRODUTO[m as Modulo] ?? m);
+  // O n.ot não é alcançável pelo agente (P0-2, FORA_DO_AGENTE): não o liste como módulo disponível.
+  const doProjeto = (projeto.modulos ?? []).filter((m) => m !== 'ot');
+  const modulos = doProjeto.map((m) => NOME_DO_PRODUTO[m as Modulo] ?? m);
   const cabecalho = [
     // Nome do cliente vazio cai para o do projeto (mesma regra de NOME_CLIENTE_SQL).
     `Cliente: ${projeto.client_name?.trim() || projeto.project_name || projeto.id}`,
     `projectId (use em toda ferramenta): ${projeto.id}`,
     `Normas: ${projeto.standards ?? '—'} · Situação: ${projeto.status ?? '—'}`,
     `Módulos deste projeto: ${modulos.join(', ') || '—'}`,
+    ...((projeto.modulos ?? []).includes('ot') ? ['n.ot: o projeto o tem, mas o agente não o alcança (só pela interface); a coleta de documentos usa o MCP próprio de coleta.'] : []),
   ];
   if (papel === 'auditor') {
     return [
