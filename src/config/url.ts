@@ -19,8 +19,17 @@ export function appUrl(env?: { APP_URL?: string }): string {
  */
 export const URL_NISO = 'https://niso.ness.com.br';
 
-/** Recurso OAuth do MCP (`resourceMetadata` em src/index.ts). Não segue o `APP_URL`: mudar invalida os conectores. */
-export const RECURSO_MCP = `${URL_NISO}/mcp`;
+/**
+ * Recurso OAuth do MCP anunciado e mostrado ao usuário (`resourceMetadata` em src/index.ts): o domínio do n.360.
+ * Fixo no padrão de produção (o provider nasce antes de existir `env`); não segue o `APP_URL`.
+ */
+export const RECURSO_MCP = `${APP_URL_PADRAO}/mcp`;
+
+/**
+ * Recurso legado, o do niso: grants e tokens já emitidos estão presos a ele (RFC 8707, um recurso por token).
+ * Segue respondendo no host niso, com o mesmo /mcp, para os conectores que guardaram esse endereço. Não remover.
+ */
+export const RECURSO_MCP_LEGADO = `${URL_NISO}/mcp`;
 
 /** Domínios dos módulos: respondem as exceções no lugar, então o CORS os aceita além do `appUrl`. */
 export const ORIGENS_EXTRAS = [URL_NISO, 'https://nprivacy.ness.com.br'];

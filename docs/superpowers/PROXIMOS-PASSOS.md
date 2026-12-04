@@ -19,7 +19,7 @@ Fonte do plano: `docs/superpowers/plans/2026-12-04-ux-execucao.md`. Este arquivo
 | Etapa 7 (segurança) | aguarda aprovação do dono |
 | Etapa 6 (aceite e canal do titular) | mergeada (#681, `51272bd`) |
 
-Decisão pendente do dono: o endereço do MCP no comando de Agentes segue `niso.ness.com.br/mcp` (`RECURSO_MCP`, `src/config/url.ts`, é o recurso OAuth anunciado; trocar só no front derrubaria os conectores).
+Decisão do dono tomada (PR #685): o endereço do MCP passa a ser `n360.ness.com.br/mcp` (`RECURSO_MCP`); o niso segue como recurso legado (`RECURSO_MCP_LEGADO`) para os conectores já emitidos, por dois providers escolhidos pelo host. Ver `docs/agente/mcp-cobertura-e-migracao.md`.
 
 ## Passos do agente, em ordem
 

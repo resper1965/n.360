@@ -32,8 +32,8 @@ describe('Conectar agente — estrutura', () => {
   it('título, três passos, e o endereço do servidor UMA vez só (dentro do comando)', () => {
     const { c, h } = monta();
     expect(h.textContent).toBe('Agentes');
-    expect(c.textContent.split('https://niso.ness.com.br/mcp').length - 1).toBe(1);
-    expect(painel(c).textContent).toContain('https://niso.ness.com.br/mcp');
+    expect(c.textContent.split('https://n360.ness.com.br/mcp').length - 1).toBe(1);
+    expect(painel(c).textContent).toContain('https://n360.ness.com.br/mcp');
     const passos = [...c.querySelectorAll('ol.ca-passos > li')];
     expect(passos).toHaveLength(3);
     expect(passos[2].textContent).toContain('niso_contexto');
@@ -70,7 +70,7 @@ describe('Conectar agente — estrutura', () => {
     window.__selecionarCliente('codex');
     expect(aba(c, 'Codex').getAttribute('aria-selected')).toBe('true');
     expect(aba(c, 'Claude Code').getAttribute('aria-selected')).toBe('false');
-    expect(painel(c).textContent).toContain('codex mcp add n360 --url https://niso.ness.com.br/mcp');
+    expect(painel(c).textContent).toContain('codex mcp add n360 --url https://n360.ness.com.br/mcp');
     expect(painel(c).textContent).toContain('codex mcp login n360');
     expect(painel(c).textContent).not.toContain('claude mcp add');
   });
@@ -215,11 +215,11 @@ describe('Agentes: os dois módulos e os dois clientes novos', () => {
     window.__selecionarCliente('chatgpt');
     const t = painel(c).textContent;
     expect(t).toContain('Configurações > Conectores > Avançado > Modo desenvolvedor');
-    expect(t).toContain('https://niso.ness.com.br/mcp');
+    expect(t).toContain('https://n360.ness.com.br/mcp');
     expect(t).toMatch(/OAuth/);
     expect(t).toMatch(/lista as ferramentas/);
     expect(t).toMatch(/ainda não foi confirmado/i);
-    expect(c.textContent.split('https://niso.ness.com.br/mcp').length - 1).toBe(1);
+    expect(c.textContent.split('https://n360.ness.com.br/mcp').length - 1).toBe(1);
   });
 
   it('Claude no navegador e no desktop: conector personalizado com o endereço', () => {
@@ -227,7 +227,7 @@ describe('Agentes: os dois módulos e os dois clientes novos', () => {
     window.__selecionarCliente('claude-web');
     const t = painel(c).textContent;
     expect(t).toContain('Configurações > Conectores > adicionar conector personalizado');
-    expect(t).toContain('https://niso.ness.com.br/mcp');
+    expect(t).toContain('https://n360.ness.com.br/mcp');
     expect(t).toMatch(/ainda não foi confirmado/i);
   });
 });
@@ -291,7 +291,7 @@ describe('Conectar agente — copiar', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     monta();
     await window.__copiarTrecho('claude');
-    expect(writeText).toHaveBeenCalledWith('claude mcp add --transport http --scope user n360 https://niso.ness.com.br/mcp');
+    expect(writeText).toHaveBeenCalledWith('claude mcp add --transport http --scope user n360 https://n360.ness.com.br/mcp');
     expect(window.showToast).toHaveBeenCalledWith('Copiado');
   });
 
