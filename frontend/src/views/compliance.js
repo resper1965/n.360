@@ -82,7 +82,7 @@ import { classeDoControle } from '../classe-controle.js';
     // painel agrupado por categoria, com severidade. É auto-diagnóstico, não
     // auditoria — o rótulo vem do próprio backend e é exibido aqui.
     window.runReadinessCheck = async function (projectId, comIA = false) {
-        openModal(`<div class="modal-header"><span class="modal-title">Diagnóstico de prontidão</span></div><div class="py-6 px-0 t-center"><div class="loading"></div>${comIA ? '<p class="t-sm t-dim mt-2">Analisando com IA…</p>' : ''}</div>`);
+        openModal(`<div class="modal-header"><span class="modal-title">Diagnóstico de prontidão</span></div><div class="py-6 px-0 t-center"><p class="carregando-texto" role="status">Carregando…</p><div class="loading"></div>${comIA ? '<p class="t-sm t-dim mt-2">Analisando com IA…</p>' : ''}</div>`);
         try {
             const r = await api('GET', `/api/v1/projects/${projectId}/readiness-check${comIA ? '?ai=1' : ''}`);
             const cor = { critico: 'var(--danger)', alto: 'var(--warning)', medio: 'var(--muted)' };

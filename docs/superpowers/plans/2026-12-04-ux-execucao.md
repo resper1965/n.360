@@ -18,8 +18,8 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 
 | # | Etapa | Estado | PR | Merge |
 |---|---|---|---|---|
-| P1 | Design system 2.5 (token, saída animada, tabelas, 320 px) | aprovado, gate verde em `150809031b1154117fee5728b108d945d556b927`, aguarda o comando da partida | #670 | |
-| P2 | PR-02: estados vazio, erro e carregando | aprovado, branch `claude/ux-pr02-estados`; abre PR após o merge do P1 | | |
+| P1 | Design system 2.5 (token, saída animada, tabelas, 320 px) | mergeado | #670 | `82f706b` |
+| P2 | PR-02: estados vazio, erro e carregando | em PR (branch `claude/ux-pr02-estados`) | | |
 | 0 | Gate automático no Actions | workflow na `main` (`.github/workflows/gate.yml`), aguarda os dois comandos da partida | | |
 | 0b | Segurança do CI: CodeQL, `npm audit` e Dependabot | a iniciar | | |
 | 1 | Fechar a Onda 1 e pendências de revisão | a iniciar | | |
@@ -135,7 +135,7 @@ Grupos paralelos por etapa (tarefas da seção 5):
 ### P1 e P2 — Fila de partida
 
 - [ ] P1: com o `gate/local` do #670 gravado na partida, o coordenador faz o squash-merge e confere o `/health`.
-- [ ] P2: em `/home/user/wt-pr02` (branch `claude/ux-pr02-estados`): `git merge origin/main` (CHANGELOG com os dois lados); acrescentar o texto "Carregando…" aos três `.loading` de modal (`frontend/src/views/security.js:39`, `bancada.js:529`, `compliance.js:85`) e uma rota própria para `sem-acesso-produto` que chama `semAcesso(c)` (`frontend/src/globals.js:~1732`, `router.js`), cada um com teste; abrir o PR; gate; merge.
+- [x] P2 (feito na branch): em `/home/user/wt-pr02` (branch `claude/ux-pr02-estados`): `git merge origin/main` (CHANGELOG com os dois lados); acrescentar o texto "Carregando…" aos três `.loading` de modal (`frontend/src/views/security.js:39`, `bancada.js:529`, `compliance.js:85`) e uma rota própria para `sem-acesso-produto` que chama `semAcesso(c)` (`frontend/src/globals.js:~1732`, `router.js`), cada um com teste; abrir o PR; gate; merge.
 
 ### Etapa 0 — Gate automático no Actions
 

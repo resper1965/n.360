@@ -1,6 +1,6 @@
 import { S } from './state.js';
 import { renderCarregando, falhaDeCarga } from './ui.js';
-import { produtoAtual, TELAS_DO_HUB, moduloPara, enderecoNoModulo, aliasDaTela, irPara, abrirGrupo, limparFichaDoEndereco, atualizarSeletorDeModulo } from './produto.js';
+import { produtoAtual, TELAS_DO_HUB, moduloPara, enderecoNoModulo, aliasDaTela, irPara, semAcesso, abrirGrupo, limparFichaDoEndereco, atualizarSeletorDeModulo } from './produto.js';
 
 /** Telas da área comercial: somem com o interruptor desligado (o servidor responde 404 às rotas delas). */
 export const TELAS_COMERCIAIS = ['comercial', 'leads', 'assessments', 'assessment-detail', 'proposals', 'catalogo', 'config-comercial', 'settings'];
@@ -168,6 +168,7 @@ export     function navigate(view, data) {
         else if (S.view === 'governance') return renderGovernance(c, h, a);
         else if (S.view === 'ai-chat') return renderAIChat(c, h, a);
         else if (S.view === 'settings') return renderSettings(c, h, a);
+        else if (S.view === 'sem-acesso-produto') return semAcesso(c);
         else if (S.view === 'meus-pedidos') return renderMeusPedidos(c, h, a);
         else if (S.view === 'users') return renderUsers(c, h, a);
         else if (S.view === 'api-keys') return renderApiKeys(c, h, a);

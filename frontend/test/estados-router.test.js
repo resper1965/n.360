@@ -77,6 +77,13 @@ describe('render(): skeleton e erro num só lugar', () => {
         expect(el('content').querySelector('.error-state button').textContent).toBe('Tentar de novo');
     });
 
+    it('sem-acesso-produto tem rota própria: desenha o aviso de acesso, não o erro de "sem view"', () => {
+        trocar('sem-acesso-produto');
+        render();
+        expect(el('sem-acesso-produto')).not.toBeNull();
+        expect(el('content').querySelector('.error-state')).toBeNull();
+    });
+
     it('exceção assíncrona da view vira erro com "Tentar de novo" e código, sem a mensagem do servidor', async () => {
         globalThis.renderRisks = vi.fn(async () => { throw falha500(); });
         trocar('risks');
