@@ -244,8 +244,12 @@ Vanilla JS, sem framework, bundle via Vite. Deploy por `wrangler deploy`.
   `/.well-known/*`, `/health`, `/politicas*`, `/auditor*`, `/proposta*`, `/homologacao*` (links ja enviados, IdP de SCIM, conectores MCP, chaves
   de API). **SSO:** o `redirect_uri` enviado ao IdP e a constante `URL_NISO` (`niso`, o unico que os IdPs dos clientes cadastraram)
   quando o `appUrl` e o padrao de producao (`APP_URL_PADRAO`); com outro `APP_URL`, e o proprio `APP_URL` (`redirectUriDe` em
-  `src/routes/public.ts`). Telas: o login pergunta `POST /api/v1/public/sso/iniciar` (`entrarComSso`, `frontend/src/globals.js`) e a equipe configura SSO, SCIM e politica em `frontend/src/views/seguranca-projeto.js`. So o redirecionamento final (`/#sso_token=`, `/#sso_erro=`) e absoluto no `appUrl`. **MCP:** o recurso e `RECURSO_MCP`
-  (`https://niso.ness.com.br/mcp`) e `hostsPermitidosMcp` aceita `niso` alem do host do `appUrl`. **Volta atras:** `APP_URL`
+  `src/routes/public.ts`). Telas: o login pergunta `POST /api/v1/public/sso/iniciar` (`entrarComSso`, `frontend/src/globals.js`) e a equipe configura SSO, SCIM e politica em `frontend/src/views/seguranca-projeto.js`. So o redirecionamento final (`/#sso_token=`, `/#sso_erro=`) e absoluto no `appUrl`. **MCP:** o recurso anunciado e `RECURSO_MCP`
+  (`https://n360.ness.com.br/mcp`); o `niso` segue como recurso LEGADO (`RECURSO_MCP_LEGADO`, `https://niso.ness.com.br/mcp`) para os
+  conectores ja emitidos. Sao DOIS `OAuthProvider` (`provider`, `providerLegado`, `src/index.ts`) sobre o mesmo `OAUTH_KV`, escolhidos pelo
+  host da requisicao (`providerDoHost`): a biblioteca prende cada token a um recurso so (RFC 8707) e o provider de modo unico aceita um so.
+  Token do niso vale so no niso; o do n360, so no n360. Nunca remova o legado nem redirecione o `/mcp` do niso. `hostsPermitidosMcp` aceita os dois hosts.
+  Cobertura por modulo e plano da migracao: `docs/agente/mcp-cobertura-e-migracao.md`. **Volta atras:** `APP_URL`
   de volta para `niso` (o Worker e o frontend deixam de redirecionar: o host do `APP_URL` nunca redireciona, e o frontend le o
   `app_url` do `/health`). Sem dado nem migration; o widget do Turnstile precisa ter os dois hostnames.
 - **Nomes padronizados**: `normalizarNome` (`src/services/nomes.ts`) roda ao gravar parte, departamento e ativo (esquemas em `src/schemas/nucleo.ts` e os gravadores que os contornam: `partes.ts`, `vendors.ts`, `encarregado-pessoa.ts`, `importacao.ts`, `itens.ts`). Gravador novo de nome passa por ela. O que ja estava gravado se arruma em Partes > Mais > Padronizar nomes (`src/services/padronizar-nomes.ts`; o agente usa `niso_padronizar_nomes`); nada e unido sozinho. A duplicata de parte ou item se mescla em Padronizar nomes (`POST /projects/:id/mesclar`, `src/services/mesclar.ts`: previa sem `confirmar`, uma transacao, duplicado inativo, trilha `cadastro.mesclado` so com ids; fora do agente).
@@ -819,8 +823,8 @@ Vanilla JS, sem framework, bundle via Vite. Deploy por `wrangler deploy`.
   `src/middleware/agente.ts`; gestao das concessoes em `src/routes/agentes.ts`;
   tabela `agente_concessoes`; KV `OAUTH_KV`. Regra: **so `ROTAS_OAUTH` passam
   pelo `OAuthProvider`** (`src/index.ts`) — o resto continua no Hono. KV
-  `OAUTH_KV` (id `fc8dfff4…`) criado em 2026-09-29 e declarado no `wrangler.jsonc`. Recurso fixo em
-  `niso.ness.com.br` (`RECURSO_MCP`, nao segue o `APP_URL`). Clientes: Claude Code verificado em producao (30/09/2026); Cursor,
+  `OAUTH_KV` (id `fc8dfff4…`) criado em 2026-09-29 e declarado no `wrangler.jsonc`. Recurso novo
+  `n360.ness.com.br` (`RECURSO_MCP`, nao segue o `APP_URL`); o `niso` segue como `RECURSO_MCP_LEGADO` (ver URL canonica). Clientes: Claude Code verificado em producao (30/09/2026); Cursor,
   Codex e Antigravity seguem "A confirmar" na tela Conectar agente (ver CHANGELOG).
   **O agente decide como o consultor (spec `docs/superpowers/specs/2026-10-23-agente-decide-como-consultor-design.md`).** O catalogo das decisoes
   (13 ferramentas, 44 acoes; `grep -cE "^\s+\{ ferramenta: 'niso_" src/middleware/decisoes-agente.ts` conta as entradas de `DECISOES`, 2026-11-23: 44) e `src/middleware/decisoes-agente.ts`; `src/mcp/servidor.ts` gera as ferramentas dele (`DECISAO_FERRAMENTAS`) so para o papel consultor. A porta e

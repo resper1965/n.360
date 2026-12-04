@@ -1,9 +1,9 @@
 import { S } from '../state.js';
 import { escapeHTML, renderEmptyState, tituloDaTela } from '../ui.js';
 
-// O endereço segue em niso.ness.com.br de propósito: o recurso OAuth do MCP é preso a ele no servidor (RECURSO_MCP, src/config/url.ts)
-// e trocar aqui derrubaria os conectores. Mudar o domínio é decisão de servidor, fora da Etapa 5b.
-const URL_MCP = 'https://niso.ness.com.br/mcp';
+// O endereço novo é o do n.360. O niso (https://niso.ness.com.br/mcp) segue respondendo no servidor (RECURSO_MCP_LEGADO,
+// src/config/url.ts) para os conectores já emitidos; quem já conectou por ele não precisa refazer nada.
+const URL_MCP = 'https://n360.ness.com.br/mcp';
 
 // aConfirmar: só o Claude Code foi exercitado contra a produção (30/09/2026). Os outros têm
 // a configuração, mas o login OAuth deles não foi visto funcionar: não prometer o que não se viu.
@@ -150,7 +150,7 @@ function desenhar() {
                 <h2 class="ca-titulo">O que o agente ${escapeHTML(papelAtual.nome)} faz</h2>
                 ${seletorPapel}
                 <div class="ca-alcance" id="alcance-papel" role="tabpanel" aria-labelledby="papel-${papelAtual.id}">${alcance}</div>
-                <p class="ca-rodape">O MCP remoto só funciona em niso.ness.com.br. O administrador do cliente vê este acesso em Governança e pode revogá-lo; ele também cai quando você troca a senha ou sai da governança do projeto.</p>
+                <p class="ca-rodape">O MCP remoto responde em n360.ness.com.br. Conector já criado com o endereço antigo (niso.ness.com.br) continua funcionando. O administrador do cliente vê este acesso em Governança e pode revogá-lo; ele também cai quando você troca a senha ou sai da governança do projeto.</p>
             </aside>
         </div>`;
 }

@@ -5,7 +5,7 @@ import { concessaoValida, CABECALHO_CONFIRMADO, type PropsAgente, type PapelAgen
 import { DECISOES, FERRAMENTAS_DE_DECISAO, parametrosDe, CABECALHO_FERRAMENTA, CABECALHO_MOTIVO, MOTIVO_MAX, type FerramentaDecisao } from '../middleware/decisoes-agente';
 import { INSTRUCOES, INSTRUCOES_AUDITOR, montarContexto } from './contexto';
 import { SKILLS } from './skills-gerado';
-import { appUrl, RECURSO_MCP } from '../config/url';
+import { appUrl, RECURSO_MCP, RECURSO_MCP_LEGADO } from '../config/url';
 import { ehComercial } from '../helpers';
 
 type FetchHono = (r: Request, e: any, c?: any) => Response | Promise<Response>;
@@ -471,12 +471,12 @@ export async function handlerMcp(req: Request, env: any, ctx: any, fetchHono: Fe
 }
 
 /**
- * Hosts aceitos pelo /mcp (proteção contra DNS rebinding): o do `APP_URL` e o do recurso OAuth
- * (`RECURSO_MCP`, o niso), onde os conectores já emitidos chamam. Os legados redirecionam antes de
+ * Hosts aceitos pelo /mcp (proteção contra DNS rebinding): o do `APP_URL`, o do recurso OAuth
+ * (`RECURSO_MCP`, n360) e o do legado (`RECURSO_MCP_LEGADO`, o niso), onde os conectores já emitidos chamam. Os legados redirecionam antes de
  * chegar aqui. Loopback só fora de produção — o dev local roda com ENVIRONMENT=production
  * (wrangler.jsonc) e, para testar o MCP em localhost, usa `--var ENVIRONMENT:development`.
  */
 export const hostsPermitidosMcp = (env: { APP_URL?: string; ENVIRONMENT?: string }) => [
-  ...new Set([new URL(appUrl(env)).hostname, new URL(RECURSO_MCP).hostname]),
+  ...new Set([new URL(appUrl(env)).hostname, new URL(RECURSO_MCP).hostname, new URL(RECURSO_MCP_LEGADO).hostname]),
   ...(env.ENVIRONMENT === 'production' ? [] : ['localhost', '127.0.0.1']),
 ];

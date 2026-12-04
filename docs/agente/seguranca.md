@@ -182,6 +182,14 @@ status de ciclo de vida do tratamento (`PUT /ropa/:id` com `Under Review`, `Acti
 
 ---
 
+### Endereço do MCP e recursos OAuth (migração niso para n360)
+
+O token do agente é preso a UM recurso (RFC 8707): `https://n360.ness.com.br/mcp` (`RECURSO_MCP`, o anunciado) ou `https://niso.ness.com.br/mcp`
+(`RECURSO_MCP_LEGADO`, dos conectores já emitidos). Dois `OAuthProvider` sobre o mesmo `OAUTH_KV`, escolhidos pelo host (`providerDoHost`,
+`src/index.ts`). Token de um recurso é recusado (401) no host do outro, e `resource` desconhecido ou do outro host é recusado na autorização e na
+troca do código (`invalid_target`). `hostsPermitidosMcp` (DNS rebinding) aceita os dois hosts. Nada muda em papel, concessão ou alcance. Testes:
+`test/mcp-dominio.test.ts`, `test/url-canonica.test.ts`.
+
 ## Limites conhecidos
 
 Documentar o que **não** é garantia é parte da segurança. Foi isso que a revisão
