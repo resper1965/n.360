@@ -21,17 +21,19 @@ const job = (nome: string) => {
   const linhas = bloco('jobs').split('\n');
   const ini = linhas.findIndex((l) => l === `  ${nome}:`);
   expect(ini, `job ${nome}`).toBeGreaterThanOrEqual(0);
-  const fim = linhas.findIndex((l, i) => i > ini && /^  [a-z]+:$/.test(l));
+  const fim = linhas.findIndex((l, i) => i > ini && /^  [a-z0-9-]+:$/.test(l));
   return linhas.slice(ini + 1, fim < 0 ? undefined : fim).join('\n') + '\n';
 };
-const NOMES = ['pendente', 'gate', 'status'];
+const NOMES = ['pendente', 'escopo', 'tipos-e-build', 'frontend', 'backend', 'e2e', 'status'];
+const EXECUTAM = ['tipos-e-build', 'frontend', 'backend', 'e2e']; // rodam codigo do PR: sem token com escrita
+const PESADOS = ['frontend', 'backend', 'e2e'];
 
 describe('gate.yml', () => {
-  it('encontrou os arquivos e os tres jobs', () => {
+  it('encontrou os arquivos e os sete jobs', () => {
     expect(gate.length).toBeGreaterThan(100);
     expect(gateSh.length).toBeGreaterThan(100);
     for (const n of NOMES) expect(job(n).length).toBeGreaterThan(20);
-    expect([...bloco('jobs').matchAll(/^  ([a-z]+):\n/gm)].map((m) => m[1])).toEqual(NOMES);
+    expect([...bloco('jobs').matchAll(/^  ([a-z0-9-]+):\n/gm)].map((m) => m[1])).toEqual(NOMES);
   });
 
   it('o unico gatilho e pull_request para a main (sem pull_request_target)', () => {
@@ -53,16 +55,23 @@ describe('gate.yml', () => {
     }
   });
 
-  it('o job status roda mesmo com o gate reprovado, mas nao quando cancelado', () => {
-    expect(job('status')).toMatch(/needs: gate/);
-    expect(job('status')).toMatch(/if: \$\{\{ !cancelled\(\) &&.* \}\}$/m);
-    expect(job('status')).not.toMatch(/always\(\)/);
+  it('status depende de todos os jobs e roda mesmo com falha, mas nao quando cancelado', () => {
+    const st = job('status');
+    const needs = /needs: \[([^\]]*)\]/.exec(st)?.[1].split(',').map((x) => x.trim());
+    expect(needs).toEqual(NOMES.filter((n) => n !== 'status'));
+    expect(st).toMatch(/if: \$\{\{ !cancelled\(\) &&.* \}\}$/m);
+    expect(st).not.toMatch(/always\(\)/);
+    // so documentacao: os pesados podem ficar skipped; o resto exige success
+    expect(st).toMatch(/SO_DOC.*= "true".*= "skipped"/);
   });
 
   it('permissao padrao so le; statuses write apenas em pendente e status', () => {
     expect(bloco('permissions').trim()).toBe('contents: read');
-    expect(job('gate')).not.toMatch(/statuses:/);
-    expect(job('gate')).toMatch(/permissions:\s*\n\s+contents: read\s*\n/);
+    for (const n of EXECUTAM) {
+      expect(job(n), n).not.toMatch(/statuses:/);
+      expect(job(n), n).toMatch(/permissions:\s*\n\s+contents: read\s*\n/);
+    }
+    expect(job('escopo')).not.toMatch(/statuses:|contents: write/);
     for (const n of ['pendente', 'status']) {
       const perms = /permissions:\s*\n((?:\s+\w[\w-]*: \w+\s*\n)+)/.exec(job(n))?.[1].split('\n').map((l) => l.trim()).filter(Boolean);
       expect(perms, n).toEqual(['statuses: write']);
@@ -70,19 +79,60 @@ describe('gate.yml', () => {
     expect(semComentario).not.toMatch(/secrets\./);
   });
 
-  it('o job gate nao tem token nem grava status; pendente e status nao fazem checkout', () => {
-    const g = job('gate');
-    expect(g).not.toMatch(/GH_TOKEN|github\.token|GITHUB_TOKEN|gh api/);
-    expect(g).toMatch(/GATE_SEM_STATUS: '1'/);
-    expect(g).toMatch(/bash scripts\/ci\/gate\.sh/);
-    expect(g).toMatch(/ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
-    expect(g).toMatch(/persist-credentials: false/);
-    expect(g).toMatch(/timeout-minutes: 60/);
+  it('os jobs que rodam codigo nao tem token nem gravam status; pendente e status nao fazem checkout', () => {
+    for (const n of EXECUTAM) {
+      const g = job(n);
+      expect(g, n).not.toMatch(/GH_TOKEN|github\.token|GITHUB_TOKEN|gh api/);
+      expect(g, n).toMatch(/GATE_SEM_STATUS: '1'/);
+      expect(g, n).toMatch(new RegExp(`GATE_PASSO: ${n}\\n`));
+      expect(g, n).toMatch(/bash scripts\/ci\/gate\.sh/);
+      expect(g, n).toMatch(/ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
+      expect(g, n).toMatch(/persist-credentials: false/);
+      expect(g, n).toMatch(/timeout-minutes: \d+/);
+    }
     for (const n of ['pendente', 'status']) {
       expect(job(n), n).not.toMatch(/\buses:|npm ci|scripts\/ci\/gate/);
       expect(job(n), n).toMatch(/statuses\/\$HEAD_SHA/);
       expect(job(n), n).toMatch(/HEAD_SHA: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
     }
+  });
+
+  it('backend roda em matriz de 4 fatias que somam a suite (1/4 a 4/4)', () => {
+    const b = job('backend');
+    expect(b).toMatch(/fail-fast: false/);
+    expect(b).toMatch(/shard: \[1, 2, 3, 4\]/);
+    expect(b).toMatch(/GATE_SHARD: \$\{\{ matrix\.shard \}\}\/4/);
+    expect(gateSh).toMatch(/\$\{GATE_SHARD:\+--shard=\$GATE_SHARD\}/);
+    expect(gateSh).toMatch(/case "\$\{GATE_SHARD:-1\/1\}" in 1\/\*\)/); // o teste de desempenho roda so na fatia 1
+  });
+
+  it('gate.sh: GATE_PASSO escolhe os grupos; sem ela roda tudo e grava status', () => {
+    expect(gateSh).toMatch(/quer\(\) \{ \[ -z "\$\{GATE_PASSO:-\}" \]/);
+    for (const n of ['tipos-e-build', 'frontend', 'backend', 'e2e']) expect(gateSh).toMatch(new RegExp(`quer ${n}`));
+    expect(gateSh).toMatch(/\[ -n "\$\{GATE_PASSO:-\}" \] && return 0/); // passo isolado nunca marca o commit
+  });
+
+  it('escopo lista os arquivos pela API sem checkout, e os pesados dependem da saida dele', () => {
+    const e = job('escopo');
+    expect(e).not.toMatch(/\buses:|npm ci|scripts\/ci\/gate/);
+    expect(e).toMatch(/gh api --paginate "repos\/\$GITHUB_REPOSITORY\/pulls\/\$PR\/files"/);
+    expect(e).toMatch(/grep -qvE '\^docs\/\(superpowers\|auditoria-ux\)\/\|\^\(AGENTS\|CHANGELOG\|README\)\\\.md\$'/);
+    expect(e).toMatch(/so_doc: \$\{\{ steps\.lista\.outputs\.so_doc \}\}/);
+    for (const n of EXECUTAM) expect(job(n), n).toMatch(/needs: escopo\n/);
+    for (const n of PESADOS) expect(job(n), n).toMatch(/if: .*needs\.escopo\.outputs\.so_doc != 'true'/);
+    expect(job('tipos-e-build')).not.toMatch(/so_doc/); // tipos e build rodam sempre
+  });
+
+  it('cache do npm (tres lockfiles) e do navegador do Playwright (chave pela versao)', () => {
+    for (const n of EXECUTAM) {
+      const j = job(n);
+      expect(j, n).toMatch(/cache: npm/);
+      for (const l of ['package-lock.json', 'frontend/package-lock.json', 'mcp-server-niso/package-lock.json']) expect(j, n).toContain(`            ${l}\n`);
+    }
+    const e = job('e2e');
+    expect(e).toMatch(/path: ~\/\.cache\/ms-playwright/);
+    expect(e).toMatch(/key: playwright-\$\{\{ runner\.os \}\}-\$\{\{ steps\.pw\.outputs\.versao \}\}/);
+    expect(e).toMatch(/frontend\/package-lock\.json'\)\.packages\['node_modules\/playwright-core'\]\.version/);
   });
 
   it('cancela a execucao antiga do mesmo PR', () => {

@@ -61,7 +61,7 @@ function blocoIncisos(tipo, itens, editavel, bloqueado) {
     const t = TIPOS[tipo];
     const corpo = itens.length
         ? `<ul class="at-lista">${itens.map((x) => linhaInciso(tipo, x, editavel)).join('')}</ul>`
-        : renderEmptyState({ titulo: 'Nenhum inciso registrado.', texto: bloqueado ? 'Marcado como Não Aplicável.' : t.explica, compacto: true });
+        : renderEmptyState({ nivel: 3, titulo: 'Nenhum inciso registrado.', texto: bloqueado ? 'Marcado como Não Aplicável.' : t.explica, compacto: true });
     return corpo + (editavel ? `<div class="at-acoes mt-3"><button type="button" class="btn btn-sm" data-action="atBaseAdicionar" data-args='${args(tipo)}' ${bloqueado ? 'disabled' : ''}>+ Adicionar Inciso</button></div>` : '');
 }
 
@@ -89,7 +89,7 @@ function desenhar() {
                 <span class="d-flex items-center flex-wrap gap-2"><span class="t-2">Finalidade: ${escapeHTML(g.finalidade)}</span>${ed ? `
                 <button type="button" class="btn btn-sm" data-action="atBaseFinalidade" data-args='${args('gdpr', g.base)}' aria-label="${escapeHTML(`Editar a finalidade de ${g.rotulo}`)}">Editar finalidade</button>
                 <button type="button" class="btn btn-sm btn-ghost t-perigo" data-action="atBaseRemover" data-args='${args('gdpr', g.base)}' aria-label="${escapeHTML(`Remover ${g.rotulo}`)}">Remover</button>` : ''}</span></li>`).join('')}</ul>`
-        : renderEmptyState({ titulo: 'Nenhuma base do GDPR registrada.', texto: 'Só se aplica quando a atividade trata dados de pessoas na União Europeia.', compacto: true })}
+        : renderEmptyState({ nivel: 3, titulo: 'Nenhuma base do GDPR registrada.', texto: 'Só se aplica quando a atividade trata dados de pessoas na União Europeia.', compacto: true })}
             ${ed ? '<div class="at-acoes mt-3"><button type="button" class="btn btn-sm" data-action="atBaseAdicionar" data-args=\'["gdpr"]\'>+ Base Legal</button></div>' : ''}</section>
         ${dados.lia_exigida ? `<section aria-labelledby="at-base-lia-t" class="d-flex flex-col gap-2"><h3 class="at-sub" id="at-base-lia-t">LIA (teste de legítimo interesse)</h3>
             <p class="at-nota">A base é legítimo interesse: a LIA é exigida.</p><div class="at-acoes"><button type="button" class="btn btn-sm" data-action="abrirLia" data-args='${args(ctx.projectId, ctx.ropaId)}'>${E.lia ? 'Abrir a LIA com as 12 perguntas' : 'Responder às 12 perguntas da LIA'}</button></div>${ed ? formularioLia(E.lia, ctx.projectId, ctx.ropaId, false) : `<p class="at-nota">${escapeHTML((E.lia && E.lia.finalidade_legitima) || 'LIA ainda não preenchida.')}</p>`}</section>` : ''}
@@ -183,7 +183,7 @@ window.atBaseAdicionar = function (tipo) {
             ${usado ? 'checked disabled aria-disabled="true"' : 'data-action-change="atBaseMarcou"'}>
             <span class="re-opcao-texto${usado ? ' t-faint' : ''}"><strong>${escapeHTML(o.rotulo)}</strong>${tipo === 'gdpr' ? '' : ` ${escapeHTML(o.texto)}`}${tipo === 'gdpr' ? `<br>${escapeHTML(o.texto)}` : ''}${usado ? ' (já usado)' : ''}</span></label>`;
     }).join('')}</fieldset>`
-        : renderEmptyState({ titulo: 'O catálogo de incisos não foi carregado.', texto: 'Feche e tente de novo; se continuar, avise o suporte da ness.', compacto: true });
+        : renderEmptyState({ nivel: 3, titulo: 'O catálogo de incisos não foi carregado.', texto: 'Feche e tente de novo; se continuar, avise o suporte da ness.', compacto: true });
     openModal(`<h2 class="modal-title" id="at-base-modal-t">${escapeHTML(titulo)}</h2>
         <form id="at-base-form" data-action-submit="atBaseGravar" data-args='${args(tipo)}' data-prevent novalidate class="d-flex flex-col gap-3">
             ${falta.length ? `<p class="at-nota t-aviso" role="status">Antes de adicionar, preencha a finalidade de: ${escapeHTML(falta.map((x) => x.referencia || x.rotulo).join(', '))}.</p>` : ''}

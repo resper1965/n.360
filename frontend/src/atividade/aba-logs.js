@@ -18,8 +18,8 @@ export async function montar(painel, ctx) {
     const { projectId: pid, ropaId: rid } = ctx;
     const buscar = (antes) => api('GET', `${url(pid, rid, '/logs')}?limite=${LIMITE}${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`).then(lista);
     let linhas;
-    try { linhas = await buscar(); } catch (e) { painel.innerHTML = renderEmptyState({ titulo: 'Não foi possível carregar os registros', texto: (e && e.message) || 'Tente de novo em instantes.' }); return; }
-    if (!linhas.length) { painel.innerHTML = renderEmptyState({ titulo: 'Nenhum registro ainda.', texto: 'Cada alteração feita nas abas desta atividade passa a aparecer aqui.' }); return; }
+    try { linhas = await buscar(); } catch (e) { painel.innerHTML = renderEmptyState({ nivel: 3, titulo: 'Não foi possível carregar os registros', texto: (e && e.message) || 'Tente de novo em instantes.' }); return; }
+    if (!linhas.length) { painel.innerHTML = renderEmptyState({ nivel: 3, titulo: 'Nenhum registro ainda.', texto: 'Cada alteração feita nas abas desta atividade passa a aparecer aqui.' }); return; }
     painel.innerHTML = `<div class="at-aba-corpo"><ul class="at-lista-itens" id="at-logs">${linhas.map(cartao).join('')}</ul>
         <div class="at-acoes"><button type="button" class="btn btn-sm" id="at-logs-mais"${linhas.length < LIMITE ? ' hidden' : ''}>Carregar mais</button></div></div>`;
     const mais = painel.querySelector('#at-logs-mais');

@@ -1,5 +1,6 @@
 import { S } from './state.js';
-import { produtoAtual, TELAS_DO_HUB, moduloPara, enderecoNoModulo, aliasDaTela, irPara, abrirGrupo, limparFichaDoEndereco, atualizarSeletorDeModulo } from './produto.js';
+import { renderCarregando, falhaDeCarga } from './ui.js';
+import { produtoAtual, TELAS_DO_HUB, moduloPara, enderecoNoModulo, aliasDaTela, irPara, semAcesso, abrirGrupo, limparFichaDoEndereco, atualizarSeletorDeModulo } from './produto.js';
 
 /** Telas da área comercial: somem com o interruptor desligado (o servidor responde 404 às rotas delas). */
 export const TELAS_COMERCIAIS = ['comercial', 'leads', 'assessments', 'assessment-detail', 'proposals', 'catalogo', 'config-comercial', 'settings'];
@@ -85,81 +86,105 @@ export     function navigate(view, data) {
         render();
     }
 
+    // Desenha a tela atual. Aqui, e só aqui, vivem os estados que toda tela tem: ao TROCAR de tela o conteúdo antigo dá lugar a um
+    // skeleton (a view que espera a API não fica com a tela anterior nem em branco) e a exceção que a view deixou escapar vira o
+    // erro com "Tentar de novo". Refazer a mesma tela (depois de salvar) não apaga nada: sem piscar, sem perder rolagem nem foco.
+    let telaDesenhada = null;
+    let desenho = 0;
     export function render() {
         const c = document.getElementById('content');
         const h = document.getElementById('header-title');
         const a = document.getElementById('header-actions');
-        
-        // Entradas: o painel (views/painel.js) no n.360 (inicio), no n.iso (dashboard) e no n.privacy (encarregado).
-        if (S.view === 'inicio') renderInicio(c, h, a);
-        else if (S.view === 'dashboard') renderDashboard(c, h, a);
-        else if (S.view === 'comercial') renderComercial(c, h, a);
-        else if (S.view === 'leads') renderLeads(c, h, a);
-        else if (S.view === 'assessments') renderAssessments(c, h, a);
-        else if (S.view === 'proposals') renderPropostas(c, h, a);  // o fluxo antigo (renderProposals) saiu na fatia 4
-        else if (S.view === 'projects') renderProjects(c, h, a);
-        else if (S.view === 'assets') renderAssets(c, h, a);
-        else if (S.view === 'metrics') renderMetrics(c, h, a);
-        else if (S.view === 'audit-trail') renderAuditTrail(c, h, a);
-        else if (S.view === 'acknowledgments') renderAcknowledgments(c, h, a);
-        else if (S.view === 'risks') renderRisks(c, h, a);
-        else if (S.view === 'vendors') renderVendors(c, h, a);
-        else if (S.view === 'partes') renderPartes(c, h, a);
-        else if (S.view === 'areas') renderAreas(c, h, a);
-        else if (S.view === 'sistemas') renderSistemas(c, h, a);
-        else if (S.view === 'documentos') renderDocumentos(c, h, a);
-        else if (S.view === 'politica') renderPolitica(c, h, a);
-        else if (S.view === 'organizar-politicas') renderOrganizarPoliticas(c, h, a);
-        else if (S.view === 'documentos-arquivo') renderDocumentosArquivo(c, h, a);
-        else if (S.view === 'requisitos') renderRequisitos(c, h, a);
-        else if (S.view === 'referencia-juridica') renderReferenciaJuridica(c, h, a);
-        else if (S.view === 'terceiros') renderTerceiros(c, h, a);
-        else if (S.view === 'terceiro') renderTerceiro(c, h, a);
-        else if (S.view === 'avaliacoes-terceiros') renderAvaliacoesTerceiros(c, h, a);
-        else if (S.view === 'questionarios-fornecedor') window.renderQuestionariosFornecedor(c, h, a);
-        else if (S.view === 'modelos-fornecedor') window.renderModelosFornecedor(c, h, a);
-        else if (S.view === 'titulares') renderTitulares(c, h, a);
-        else if (S.view === 'dados-titular') renderDadosTitular(c, h, a);
-        else if (S.view === 'parceiros') renderParceiros(c, h, a);
-        else if (S.view === 'empresas') renderEmpresas(c, h, a);
-        else if (S.view === 'mapa-de-risco') renderMapaDeRisco(c, h, a);
-        else if (S.view === 'gaps') renderGaps(c, h, a);
-        else if (S.view === 'lia') renderLia(c, h, a);
-        else if (S.view === 'ot') renderOt(c, h, a);
-        else if (S.view === 'titular') renderTitular(c, h, a);
-        else if (S.view === 'encarregado') renderEncarregado(c, h, a);
-        else if (S.view === 'importacao') renderImportacao(c, h, a);
-        else if (S.view === 'training') renderTraining(c, h, a);
-        else if (S.view === 'ropa') renderROPA(c, h, a);
-        else if (S.view === 'ropa-atividade') renderAtividade(c, h, a);
-        else if (S.view === 'dpia') renderDPIA(c, h, a);
-        else if (S.view === 'ripd-ficha') renderRipdFicha(c, h, a);
-        else if (S.view === 'lia-ficha') renderLiaFicha(c, h, a);
-        else if (S.view === 'incidente-ficha') window.renderIncidenteFicha(c, h, a);
-        else if (S.view === 'audits') renderAudits(c, h, a);
-        else if (S.view === 'capa') renderCAPA(c, h, a);
-        else if (S.view === 'evidence') renderEvidence(c, h, a);
-        else if (S.view === 'controls') renderControls(c, h, a);
-        else if (S.view === 'governance') renderGovernance(c, h, a);
-        else if (S.view === 'ai-chat') renderAIChat(c, h, a);
-        else if (S.view === 'settings') renderSettings(c, h, a);
-        else if (S.view === 'meus-pedidos') renderMeusPedidos(c, h, a);
-        else if (S.view === 'users') renderUsers(c, h, a);
-        else if (S.view === 'api-keys') renderApiKeys(c, h, a);
-        else if (S.view === 'conectar-agente') renderConectarAgente(c, h, a);
-        else if (S.view === 'seguranca-projeto') renderSegurancaProjeto(c, h, a);
-        else if (S.view === 'catalogo') renderCatalogo(c, h, a);
-        else if (S.view === 'config-comercial' || S.view === 'identidade-org') renderConfigComercial(c, h, a);
-        else if (S.view === 'organizacoes') renderOrganizacoes(c, h, a);
-        else if (S.view === 'assessment-detail') renderAssessmentDetail(c, h, a);
-        else if (S.view === 'project-detail') renderProjectDetail(c, h, a);
-        else if (S.view === 'soa') renderSoA(c, h, a);
-        else if (S.view === 'stakeholders') renderStakeholders(c, h, a);
-        else if (S.view === 'context') renderContext(c, h, a);
-        else if (S.view === 'audit-execution') renderAuditExecution(c, h, a);
-        else if (S.view === 'management-review') renderManagementReview(c, h, a);
+        const minha = ++desenho;
+        const retomada = !!c?.querySelector(':scope > .error-state');
+        if (S.view !== telaDesenhada || retomada) {
+            telaDesenhada = S.view;
+            if (c) { c.innerHTML = renderCarregando(); if (retomada) { c.tabIndex = -1; c.focus({ preventScroll: true }); } } // o botão saiu do DOM: o foco não cai no body
+        }
+        const falhou = (e) => { if (minha === desenho && c) falhaDeCarga(c, a, 'Não foi possível carregar esta tela.', e); };
+        try {
+            const r = desenharTela(c, h, a);
+            if (r === SEM_VIEW) falhou(new Error(`sem view para a tela ${S.view}`)); // nome sem view: erro com saída, nunca skeleton nem tela em branco
+            else Promise.resolve(r).catch(falhou);
+        } catch (e) { falhou(e); }
         updateActiveProjectWidget();
         updateHeaderUser();
+    }
+
+    const SEM_VIEW = Symbol('sem-view');
+
+    function desenharTela(c, h, a) {
+        
+        // Entradas: o painel (views/painel.js) no n.360 (inicio), no n.iso (dashboard) e no n.privacy (encarregado).
+        if (S.view === 'inicio') return renderInicio(c, h, a);
+        else if (S.view === 'dashboard') return renderDashboard(c, h, a);
+        else if (S.view === 'comercial') return renderComercial(c, h, a);
+        else if (S.view === 'leads') return renderLeads(c, h, a);
+        else if (S.view === 'assessments') return renderAssessments(c, h, a);
+        else if (S.view === 'proposals') return renderPropostas(c, h, a);  // o fluxo antigo (renderProposals) saiu na fatia 4
+        else if (S.view === 'projects') return renderProjects(c, h, a);
+        else if (S.view === 'assets') return renderAssets(c, h, a);
+        else if (S.view === 'metrics') return renderMetrics(c, h, a);
+        else if (S.view === 'audit-trail') return renderAuditTrail(c, h, a);
+        else if (S.view === 'acknowledgments') return renderAcknowledgments(c, h, a);
+        else if (S.view === 'risks') return renderRisks(c, h, a);
+        else if (S.view === 'vendors') return renderVendors(c, h, a);
+        else if (S.view === 'partes') return renderPartes(c, h, a);
+        else if (S.view === 'areas') return renderAreas(c, h, a);
+        else if (S.view === 'sistemas') return renderSistemas(c, h, a);
+        else if (S.view === 'documentos') return renderDocumentos(c, h, a);
+        else if (S.view === 'politica') return renderPolitica(c, h, a);
+        else if (S.view === 'organizar-politicas') return renderOrganizarPoliticas(c, h, a);
+        else if (S.view === 'documentos-arquivo') return renderDocumentosArquivo(c, h, a);
+        else if (S.view === 'requisitos') return renderRequisitos(c, h, a);
+        else if (S.view === 'referencia-juridica') return renderReferenciaJuridica(c, h, a);
+        else if (S.view === 'terceiros') return renderTerceiros(c, h, a);
+        else if (S.view === 'terceiro') return renderTerceiro(c, h, a);
+        else if (S.view === 'avaliacoes-terceiros') return renderAvaliacoesTerceiros(c, h, a);
+        else if (S.view === 'questionarios-fornecedor') return window.renderQuestionariosFornecedor(c, h, a);
+        else if (S.view === 'modelos-fornecedor') return window.renderModelosFornecedor(c, h, a);
+        else if (S.view === 'titulares') return renderTitulares(c, h, a);
+        else if (S.view === 'dados-titular') return renderDadosTitular(c, h, a);
+        else if (S.view === 'parceiros') return renderParceiros(c, h, a);
+        else if (S.view === 'empresas') return renderEmpresas(c, h, a);
+        else if (S.view === 'mapa-de-risco') return renderMapaDeRisco(c, h, a);
+        else if (S.view === 'gaps') return renderGaps(c, h, a);
+        else if (S.view === 'lia') return renderLia(c, h, a);
+        else if (S.view === 'ot') return renderOt(c, h, a);
+        else if (S.view === 'titular') return renderTitular(c, h, a);
+        else if (S.view === 'encarregado') return renderEncarregado(c, h, a);
+        else if (S.view === 'importacao') return renderImportacao(c, h, a);
+        else if (S.view === 'training') return renderTraining(c, h, a);
+        else if (S.view === 'ropa') return renderROPA(c, h, a);
+        else if (S.view === 'ropa-atividade') return renderAtividade(c, h, a);
+        else if (S.view === 'dpia') return renderDPIA(c, h, a);
+        else if (S.view === 'ripd-ficha') return renderRipdFicha(c, h, a);
+        else if (S.view === 'lia-ficha') return renderLiaFicha(c, h, a);
+        else if (S.view === 'incidente-ficha') return window.renderIncidenteFicha(c, h, a);
+        else if (S.view === 'audits') return renderAudits(c, h, a);
+        else if (S.view === 'capa') return renderCAPA(c, h, a);
+        else if (S.view === 'evidence') return renderEvidence(c, h, a);
+        else if (S.view === 'controls') return renderControls(c, h, a);
+        else if (S.view === 'governance') return renderGovernance(c, h, a);
+        else if (S.view === 'ai-chat') return renderAIChat(c, h, a);
+        else if (S.view === 'settings') return renderSettings(c, h, a);
+        else if (S.view === 'sem-acesso-produto') return semAcesso(c);
+        else if (S.view === 'meus-pedidos') return renderMeusPedidos(c, h, a);
+        else if (S.view === 'users') return renderUsers(c, h, a);
+        else if (S.view === 'api-keys') return renderApiKeys(c, h, a);
+        else if (S.view === 'conectar-agente') return renderConectarAgente(c, h, a);
+        else if (S.view === 'seguranca-projeto') return renderSegurancaProjeto(c, h, a);
+        else if (S.view === 'catalogo') return renderCatalogo(c, h, a);
+        else if (S.view === 'config-comercial' || S.view === 'identidade-org') return renderConfigComercial(c, h, a);
+        else if (S.view === 'organizacoes') return renderOrganizacoes(c, h, a);
+        else if (S.view === 'assessment-detail') return renderAssessmentDetail(c, h, a);
+        else if (S.view === 'project-detail') return renderProjectDetail(c, h, a);
+        else if (S.view === 'soa') return renderSoA(c, h, a);
+        else if (S.view === 'stakeholders') return renderStakeholders(c, h, a);
+        else if (S.view === 'context') return renderContext(c, h, a);
+        else if (S.view === 'audit-execution') return renderAuditExecution(c, h, a);
+        else if (S.view === 'management-review') return renderManagementReview(c, h, a);
+        return SEM_VIEW;
     }
 
 window.navigate = navigate;

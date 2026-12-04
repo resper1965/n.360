@@ -410,7 +410,7 @@ describe('início do n.360', () => {
             S.user = { id: 'u1', role: 'consultoria_admin' };
             const f = servir({});
             await abrir('n360');
-            expect(el('c').querySelector('h3').textContent).toBe('Nenhum projeto ainda');
+            expect(el('c').querySelector('h2').textContent).toBe('Nenhum projeto ainda');
             const novo = el('c').querySelector('.empty-action [data-action="abrirNovoProjeto"]');
             expect([novo.textContent, novo.className.includes('btn-primary')]).toEqual(['Novo projeto', true]);
             expect(el('h').textContent).toBe('Início');
@@ -425,7 +425,7 @@ describe('início do n.360', () => {
             S.user = { id: 'u2', role: 'org_user' };
             window.ehEquipeNess = () => false;
             await abrir('n360');
-            expect(el('c').querySelector('h3').textContent).toBe('Você ainda não tem acesso a um projeto');
+            expect(el('c').querySelector('h2').textContent).toBe('Você ainda não tem acesso a um projeto');
         });
         it('lista de projetos que falhou não vira "nenhum projeto": erro com "Tentar de novo" que pede a lista outra vez', async () => {
             S.user = { id: 'u1', role: 'consultoria_admin' };

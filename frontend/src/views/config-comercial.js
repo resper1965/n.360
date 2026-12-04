@@ -158,8 +158,7 @@ async function renderConfigComercial(c, h, a) {
     try {
         cfg = await api('GET', '/api/v1/org/config');
     } catch (e) {
-        c.innerHTML = vazioConfig('Não foi possível carregar a configuração', 'Tente de novo; se persistir, avise o suporte.');
-        window.showToast(e.message || 'Erro ao carregar a configuração', 'error');
+        window.falhaDeCarga(c, a, 'Não foi possível carregar a configuração.', e, { escopo: 'org' });
         return;
     }
     // Resposta sem preço/textos (organização sem configuração gravada): estado próprio, não tela quebrada.

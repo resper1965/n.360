@@ -63,7 +63,7 @@ function desenhar() {
     const novo = ed ? '<button type="button" class="btn btn-sm" data-action="atRiscoNovo">+ Registrar Risco</button>' : '';
     R.painel.innerHTML = `<div class="at-impacto"><section aria-labelledby="at-rk-t" class="d-flex flex-col gap-2"><h3 class="at-sub" id="at-rk-t">Riscos da atividade</h3>
         ${renderDataTable(['IDR', 'Motivo', 'Risco', 'Estratégia', 'Risco residual', 'Prazo', 'Ações'], linhas, {
-            emptyState: 'Nenhum risco registrado.',
+            emptyState: 'Nenhum risco registrado.', emptyNivel: 3,
             emptyHint: 'Risco é a chance de algo dar errado com os dados desta atividade e o efeito disso para o titular. Registre o motivo, a probabilidade e o impacto; o nível é calculado.',
             emptyAction: novo })}
         ${R.riscos.length ? `<div class="at-acoes">${novo}</div>` : ''}</section></div>`;

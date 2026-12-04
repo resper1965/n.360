@@ -152,7 +152,7 @@ describe('Gestão de GAPs', () => {
 
     it('a tela está ligada: item só do n.privacy, rota no router, módulo no main', () => {
         expect(html).toContain(`id="nav-gaps" data-action="navigate" data-args='["gaps"]'`);
-        expect(rota).toContain("S.view === 'gaps') renderGaps(");
+        expect(rota).toContain("S.view === 'gaps') return renderGaps(");
         expect(main).toContain("import './views/gaps.js';");
         expect(SO_PRIVACY).toContain('nav-gaps');
         expect(TELAS_DOS_MODULOS).toContain('gaps');
