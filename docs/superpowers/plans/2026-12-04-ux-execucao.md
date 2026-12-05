@@ -29,7 +29,7 @@ Atualize esta tabela no PR de cada etapa (estado, PR, SHA do merge).
 | 5a | Menu por papel e "onde estou" | mergeado | #683 | `17153e1` |
 | 5b | Início e aterrissagem por papel | em PR (branch `claude/ux-etapa-5b-inicio`) | #684 | |
 | 6 | Aceite da proposta e canal do titular | mergeado | #681 | `51272bd` |
-| 7 | Segurança: escrita do leitor e exportação | aguarda aprovação do dono | | |
+| 7 | Segurança: escrita do leitor e exportação | em PR (branch `claude/ux-etapa-7-seguranca`); o merge espera a aprovação do dono | #686 | |
 
 **Já na `main`** (`17153e1`, Etapas 0 a 4, 5a e 6 e P1/P2 mergeadas; o lote abaixo é o da `bba193f`): Onda 0 (#657), E-1 sessão e retorno (#659), PR-31 leitor somente leitura no front (#662), lote de públicas, relatórios e e-mails (#663), lote de CSS e menu do celular conforme o DS 2.5 (#667), workflow do gate (#668).
 

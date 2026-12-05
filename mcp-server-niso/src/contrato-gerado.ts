@@ -77,6 +77,7 @@ export const ROTAS = {
   'POST /api/v1/projects/{projectId}/documentos/{id}/promover': { obrigatorios: ['requisitos', 'titulo'] },
   'POST /api/v1/projects/{projectId}/documentos/{id}/secoes/{n}/gerar': { obrigatorios: [] },
   'POST /api/v1/projects/{projectId}/documentos/{id}/versoes': { obrigatorios: ['texto'] },
+  'POST /api/v1/projects/{projectId}/export': { obrigatorios: ['justificativa'] },
   'POST /api/v1/projects/{projectId}/generate-document': { obrigatorios: ['fields', 'itemId'] },
   'POST /api/v1/projects/{projectId}/homologacoes': { obrigatorios: ['parte_id'] },
   'POST /api/v1/projects/{projectId}/homologacoes/{id}/concluir': { obrigatorios: ['resultado', 'valido_ate'] },

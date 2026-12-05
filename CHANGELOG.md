@@ -12,6 +12,13 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### UX: Etapa 7, segurança da escrita do leitor e da exportação (D-30, D-31)
+
+- **Leitor não aceita risco (7.1):** o leitor (`client`) continua enviando evidência e documento e dando ciência, mas não aceita nem revoga aceite de risco (403 na trava de escrita, que agora só deixa passar o colaborador; `pode_aceitar` e `pode_revogar` falsos para ele e `revogarAceite` recusa no serviço). Chave de API e agente MCP também entram como `client`, mas não são leitor (`ehLeitor` os exclui). Regra única em `src/leitor-escritas.ts`. **Afasta-se do texto de D-30:** o `client` que é DESTINATÁRIO designado de um pedido segue aprovando e recusando (portal do aprovador, Etapa 6); quem não é destinatário não decide pedido, como já era. `test/leitor-escrita.test.ts`.
+- **Front (7.3):** o botão de aceite vem do `pode_aceitar` do servidor, falso para o leitor; o modal do pedido não muda.
+- **Assistente (7.2):** o leitor consulta sem gravar e sem mandar nome da empresa, setor e escopo ao modelo, a menos que marque a caixa que a tela mostra (`com_contexto`). Os outros papéis não mudam.
+- **Exportação do projeto (7.4):** `GET /projects/:id/export` vira `POST` e exige o TOTP dos últimos 10 minutos (o mesmo `semStepUp` do n.ot) e uma justificativa de 10 a 500 caracteres, que vai à trilha (`project.exported`, com IP). Leitor, colaborador, chave de API (inclusive com escrita) e agente não exportam; o agente também está na lista de bloqueio de `agente.ts`. O GET antigo deixa de entregar o arquivo. Entra no teto de 60 por hora das exportações. `docs/portabilidade.md`.
+
 ### MCP do agente: endereço no n.360
 
 - O endereço anunciado e mostrado em Agentes passa a ser `https://n360.ness.com.br/mcp`. O `niso.ness.com.br/mcp` continua respondendo (recurso legado), então tokens e conectores já emitidos não quebram; o `/mcp` do niso não redireciona.

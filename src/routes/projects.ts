@@ -20,13 +20,14 @@ import { controlsForRole, ISO_27701_2025_STANDARD } from '../data/iso27701-2025'
 import { checkCoherence } from '../services/coherence';
 import { comOrigemMudou } from '../services/lia';
 import { classeDoControle } from '../services/classe-controle';
-import { validateBody, checklistProgressSchema, dpiaSchema, projectPhaseSchema, interviewSchema, evidenceMetaSchema, scopeChangeSchema, auditorTokenSchema, politicaTenantSchema, ssoConfigSchema, projetoCriarSchema, projetoAtualizarSchema, revogarAprovacaoSchema, reatribuirResponsavelSchema, cnpjValido } from '../schemas';
+import { validateBody, checklistProgressSchema, dpiaSchema, projectPhaseSchema, interviewSchema, evidenceMetaSchema, scopeChangeSchema, auditorTokenSchema, politicaTenantSchema, ssoConfigSchema, projetoCriarSchema, projetoAtualizarSchema, projetoExportarSchema, revogarAprovacaoSchema, reatribuirResponsavelSchema, cnpjValido } from '../schemas';
 import { camposPresentes, gravacaoDaEmpresa, gravacaoDasPessoas, projetoComCnpj } from '../services/empresas';
 import { hostsDoApp, salvarCanal } from '../services/titular-canal';
 import { registerAssetRoutes } from './project-assets';
 import { encryptSecret, decryptSecret, isEncrypted } from '../secret-crypto';
 import { COLUNAS_REVOGACAO } from './controls';
 import { exportarProjeto } from '../portabilidade';
+import { semStepUp } from '../services/ot-stepup';
 import { podeVerOt, SEM_ACAO_OT } from '../services/ot-visibilidade';
 import { ipPermitido } from '../politica-tenant';
 import { papelValidoParaSso } from '../sso';
@@ -272,10 +273,16 @@ projectsApp.put('/:projectId/security-policy', somenteNess, async (c) => {
  * lembrar disso.
  *
  * `somenteNess` NÃO é usado: o dado é do cliente, e o direito de levá-lo é dele.
- * O papel read-only (`org_user`, `client`) alcança porque é GET.
+ * POST (D-31): o papel read-only (`org_user`, `client`) não alcança; quem exporta confirma o TOTP e justifica.
  */
-projectsApp.get('/:projectId/export', async (c) => {
+projectsApp.post('/:projectId/export', async (c) => {
   try {
+    // D-31: levar o projeto inteiro pede o segundo fator (TOTP dos últimos 10 min, como a exportação do n.ot) e a justificativa, que vai à trilha.
+    // Leitor e colaborador já são barrados na trava de escrita (auth.ts); este POST é de quem edita.
+    const sem = await semStepUp(c);
+    if (sem) return sem;
+    const v = await validateBody(c, projetoExportarSchema);
+    if (!v.success) return v.response;
     const projectId = c.req.param('projectId');
     const projeto = await c.env.DB.prepare('SELECT id FROM projects WHERE id = ?').bind(projectId).first();
     if (!projeto) return c.json({ error: 'Projeto não encontrado' }, 404);
@@ -291,7 +298,7 @@ projectsApp.get('/:projectId/export', async (c) => {
       'project.exported',
       c.get('user')?.email ?? 'system',
       `Export de portabilidade do projeto ${projectId}: ${conteudo.manifesto.total_linhas} linhas`,
-      '', '', projectId
+      v.data.justificativa, c.req.header('CF-Connecting-IP') ?? '', projectId
     );
 
     // `Content-Disposition`: o arquivo é para SAIR do produto — abrir como texto

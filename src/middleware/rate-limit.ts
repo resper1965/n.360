@@ -41,7 +41,7 @@ const REGRAS: Regra[] = [
   // Upload: o teto de tamanho já existe por arquivo; isto limita o volume.
   { nome: 'upload', teste: p => p.endsWith('/upload'), max: 100, janelaSec: 3600 },
   // Export varre tabelas inteiras.
-  { nome: 'export', teste: p => p.includes('/export/') || p.endsWith('/audit-pack'), max: 60, janelaSec: 3600 },
+  { nome: 'export', teste: p => p.includes('/export/') || p.endsWith('/export') || p.endsWith('/audit-pack'), max: 60, janelaSec: 3600 },
 ];
 
 export const rateLimitMiddleware = createMiddleware<{ Bindings: Bindings; Variables: Variables }>(async (c, next) => {

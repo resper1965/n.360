@@ -194,26 +194,54 @@ describe('Export de portabilidade', () => {
   });
 });
 
-describe('GET /api/v1/projects/:projectId/export', () => {
-  it('cliente baixa o próprio projeto, como anexo', async () => {
-    const admA = await sessionFor({ id: 'u-a', email: 'a@x.com', role: 'org_admin', client_project_id: A });
-    const res = await pedir(worker, `/api/v1/projects/${A}/export`, { headers: admA });
+describe('POST /api/v1/projects/:projectId/export (D-31: TOTP e justificativa, na trilha)', () => {
+  const JUST = 'Portabilidade pedida pelo cliente';
+  const exportar = (headers?: Record<string, string>, projeto = A, corpo: unknown = { justificativa: JUST }) =>
+    pedir(worker, `/api/v1/projects/${projeto}/export`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(corpo) });
+  const comTotp = (id: string, email: string, role: string, projeto: string | null) =>
+    sessionFor({ id, email, role, client_project_id: projeto, totp_em: Date.now() });
+
+  it('gestor com TOTP e justificativa baixa o próprio projeto, como anexo, e a trilha guarda a justificativa', async () => {
+    const res = await exportar(await comTotp('u-a', 'a@x.com', 'org_admin', A));
     expect(res.status, await res.clone().text()).toBe(200);
     expect(res.headers.get('Content-Disposition')).toContain(`niso-export-${A}`);
     const corpo = await res.json<any>();
     expect(corpo.manifesto.projeto).toBe(A);
+    const linha = await env.DB.prepare(`SELECT actor, justification FROM audit_logs WHERE action = 'project.exported' AND project_id = ?`).bind(A).first<any>();
+    expect(linha).toMatchObject({ actor: 'a@x.com', justification: JUST });
+  });
+
+  it('sem TOTP recente: 403 totp_necessario, nada exportado nem gravado', async () => {
+    const antes = await env.DB.prepare(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'project.exported'`).first<any>();
+    const res = await exportar(await sessionFor({ id: 'u-a', email: 'a@x.com', role: 'org_admin', client_project_id: A }));
+    expect(res.status).toBe(403);
+    expect((await res.json<any>()).codigo).toBe('totp_necessario');
+    const depois = await env.DB.prepare(`SELECT COUNT(*) n FROM audit_logs WHERE action = 'project.exported'`).first<any>();
+    expect(depois.n).toBe(antes.n);
+  });
+
+  it('sem justificativa (ou curta demais): 400', async () => {
+    const h = await comTotp('u-a', 'a@x.com', 'org_admin', A);
+    for (const corpo of [{}, { justificativa: 'curta' }, { justificativa: JUST, extra: 1 }]) expect((await exportar(h, A, corpo)).status).toBe(400);
+  });
+
+  it('leitor (client) e colaborador (org_user) não exportam, mesmo com TOTP: 403', async () => {
+    for (const role of ['client', 'org_user']) expect((await exportar(await comTotp(`u-${role}`, `${role}@x.com`, role, A))).status, role).toBe(403);
+  });
+
+  it('o GET antigo (sem MFA nem justificativa) não entrega mais o arquivo', async () => {
+    const res = await pedir(worker, `/api/v1/projects/${A}/export`, { headers: await comTotp('u-a', 'a@x.com', 'org_admin', A) });
+    expect(res.status).not.toBe(200);
+    expect(res.headers.get('Content-Disposition')).toBeNull();
   });
 
   it('cliente NÃO baixa o projeto do vizinho', async () => {
-    // A rota usa `:projectId` de propósito: é esse nome que faz o
-    // `projectAccessMiddleware` rodar. Com `:id`, a guarda não pegaria — e o
-    // vazamento seria do tenant inteiro de uma vez.
-    const admB = await sessionFor({ id: 'u-b', email: 'b@x.com', role: 'org_admin', client_project_id: B });
-    const res = await pedir(worker, `/api/v1/projects/${A}/export`, { headers: admB });
+    // A rota usa `:projectId` de propósito: é esse nome que faz o `projectAccessMiddleware` rodar.
+    const res = await exportar(await comTotp('u-b', 'b@x.com', 'org_admin', B));
     expect(res.status, 'o export ignorou o isolamento de tenant').toBe(403);
   });
 
   it('sem sessão é 401', async () => {
-    expect((await pedir(worker, `/api/v1/projects/${A}/export`)).status).toBe(401);
+    expect((await exportar()).status).toBe(401);
   });
 });

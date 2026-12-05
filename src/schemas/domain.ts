@@ -233,7 +233,11 @@ export const evidenceEvaluateSchema = z.object({
 export const chatSchema = z.object({
   message: z.string().trim().min(1).max(10_000),
   modulo: z.enum(MODULOS).optional(),
+  com_contexto: z.boolean().optional(), // leitor: concordou em enviar o contexto do projeto ao modelo (D-30)
 }).passthrough();
+
+/** Exportação de portabilidade do projeto (D-31): o motivo vai à trilha (`audit_logs.justification`); POST para não ir no endereço. */
+export const projetoExportarSchema = z.object({ justificativa: z.string().trim().min(10).max(500) }).strict();
 
 export const gerarPoliticaSchema = z.object({
   control_id: idOpcional,

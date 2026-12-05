@@ -36,7 +36,7 @@ describe('ot_fornecedores (0116) e rotas', () => {
     await concederModulos(['u-tec', AGENTE.userId], ['iso', 'ot']);
     await concederModulos(['u-sem'], ['iso']);
     const s = (id: string, role: string, extra = {}) => sessionFor({ id, email: `${id}@c.teste`, role, ...extra });
-    cons = await sessionFor({ id: AGENTE.userId, email: AGENTE.email, role: 'consultor' });
+    cons = await sessionFor({ id: AGENTE.userId, email: AGENTE.email, role: 'consultor', totp_em: Date.now() });
     tec = await s('u-tec', 'org_user', { client_project_id: 'proj-a' });
     sem = await s('u-sem', 'org_user', { client_project_id: 'proj-a' });
     chave = { 'X-API-Key': CHAVE };
@@ -138,8 +138,9 @@ describe('ot_fornecedores (0116) e rotas', () => {
   });
 
   it('a exportação (pessoa com ot e chave de leitura) não leva a tabela, o papel nem os ids de OT', async () => {
-    for (const h of [cons, chave]) {
-      const res = await chamar(h, 'GET', `${P}/export`);
+    expect((await chamar(chave, 'POST', `${P}/export`, { justificativa: 'Portabilidade pedida pelo cliente' })).status).toBe(403); // D-31: chave de API não exporta
+    for (const h of [cons]) {
+      const res = await chamar(h, 'POST', `${P}/export`, { justificativa: 'Portabilidade pedida pelo cliente' });
       expect(res.status).toBe(200);
       const t = await res.text();
       expect(t).toContain('Integradora Segredo Ltda'); // a parte comum sai, como sempre
@@ -176,7 +177,7 @@ describe('perguntas de OT na avaliação do fornecedor (decisão 7)', () => {
     ]);
     await designarConsultor(AGENTE.email, 'proj-a');
     await concederModulos(['u-tec2', AGENTE.userId], ['iso', 'ot']);
-    cons = await sessionFor({ id: AGENTE.userId, email: AGENTE.email, role: 'consultor' });
+    cons = await sessionFor({ id: AGENTE.userId, email: AGENTE.email, role: 'consultor', totp_em: Date.now() });
     tec = await sessionFor({ id: 'u-tec2', email: 'tec2@c.teste', role: 'org_user', client_project_id: 'proj-a' });
     fid = (await (await chamar(cons, 'POST', `${P}/ot/fornecedores`, { parte_id: 'forn1', papel: 'integrador', ot_site_id: 'site1' })).json<{ id: string }>()).id;
   });

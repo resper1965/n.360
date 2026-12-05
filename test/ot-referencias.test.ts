@@ -169,7 +169,7 @@ describe('rotas /ot/referencias', () => {
     await concederModulos(['u-tec', 'cons:cons-ref@ness.lat', AGENTE.userId], ['iso', 'ot']);
     await concederModulos(['u-sem'], ['iso']);
     const s = (id: string, role: string, extra = {}) => sessionFor({ id, email: `${id}@c.teste`, role, ...extra });
-    cons = await sessionFor({ id: 'cons:cons-ref@ness.lat', email: 'cons-ref@ness.lat', role: 'consultor' });
+    cons = await sessionFor({ id: 'cons:cons-ref@ness.lat', email: 'cons-ref@ness.lat', role: 'consultor', totp_em: Date.now() });
     tec = await s('u-tec', 'org_user', { client_project_id: 'proj-a' });
     sem = await s('u-sem', 'org_user', { client_project_id: 'proj-a' });
     chave = { 'X-API-Key': CHAVE };
@@ -244,8 +244,10 @@ describe('rotas /ot/referencias', () => {
   });
 
   it('a exportação do projeto (pessoa com ot e chave de leitura) não leva a tabela nem os ids do OT', async () => {
-    for (const h of [cons, chave]) {
-      const res = await chamar(h, 'GET', `${P}/export`);
+    // D-31: POST com TOTP e justificativa; a chave de API não exporta
+    expect((await chamar(chave, 'POST', `${P}/export`, { justificativa: 'Portabilidade pedida pelo cliente' })).status).toBe(403);
+    for (const h of [cons]) {
+      const res = await chamar(h, 'POST', `${P}/export`, { justificativa: 'Portabilidade pedida pelo cliente' });
       expect(res.status).toBe(200);
       const t = await res.text();
       for (const x of ['ot_referencias', 'at1', 'ot_ativo_id']) expect(t).not.toContain(x);
